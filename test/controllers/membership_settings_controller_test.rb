@@ -62,6 +62,52 @@ class MembershipSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 7, @membership_setting.reload.payment_grace_period_days
   end
 
+  test 'turning enforcement on stamps the time and a later off-to-on restarts it' do
+    travel_to Time.zone.parse('2026-04-01 09:00') do
+      patch membership_settings_url, params: {
+        membership_setting: { training_agreement_enforcement_enabled: '1' }
+      }
+    end
+
+    assert_redirected_to membership_settings_url
+    assert @membership_setting.reload.training_agreement_enforcement_enabled?
+    assert_equal Time.zone.parse('2026-04-01 09:00'), @membership_setting.training_agreement_enforcement_enabled_at
+
+    travel_to Time.zone.parse('2026-05-01 09:00') do
+      patch membership_settings_url, params: {
+        membership_setting: { training_agreement_enforcement_enabled: '1' }
+      }
+    end
+
+    stamped = @membership_setting.reload.training_agreement_enforcement_enabled_at
+    assert_equal Time.zone.parse('2026-04-01 09:00'), stamped
+
+    patch membership_settings_url, params: {
+      membership_setting: { training_agreement_enforcement_enabled: '0' }
+    }
+    assert_not @membership_setting.reload.training_agreement_enforcement_enabled?
+
+    travel_to Time.zone.parse('2026-06-01 09:00') do
+      patch membership_settings_url, params: {
+        membership_setting: { training_agreement_enforcement_enabled: '1' }
+      }
+    end
+
+    restamped = @membership_setting.reload.training_agreement_enforcement_enabled_at
+    assert_equal Time.zone.parse('2026-06-01 09:00'), restamped
+  end
+
+  test 'a member cannot turn agreement enforcement on' do
+    sign_in_as_plain_member
+
+    patch membership_settings_url, params: {
+      membership_setting: { training_agreement_enforcement_enabled: '1' }
+    }
+
+    assert_not MembershipSetting.instance.reload.training_agreement_enforcement_enabled?
+    assert_nil MembershipSetting.instance.training_agreement_enforcement_enabled_at
+  end
+
   private
 
   def membership_setting_params

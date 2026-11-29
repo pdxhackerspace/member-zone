@@ -1,0 +1,48 @@
+<div class="card shadow-sm border-0 mb-3">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+      <div class="flex-grow-1">
+        <%= f.label :name, "Section name", class: "form-label text-13" %>
+        <%= f.text_field :name, class: "form-control form-control-sm #{'is-invalid' if f.object.errors[:name].any?}" %>
+        <% if f.object.errors[:name].any? %>
+          <div class="invalid-feedback"><%= f.object.errors[:name].first %></div>
+        <% end %>
+        <div class="form-text">Optional when this is the only section.</div>
+      </div>
+      <div class="d-flex gap-1">
+        <%= button_tag "Up", name: "move", value: "section:#{section_index}:up",
+                       class: "btn btn-outline-secondary btn-sm" %>
+        <%= button_tag "Down", name: "move", value: "section:#{section_index}:down",
+                       class: "btn btn-outline-secondary btn-sm" %>
+        <div class="dropdown">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
+                  aria-expanded="false" aria-label="Section actions">&hellip;</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li>
+              <label class="dropdown-item">
+                <%= f.check_box :_destroy, class: "form-check-input me-2" %>
+                Remove section
+              </label>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <%= f.hidden_field :position %>
+
+    <div class="form-check mb-3">
+      <%= f.check_box :trainers_only, class: "form-check-input" %>
+      <%= f.label :trainers_only, "Trainers only", class: "form-check-label" %>
+      <div class="form-text">Every item in this section is for trainers only.</div>
+    </div>
+
+    <% f.object.ordered_items.each_with_index do |item, item_index| %>
+      <%= f.fields_for :items, item do |item_form| %>
+        <%= render "item_fields", f: item_form, section_index: section_index, item_index: item_index %>
+      <% end %>
+    <% end %>
+
+    <%= button_tag "Add item", name: "add_item", value: section_index, class: "btn btn-outline-secondary btn-sm" %>
+  </div>
+</div>
