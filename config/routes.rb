@@ -304,6 +304,11 @@ Rails.application.routes.draw do
     end
     resources :links, controller: 'training_topic_links', only: [:create, :update, :destroy]
     resources :topic_roles, controller: 'training_topic_roles', only: [:create, :destroy]
+    resource :agreement, controller: 'training_agreements', only: %i[show new create edit update destroy] do
+      resources :items, only: [] do
+        resource :acknowledgement, only: %i[create destroy], controller: 'training_agreement_acknowledgements'
+      end
+    end
   end
   # No :new — plans are created from the index, and an unimplemented route was the one
   # action neither privilege filter covered.

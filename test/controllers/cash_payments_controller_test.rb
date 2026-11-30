@@ -361,11 +361,13 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
 
   test 'a cash payment dated on the state entry day revives an overdue member' do
     @user.cash_payments.destroy_all
-    paid_on = Date.new(2026, 10, 28)
+    # Inside the plan's currency window (billing cycle plus the buffer). A fixed date falls
+    # out of that window, the payment does not revive them, and the overdue clock then lapses.
+    paid_on = 10.days.ago.to_date
     @user.update_columns(
       membership_state: 'overdue_member',
-      membership_state_entered_at: Time.zone.local(2026, 10, 28),
-      dues_due_at: Time.zone.local(2026, 10, 28)
+      membership_state_entered_at: paid_on.in_time_zone,
+      dues_due_at: paid_on.in_time_zone
     )
 
     post_cash_payment(paid_on: paid_on)

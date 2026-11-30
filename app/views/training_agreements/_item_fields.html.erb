@@ -1,0 +1,43 @@
+<div class="border-top pt-3 mt-3">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="text-12 text-secondary">Item</span>
+    <div class="d-flex gap-1">
+      <%= button_tag "Up", name: "move", value: "item:#{section_index}:#{item_index}:up",
+                     class: "btn btn-outline-secondary btn-sm" %>
+      <%= button_tag "Down", name: "move", value: "item:#{section_index}:#{item_index}:down",
+                     class: "btn btn-outline-secondary btn-sm" %>
+      <div class="dropdown">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
+                aria-expanded="false" aria-label="Item actions">&hellip;</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li>
+            <label class="dropdown-item">
+              <%= f.check_box :_destroy, class: "form-check-input me-2" %>
+              Remove item
+            </label>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <% if f.object.persisted? && f.object.acknowledgements.any? %>
+    <div class="text-12 text-secondary mb-2">Editing the wording clears everyone's checks on this line.</div>
+  <% end %>
+
+  <% if f.object.errors[:body_html].any? %>
+    <div class="text-12 text-danger mb-1"><%= f.object.errors[:body_html].first %></div>
+  <% end %>
+
+  <div data-controller="rich-editor" data-rich-editor-height-value="160" data-rich-editor-variables-value="[]">
+    <%= f.text_area :body_html, class: "form-control", data: { rich_editor_target: "editor" } %>
+  </div>
+  <div class="form-text">Emphasis, lists, links, and headings are kept.</div>
+
+  <%= f.hidden_field :position %>
+
+  <div class="form-check mt-2">
+    <%= f.check_box :trainers_only, class: "form-check-input" %>
+    <%= f.label :trainers_only, "Trainers only", class: "form-check-label" %>
+  </div>
+</div>

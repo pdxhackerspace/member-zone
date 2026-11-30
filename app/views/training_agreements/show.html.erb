@@ -1,0 +1,54 @@
+<div class="d-flex align-items-end justify-content-between mb-3">
+  <div>
+    <h1 class="h-page-title mb-0">Agreement</h1>
+    <div class="text-13 text-secondary mt-1">
+      <%= @topic.name %>
+      · <%= @agreement.status.humanize %>
+      · <%= @agreement.required? ? "Required" : "Informational" %>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <% if access.edit_content?(@agreement) %>
+      <%= link_to "Edit", edit_training_topic_agreement_path(@topic), class: "btn btn-outline-secondary btn-sm" %>
+    <% end %>
+    <%= link_to "Back", training_catalog_topic_path(@topic), class: "btn btn-outline-secondary btn-sm" %>
+  </div>
+</div>
+
+<p class="text-13 text-secondary"><%= agreement_enforcement_note(@agreement) %></p>
+
+<% if @lines.empty? %>
+  <p class="text-13 text-secondary mb-0">No items in this agreement yet.</p>
+<% else %>
+  <% @lines.each do |section, items| %>
+    <section class="mb-4">
+      <% if section.name.present? %>
+        <h2 class="h-section-label mb-2"><%= section.name %></h2>
+      <% end %>
+      <% if section.trainers_only? %>
+        <div class="text-12 text-secondary mb-2">Trainers only</div>
+      <% end %>
+      <% items.each do |item| %>
+        <% checked = @checked_item_ids.include?(item.id) %>
+        <%= form_with url: training_topic_agreement_item_acknowledgement_path(@topic, item),
+                      method: (checked ? :delete : :post),
+                      html: { class: "mb-3", data: { controller: "agreement-check" } } do %>
+          <div class="d-flex gap-2 align-items-start">
+            <%= check_box_tag "checked", "1", checked,
+                              id: "agreement-item-#{item.id}",
+                              class: "form-check-input mt-1",
+                              aria: { label: TrainingAgreements::Html.text(item.body_html).truncate(120) },
+                              data: { action: "change->agreement-check#submit" } %>
+            <div class="text-13">
+              <% if item.for_trainers_only? && !section.trainers_only? %>
+                <div class="text-12 text-secondary">Trainers only</div>
+              <% end %>
+              <%= agreement_item_html(item) %>
+            </div>
+          </div>
+          <%= submit_tag(checked ? "Uncheck" : "Check", class: "btn btn-outline-secondary btn-sm mt-1") %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+<% end %>
