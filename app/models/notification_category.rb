@@ -111,6 +111,14 @@ class NotificationCategory
       reminder_key: nil,
       mailer_actions: %w[training_requested]
     },
+    # Mandatory: a member who switched this off could miss that a tool now requires training.
+    'training_enforcement' => {
+      name: 'Training enforcement changes',
+      description: 'When training for a topic becomes required, or stops being required.',
+      group: 'Training',
+      reminder_key: nil,
+      mailer_actions: %w[training_topic_enforcement_changed]
+    },
     'training_resource_updates' => {
       name: 'Training document and link updates',
       description: 'When documents or links change for a topic you are trained in or train.',

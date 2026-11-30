@@ -398,6 +398,14 @@ Enforcement is the **Require members to agree** switch under Membership Settings
 
 People who can see an agreement find it in two places. On their profile, under **You're trained on**, each topic they are trained in lists the agreement when they can see it. An agreement on a subtopic is listed under the parent topic unless they are also trained in the subtopic, in which case it is listed there. The training catalog shows an **Agreement** link on the topic's row, and an Agreement section on the topic's page.
 
+## Enforced topics
+
+A topic can be marked **enforced**: the space requires members to be trained in it before they use what it covers. Member Zone does not act on this flag. Nothing is granted or blocked because of it, and building access is unchanged. It exists so members can tell which training is required. Enforced topics carry an **Enforced** badge in the training catalog, on the topic's own page, and in the admin topic list.
+
+Administrators can set or clear the flag, and so can anyone trained in the topic's direct parent. A steward trained in *Steward — Woodshop* can mark *Table saw* enforced. The control is the **Enforcement** card on the topic's page in the training catalog, and on its edit page.
+
+Each change asks whether to email members about it. The options are no email, the active members trained in the topic, or all active members. The email is the **Training Enforcement Changed** template. It goes through the mail queue like other member email, so it waits for review unless the template is set to send immediately. If the flag is changed back before the emails are queued, none are sent.
+
 ## Trained members and contacting them
 
 A topic can let members see who is trained in it, and message those people, from its page in the training catalog. Both are off until someone turns them on.
