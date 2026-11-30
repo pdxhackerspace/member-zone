@@ -74,8 +74,9 @@ class ApplicationGroup < ApplicationRecord
       training_topic&.trainers || User.none
     when 'trained_in'
       if training_topic
+        # Paused trainings do not count: the member leaves the group until it is resumed.
         trained_user_ids = User.joins(:trainings_as_trainee)
-                               .where(trainings: { training_topic_id: training_topic_id })
+                               .where(trainings: { training_topic_id: training_topic_id, paused_at: nil })
                                .select(:id)
 
         User.where(id: trained_user_ids)

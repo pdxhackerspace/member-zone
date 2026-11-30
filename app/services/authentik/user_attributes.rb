@@ -22,8 +22,10 @@ module Authentik
       ids.compact.uniq
     end
 
+    # A paused training is left out, like the trained-in groups.
     def self.trained_on_topics_for(user)
       user.trainings_as_trainee
+          .active
           .joins(:training_topic)
           .distinct
           .order('training_topics.name')

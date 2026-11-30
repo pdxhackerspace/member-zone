@@ -426,7 +426,7 @@ class User < ApplicationRecord
   # Used for notification routing, where admin status says nothing about job function.
   def self.with_privilege(privilege_key)
     attachments = TrainingTopicRole.joins(role: :privileges).where(privileges: { key: privilege_key.to_s })
-    trained = Training.where(training_topic_id: attachments.trained_in.select(:training_topic_id))
+    trained = Training.active.where(training_topic_id: attachments.trained_in.select(:training_topic_id))
                       .select(:trainee_id)
     trainers = TrainerCapability.where(training_topic_id: attachments.can_train.select(:training_topic_id))
                                 .select(:user_id)
@@ -784,10 +784,11 @@ class User < ApplicationRecord
     end
   end
 
-  # Which conferral sources this member satisfies for each topic they hold.
+  # Which conferral sources this member satisfies for each topic they hold. A paused
+  # training confers nothing until it is resumed.
   def held_topic_member_sources
     sources = {}
-    trainings_as_trainee.distinct.pluck(:training_topic_id).each do |topic_id|
+    trainings_as_trainee.active.distinct.pluck(:training_topic_id).each do |topic_id|
       (sources[topic_id] ||= []) << 'trained_in'
     end
     trainer_capabilities.distinct.pluck(:training_topic_id).each do |topic_id|

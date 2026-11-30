@@ -23,6 +23,7 @@ class TrainingTopic < ApplicationRecord
   validates :offered_to_members, inclusion: { in: [true, false] }
   validates :trained_members_visible, inclusion: { in: [true, false] }
   validates :trained_members_contactable, inclusion: { in: [true, false] }
+  validates :enforced, inclusion: { in: [true, false] }
   validate :parent_is_not_self
   validate :parent_is_not_a_descendant
 
@@ -119,7 +120,16 @@ class TrainingTopic < ApplicationRecord
   def parent_held_by?(user)
     return false if user.nil? || parent_id.blank?
 
-    Training.exists?(trainee_id: user.id, training_topic_id: parent_id)
+    Training.active.exists?(trainee_id: user.id, training_topic_id: parent_id)
+  end
+
+  # Enforcement is informational only: Member Zone grants nothing and blocks nothing on it. Whether
+  # the space actually holds members to this training is the call of whoever runs the area it sits
+  # in, so besides administrators, members trained in the direct parent may set or clear it.
+  def enforcement_editable_by?(user)
+    return false if user.nil?
+
+    user.is_admin? || parent_held_by?(user)
   end
 
   # Topics that may be chosen as this topic's parent: anything but itself and its own

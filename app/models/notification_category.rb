@@ -99,10 +99,10 @@ class NotificationCategory
     },
     'training' => {
       name: 'Training records',
-      description: 'When you are marked trained or granted trainer capability.',
+      description: 'When you are marked trained, granted trainer capability, or your training is paused or resumed.',
       group: 'Training',
       reminder_key: nil,
-      mailer_actions: %w[training_completed trainer_capability_granted]
+      mailer_actions: %w[training_completed trainer_capability_granted training_paused training_resumed]
     },
     'training_requests' => {
       name: 'Training requests',
@@ -110,6 +110,14 @@ class NotificationCategory
       group: 'Training',
       reminder_key: nil,
       mailer_actions: %w[training_requested]
+    },
+    # Mandatory: a member who switched this off could miss that a tool now requires training.
+    'training_enforcement' => {
+      name: 'Training enforcement changes',
+      description: 'When training for a topic becomes required, or stops being required.',
+      group: 'Training',
+      reminder_key: nil,
+      mailer_actions: %w[training_topic_enforcement_changed]
     },
     'training_resource_updates' => {
       name: 'Training document and link updates',

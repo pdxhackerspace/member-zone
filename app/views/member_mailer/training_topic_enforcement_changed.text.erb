@@ -1,0 +1,12 @@
+<%= @variables[:training_topic] %>: training <%= @variables[:enforcement_status] %>
+
+Hello <%= @user.display_name %>,
+
+Training for <%= @variables[:training_topic] %> is <%= @variables[:enforcement_status] %> at <%= @organization %>.
+
+<%= @variables[:enforcement_details] %>
+
+You can see the topic, its trainers, and its training materials here: <%= @variables[:training_topic_url] %>
+
+Best regards,
+The <%= @organization %> Team

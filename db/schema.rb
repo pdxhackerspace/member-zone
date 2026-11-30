@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_130100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1429,6 +1429,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
   create_table "training_topics", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description"
+    t.boolean "enforced", default: false, null: false
     t.string "name", null: false
     t.boolean "offered_to_members", default: true, null: false
     t.bigint "parent_id"
@@ -1448,9 +1449,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
     t.bigint "trainer_id"
     t.bigint "training_topic_id", null: false
     t.datetime "updated_at", null: false
+    t.datetime "paused_at"
+    t.text "paused_reason"
+    t.bigint "paused_by_id"
+    t.index ["paused_by_id"], name: "index_trainings_on_paused_by_id"
     t.index ["trained_at"], name: "index_trainings_on_trained_at"
     t.index ["trainee_id"], name: "index_trainings_on_trainee_id"
     t.index ["trainer_id"], name: "index_trainings_on_trainer_id"
+    t.index ["training_topic_id", "paused_at"], name: "index_trainings_on_training_topic_id_and_paused_at"
     t.index ["training_topic_id"], name: "index_trainings_on_training_topic_id"
   end
 
@@ -1688,6 +1694,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
   add_foreign_key "training_topic_roles", "training_topics"
   add_foreign_key "training_topics", "training_topics", column: "parent_id"
   add_foreign_key "trainings", "training_topics"
+  add_foreign_key "trainings", "users", column: "paused_by_id", on_delete: :nullify
   add_foreign_key "trainings", "users", column: "trainee_id"
   add_foreign_key "trainings", "users", column: "trainer_id"
   add_foreign_key "user_interests", "interests"

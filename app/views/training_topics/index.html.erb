@@ -63,6 +63,7 @@
                   <span style="padding-left: <%= depth * 1.25 %>rem;">
                     <% if depth.positive? %><i class="bi bi-arrow-return-right text-secondary me-1"></i><% end %>
                     <strong><%= link_to topic.name, edit_training_topic_path(topic), class: "text-decoration-none" %></strong>
+                    <%= training_topic_enforced_badge(topic) %>
                   </span>
                 </td>
                 <td class="text-center">

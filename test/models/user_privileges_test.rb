@@ -33,6 +33,23 @@ class UserPrivilegesTest < ActiveSupport::TestCase
     assert @member.can?('test.topic', topic: @topic)
   end
 
+  test 'a paused training confers nothing until it is resumed' do
+    attach_role(member_source: 'trained_in')
+    training = train(@member, @topic)
+    training.update!(paused_at: Time.current, paused_reason: 'Safety review')
+    @member.reset_privilege_cache!
+
+    assert_not @member.can?('test.global')
+    assert_not @member.can?('test.topic', topic: @topic)
+    assert_not_includes User.with_privilege('test.global'), @member
+
+    training.update!(paused_at: nil, paused_reason: nil)
+    @member.reset_privilege_cache!
+
+    assert @member.can?('test.global')
+    assert_includes User.with_privilege('test.global'), @member
+  end
+
   test 'trainer capability does not confer trained_in roles' do
     attach_role(member_source: 'trained_in')
     TrainerCapability.create!(user: @member, training_topic: @topic)
@@ -206,7 +223,8 @@ class UserPrivilegesTest < ActiveSupport::TestCase
   end
 
   def train(user, topic)
-    Training.create!(trainee: user, training_topic: topic, trained_at: Time.current)
+    training = Training.create!(trainee: user, training_topic: topic, trained_at: Time.current)
     user.reset_privilege_cache!
+    training
   end
 end

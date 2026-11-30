@@ -1,0 +1,20 @@
+<%# Pause/resume controls for one trained member in one topic's list.
+    Locals: topic, member, paused_training (the member's paused Training, or nil),
+            manageable (TrainingPause.manages_topic? for the viewer), return_to %>
+<% can_act = manageable && TrainingPause.covers_trainee?(actor: true_user, trainee: member) %>
+<% if paused_training %>
+  <span class="badge text-bg-warning-subtle small fw-normal"
+        <% if can_act %>title="<%= "Paused #{l(paused_training.paused_at.to_date, format: :long)}: #{paused_training.paused_reason}" %>"<% end %>>Paused</span>
+<% end %>
+<% if can_act %>
+  <% if paused_training %>
+    <%= button_to 'Resume', training_topic_resume_training_path(topic, user_id: member.id, return_to: return_to),
+                  method: :delete, class: 'btn btn-sm btn-outline-secondary', form_class: 'd-inline',
+                  data: { turbo_confirm: "Resume #{member.display_name}'s #{topic.name} training?" } %>
+  <% else %>
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+            data-bs-toggle="modal" data-bs-target="#pauseTrainingModal"
+            data-pause-url="<%= training_topic_pause_training_path(topic, user_id: member.id, return_to: return_to) %>"
+            data-member-name="<%= member.display_name %>">Pause</button>
+  <% end %>
+<% end %>

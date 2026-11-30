@@ -2,17 +2,37 @@ class Training < ApplicationRecord
   belongs_to :trainee, class_name: 'User'
   belongs_to :trainer, class_name: 'User', optional: true
   belongs_to :training_topic
+  belongs_to :paused_by, class_name: 'User', optional: true
 
   validates :trained_at, presence: true
+  validates :paused_reason, presence: true, if: :paused?
 
   scope :recent, -> { order(trained_at: :desc) }
+  # A paused training keeps its record but confers nothing that grants access: no trained-in
+  # Authentik group, no access controller that requires the topic. Use +active+ wherever a
+  # training decides what a member may get into.
+  scope :active, -> { where(paused_at: nil) }
+  scope :paused, -> { where.not(paused_at: nil) }
 
   after_create :sync_trained_in_group, :clear_pending_training_requests, :start_membership_grace_period
+  after_update :sync_trained_in_group, if: :saved_change_to_paused_at?
   after_destroy :sync_trained_in_group
   after_commit :enqueue_trainee_authentik_sync, on: %i[create destroy]
   after_commit :sync_required_access_controllers, on: %i[create destroy]
+  after_commit :sync_access_after_pause_change, on: :update
+
+  def paused?
+    paused_at.present?
+  end
 
   private
+
+  def sync_access_after_pause_change
+    return unless saved_change_to_paused_at?
+
+    enqueue_trainee_authentik_sync
+    sync_required_access_controllers
+  end
 
   # Building access training is what turns an approved applicant into a member who is
   # expected to start paying, so it opens their grace period. No-op for every other

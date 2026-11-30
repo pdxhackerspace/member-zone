@@ -33,6 +33,8 @@ class Journal < ApplicationRecord
     banned
     training_added
     training_removed
+    training_paused
+    training_resumed
     trainer_capability_added
     trainer_capability_removed
     key_fob_added

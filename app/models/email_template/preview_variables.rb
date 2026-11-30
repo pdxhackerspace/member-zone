@@ -63,7 +63,7 @@ class EmailTemplate
 
     def training
       {
-        training_topic: 'Laser Cutter',
+        training_topic: 'Laser Cutter', **MemberMailer.pause_reason_template_vars('Left it running unattended.'),
         requester_name: 'Alex Example',
         requester_email: 'alex@example.com',
         requester_slack: '@alex',

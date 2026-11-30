@@ -162,6 +162,17 @@ class CredentialProviderTest < ActiveSupport::TestCase
     assert_nil provider.reload.issue_denial_reason(@member)
   end
 
+  test 'a paused required training does not count and the reason says it is paused' do
+    provider = create_credential_provider
+    laser = TrainingTopic.create!(name: "Laser #{SecureRandom.hex(3)}")
+    provider.required_training_topics = [laser]
+    Training.create!(trainee: @member, training_topic: laser, trained_at: Time.current,
+                     paused_at: Time.current, paused_reason: 'Safety review')
+
+    assert_equal [laser], provider.reload.missing_training_topics(@member)
+    assert_equal "Your training in #{laser.name} is paused.", provider.issue_denial_reason(@member)
+  end
+
   test 'no required topics means no training is needed' do
     provider = create_credential_provider
     assert_empty provider.missing_training_topics(@member)

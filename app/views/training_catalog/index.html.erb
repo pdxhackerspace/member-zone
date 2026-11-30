@@ -70,6 +70,7 @@
                         <%= topic.name %>
                       <% end %>
                     </strong>
+                    <%= training_topic_enforced_badge(topic) %>
                     <% if topic.description.present? %>
                       <div class="text-muted small"><%= truncate(topic.description.to_s, length: 140) %></div>
                     <% end %>

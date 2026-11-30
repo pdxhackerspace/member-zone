@@ -1,0 +1,36 @@
+<%# Locals: topic. Set or clear the enforced flag; shown to administrators and to members %>
+<%# trained in the topic's parent (TrainingTopic#enforcement_editable_by?). %>
+<% enforced = topic.enforced? %>
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-body">
+    <h2 class="h5 mb-2"><i class="bi bi-shield-check me-2"></i>Enforcement</h2>
+    <p class="text-13 mb-3">
+      <% if enforced %>
+        Training in <strong><%= topic.name %></strong> is <strong>enforced</strong>: members are told they need it before using what it covers.
+      <% else %>
+        Training in <strong><%= topic.name %></strong> is <strong>not enforced</strong>: it is offered, but members are not told it is required.
+      <% end %>
+      <span class="text-secondary">This only informs members; Member Zone does not grant or block anything based on it.</span>
+    </p>
+    <%= form_with url: training_topic_enforcement_path(topic), method: :patch, scope: :enforcement, local: true do |f| %>
+      <%= f.hidden_field :enforced, value: !enforced %>
+      <fieldset class="mb-3">
+        <legend class="form-label text-13 mb-1">Email members about this change?</legend>
+        <div class="form-check">
+          <%= f.radio_button :notify, 'none', checked: true, class: 'form-check-input' %>
+          <%= f.label :notify_none, "Don't send email", class: 'form-check-label' %>
+        </div>
+        <div class="form-check">
+          <%= f.radio_button :notify, 'trained', class: 'form-check-input' %>
+          <%= f.label :notify_trained, "Active members trained in #{topic.name}", class: 'form-check-label' %>
+        </div>
+        <div class="form-check">
+          <%= f.radio_button :notify, 'members', class: 'form-check-input' %>
+          <%= f.label :notify_members, 'All active members', class: 'form-check-label' %>
+        </div>
+        <div class="form-text">Uses the “Training Enforcement Changed” email template, through the usual mail queue.</div>
+      </fieldset>
+      <%= f.submit enforced ? 'Mark as not enforced' : 'Mark as enforced', class: 'btn btn-outline-secondary' %>
+    <% end %>
+  </div>
+</div>

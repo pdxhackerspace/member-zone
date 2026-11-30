@@ -3,6 +3,7 @@
 <% trained_topics = user.trainings_as_trainee.map(&:training_topic).uniq.sort_by(&:name) %>
 <% agreements_by_topic = training_agreement_access_for(user).profile_agreements(trained_topics) %>
 <% show_agreements = agreements_by_topic.values.any?(&:any?) %>
+<% paused_topic_ids = user.trainings_as_trainee.select(&:paused?).map(&:training_topic_id).to_set %>
 
 <div class="sidebar-card mb-2">
   <div class="h-section-label mb-2">You're trained on</div>
@@ -11,7 +12,7 @@
       <div class="d-flex flex-column gap-2 <%= 'mb-2' if show_request_link %>">
         <% trained_topics.each do |topic| %>
           <div>
-            <span class="cert-pill"><%= topic.name %></span>
+            <span class="cert-pill<%= ' text-secondary' if paused_topic_ids.include?(topic.id) %>"><%= topic.name %><%= ' (paused)' if paused_topic_ids.include?(topic.id) %></span>
             <% agreements_by_topic[topic].each do |agreement| %>
               <div class="mt-1">
                 <%= link_to agreement_profile_label(agreement, topic),
@@ -25,7 +26,7 @@
     <% else %>
       <div class="d-flex flex-wrap gap-1 <%= 'mb-2' if show_request_link %>">
         <% trained_topics.each do |topic| %>
-          <span class="cert-pill"><%= topic.name %></span>
+          <span class="cert-pill<%= ' text-secondary' if paused_topic_ids.include?(topic.id) %>"><%= topic.name %><%= ' (paused)' if paused_topic_ids.include?(topic.id) %></span>
         <% end %>
       </div>
     <% end %>

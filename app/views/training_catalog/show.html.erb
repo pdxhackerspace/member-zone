@@ -1,6 +1,9 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
-    <h1 class="h3 mb-0"><i class="bi bi-mortarboard me-2"></i><%= @training_topic.name %></h1>
+    <h1 class="h3 mb-0"><i class="bi bi-mortarboard me-2"></i><%= @training_topic.name %><%= training_topic_enforced_badge(@training_topic) %></h1>
+    <% if @training_topic.enforced? %>
+      <div class="text-13 text-secondary mt-1"><%= TrainingTopicsHelper::ENFORCED_TOOLTIP %></div>
+    <% end %>
     <% unless @training_topic.offered_to_members? %>
       <span class="badge text-bg-secondary mt-2">Not currently offered to members</span>
     <% end %>
@@ -41,6 +44,10 @@
   </div>
 </div>
 
+<% if @training_topic.enforcement_editable_by?(true_user) %>
+  <%= render "training_topics/enforcement", topic: @training_topic %>
+<% end %>
+
 <%= render "training_catalog/agreement" %>
 
 <div class="row g-4">
@@ -77,6 +84,13 @@
                 <%= training_roster_name(trainee, @roster) %>
                 <% unless trainee.active? %>
                   <span class="badge text-bg-secondary-subtle small fw-normal">Inactive</span>
+                <% end %>
+                <% if @can_pause_training || @paused_trainings[trainee.id] %>
+                  <span class="ms-auto d-inline-flex align-items-center gap-2">
+                    <%= render 'training_pauses/controls', topic: @training_topic, member: trainee,
+                               paused_training: @paused_trainings[trainee.id], manageable: @can_pause_training,
+                               return_to: 'catalog' %>
+                  </span>
                 <% end %>
               </li>
             <% end %>
@@ -117,3 +131,7 @@
 <% end %>
 
 <%= render 'training_catalog/resources' %>
+
+<% if @can_pause_training %>
+  <%= render 'training_pauses/modal', topic: @training_topic %>
+<% end %>

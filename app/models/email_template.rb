@@ -15,6 +15,11 @@ class EmailTemplate < ApplicationRecord
     '{{updated_topics}}' => 'Topics included in the update, as a sentence (training resource updates only)',
     '{{resource_updates_html}}' => 'HTML list of what changed, grouped by topic (training resource updates only)',
     '{{resource_updates_text}}' => 'Plain-text list of what changed, grouped by topic (training resource updates only)',
+    '{{enforcement_status}}' => 'Whether training is "now enforced" or "no longer enforced" ' \
+                                '(training enforcement emails only)',
+    '{{enforcement_details}}' => 'Sentence explaining what the enforcement change means for the member ' \
+                                 '(training enforcement emails only)',
+    '{{training_topic_url}}' => 'Link to the training topic page (training enforcement emails only)',
     '{{invitation_url}}' => 'URL for the invitation to create an account (invitation emails only)',
     '{{invitation_expiry}}' => 'When the invitation expires (invitation emails only)',
     '{{invitation_type}}' => 'Type of membership being offered, e.g. Sponsored Member (invitation emails only)',
@@ -77,7 +82,9 @@ class EmailTemplate < ApplicationRecord
                           '(parking arrival reminder only)',
     '{{notices_text}}' => 'Plain-text list of open permits and tickets, each with a clear link ' \
                           '(parking arrival reminder only)',
-    '{{notice_count}}' => 'How many open notices the arrival reminder lists (parking arrival reminder only)'
+    '{{notice_count}}' => 'How many open notices the arrival reminder lists (parking arrival reminder only)',
+    '{{pause_reason}}' => 'Why the training was paused, as plain text (training paused only)',
+    '{{pause_reason_html}}' => 'Why the training was paused, escaped for HTML bodies (training paused only)'
   }.freeze
 
   TEMPLATE_EDITOR_VARIABLES = {
@@ -118,6 +125,16 @@ class EmailTemplate < ApplicationRecord
     ],
     'parking_arrival_reminder' => %w[
       {{member_name}} {{organization_name}} {{date}} {{notice_count}} {{notices_html}} {{notices_text}}
+    ],
+    'training_topic_enforcement_changed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{training_topic}} {{enforcement_status}}
+      {{enforcement_details}} {{training_topic_url}}
+    ],
+    'training_paused' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{training_topic}} {{pause_reason}} {{pause_reason_html}}
+    ],
+    'training_resumed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{training_topic}}
     ],
     'training_resources_updated' => %w[
       {{member_name}} {{organization_name}} {{date}} {{update_count}} {{updated_topics}}
@@ -697,6 +714,33 @@ class EmailTemplate < ApplicationRecord
         The {{organization_name}} Team
       TEXT
     },
+    'training_topic_enforcement_changed' => {
+      name: 'Training Enforcement Changed',
+      description: 'Sent, when the editor chooses, after a training topic becomes enforced or stops being enforced',
+      subject: '{{organization_name}}: Training for {{training_topic}} is {{enforcement_status}}',
+      body_html: <<~HTML,
+        <h1>{{training_topic}}: training {{enforcement_status}}</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Training for <strong>{{training_topic}}</strong> is {{enforcement_status}} at {{organization_name}}.</p>
+        <p>{{enforcement_details}}</p>
+        <p>You can see the topic, its trainers, and its training materials here: <a href="{{training_topic_url}}">{{training_topic_url}}</a></p>
+        <p>Best regards,<br>The {{organization_name}} Team</p>
+      HTML
+      body_text: <<~TEXT
+        {{training_topic}}: training {{enforcement_status}}
+
+        Hello {{member_name}},
+
+        Training for {{training_topic}} is {{enforcement_status}} at {{organization_name}}.
+
+        {{enforcement_details}}
+
+        You can see the topic, its trainers, and its training materials here: {{training_topic_url}}
+
+        Best regards,
+        The {{organization_name}} Team
+      TEXT
+    },
     'training_resources_updated' => {
       name: 'Training Resource Updates',
       description: 'Sent when documents or links change for a topic a member is trained in or trains',
@@ -791,6 +835,60 @@ class EmailTemplate < ApplicationRecord
         3. Select {{training_topic}} and mark them as trained
 
         Thank you for helping grow our community's skills!
+
+        Best regards,
+        The {{organization_name}} Team
+      TEXT
+    },
+    'training_paused' => {
+      name: 'Training Paused',
+      description: 'Sent when a member\'s training in a topic is paused',
+      subject: '{{organization_name}}: Your {{training_topic}} Training Is Paused',
+      body_html: <<~HTML,
+        <h1>Training Paused: {{training_topic}}</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Your training in <strong>{{training_topic}}</strong> at {{organization_name}} has been paused.</p>
+        <p><strong>Reason:</strong> {{pause_reason_html}}</p>
+        <p>While it is paused, access that depends on this training is turned off. Your training record is kept, and it can be resumed once the reason above has been addressed.</p>
+        <p>If you have questions, please talk to a trainer for this topic or a staff member.</p>
+        <p>Best regards,<br>The {{organization_name}} Team</p>
+      HTML
+      body_text: <<~TEXT
+        Training Paused: {{training_topic}}
+
+        Hello {{member_name}},
+
+        Your training in {{training_topic}} at {{organization_name}} has been paused.
+
+        Reason: {{pause_reason}}
+
+        While it is paused, access that depends on this training is turned off. Your training record is kept, and it can be resumed once the reason above has been addressed.
+
+        If you have questions, please talk to a trainer for this topic or a staff member.
+
+        Best regards,
+        The {{organization_name}} Team
+      TEXT
+    },
+    'training_resumed' => {
+      name: 'Training Resumed',
+      description: 'Sent when a member\'s paused training in a topic is resumed',
+      subject: '{{organization_name}}: Your {{training_topic}} Training Has Resumed',
+      body_html: <<~HTML,
+        <h1>Training Resumed: {{training_topic}}</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Your training in <strong>{{training_topic}}</strong> at {{organization_name}} is no longer paused.</p>
+        <p>Access that depends on this training has been restored. Please keep following all safety guidelines and operating procedures.</p>
+        <p>Best regards,<br>The {{organization_name}} Team</p>
+      HTML
+      body_text: <<~TEXT
+        Training Resumed: {{training_topic}}
+
+        Hello {{member_name}},
+
+        Your training in {{training_topic}} at {{organization_name}} is no longer paused.
+
+        Access that depends on this training has been restored. Please keep following all safety guidelines and operating procedures.
 
         Best regards,
         The {{organization_name}} Team

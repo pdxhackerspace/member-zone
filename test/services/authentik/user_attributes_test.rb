@@ -37,6 +37,14 @@ module Authentik
       )
     end
 
+    test 'trained_on leaves out paused trainings' do
+      user = users(:two)
+      Training.create!(trainee: user, training_topic: training_topics(:laser_cutting), trained_at: 1.day.ago,
+                       paused_at: Time.current, paused_reason: 'Safety review')
+
+      assert_not_includes UserAttributes.for(user)['trained_on'], training_topics(:laser_cutting).name
+    end
+
     test 'for includes trained_on topic names sorted alphabetically' do
       user = users(:one)
       Training.create!(

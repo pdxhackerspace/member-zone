@@ -1,0 +1,16 @@
+Training Paused: <%= @training_topic %>
+
+Hello <%= @user.display_name %>,
+
+Your training in <%= @training_topic %> at <%= @organization %> has been paused.
+<% if @pause_reason.present? %>
+
+Reason: <%= @pause_reason %>
+<% end %>
+
+While it is paused, access that depends on this training is turned off. Your training record is kept, and it can be resumed once the reason above has been addressed.
+
+If you have questions, please talk to a trainer for this topic or a staff member.
+
+Best regards,
+The <%= @organization %> Team

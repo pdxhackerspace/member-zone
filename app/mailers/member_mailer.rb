@@ -190,6 +190,16 @@ class MemberMailer < ApplicationMailer
     end
   end
 
+  def training_topic_enforcement_changed(user, opts = {})
+    @user = user
+    @organization = organization_name
+    @variables = TrainingEnforcementMailVariables.call((opts || {}).to_h.symbolize_keys)
+    return if send_from_template('training_topic_enforcement_changed', user, @variables)
+
+    mail(to: user.email,
+         subject: "#{@organization}: Training for #{@variables[:training_topic]} is #{@variables[:enforcement_status]}")
+  end
+
   def trainer_capability_granted(user, training_topic:)
     @user = user
     @organization = organization_name
@@ -205,6 +215,29 @@ class MemberMailer < ApplicationMailer
         subject: "#{@organization}: You Can Now Train Others in #{training_topic}!"
       )
     end
+  end
+
+  def training_paused(user, training_topic:, pause_reason: nil)
+    @user = user
+    @organization = organization_name
+    @training_topic = training_topic
+    @pause_reason = pause_reason
+
+    extra_vars = { training_topic: training_topic }.merge(self.class.pause_reason_template_vars(pause_reason))
+
+    return if send_from_template('training_paused', user, extra_vars)
+
+    mail(to: @user.email, subject: "#{@organization}: Your #{training_topic} Training Is Paused")
+  end
+
+  def training_resumed(user, training_topic:)
+    @user = user
+    @organization = organization_name
+    @training_topic = training_topic
+
+    return if send_from_template('training_resumed', user, { training_topic: training_topic })
+
+    mail(to: @user.email, subject: "#{@organization}: Your #{training_topic} Training Has Resumed")
   end
 
   def parking_permit_issued(user, opts = {})
@@ -709,7 +742,15 @@ class MemberMailer < ApplicationMailer
     merge_slack_signup_template_keys!(vars, extra_args)
     merge_lapsed_access_template_keys!(vars, extra_args)
     merge_training_resource_template_keys!(vars, extra_args)
+    vars.merge!(pause_reason_template_vars(extra_args[:pause_reason])) if extra_args.key?(:pause_reason)
     vars.merge!(CredentialMailVariables.call(extra_args)) if CredentialMailVariables.applicable?(extra_args)
+    enforcement = TrainingEnforcementMailVariables
+    vars.merge!(enforcement.call(extra_args)) if enforcement.applicable?(extra_args)
+  end
+
+  # The reason is typed by whoever paused the training, so the HTML copy is escaped.
+  def self.pause_reason_template_vars(reason)
+    { pause_reason: reason.to_s, pause_reason_html: ERB::Util.html_escape(reason.to_s).to_str }
   end
 
   def self.merge_training_resource_template_keys!(vars, extra_args)
