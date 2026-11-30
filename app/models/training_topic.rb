@@ -120,7 +120,7 @@ class TrainingTopic < ApplicationRecord
   def parent_held_by?(user)
     return false if user.nil? || parent_id.blank?
 
-    Training.exists?(trainee_id: user.id, training_topic_id: parent_id)
+    Training.active.exists?(trainee_id: user.id, training_topic_id: parent_id)
   end
 
   # Enforcement is informational only: Member Zone grants nothing and blocks nothing on it. Whether

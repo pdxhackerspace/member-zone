@@ -66,12 +66,16 @@ class PrivilegeCoverageTest < ActiveSupport::TestCase
   #
   # Topic enforcement has no privilege key either: TrainingTopic#enforcement_editable_by? allows
   # an administrator or a member trained in the topic's parent.
+  #
+  # Training pauses are the same shape: TrainingPause allows an admin, a trainer of the
+  # topic, or a member trained in its parent topic.
   MEMBER_FACING_CONTROLLERS = %w[
     users messages profile_setup member_parking_permits user_links search
     training_catalog training_requests documents rag membership_plans trainings
     training_topics training_topic_links settings login_links notification_preferences
     credentials api/v1/me api_tokens
     training_agreements training_agreement_acknowledgements training_topic_enforcements
+    training_pauses
   ].freeze
 
   test 'every routed action is authenticated, admin gated, or privilege gated' do

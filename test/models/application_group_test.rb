@@ -158,4 +158,16 @@ class ApplicationGroupTest < ActiveSupport::TestCase
     assert_no_difference('ApplicationGroup.count') { assert_not @group.destroy }
     assert dependent.reload.persisted?
   end
+
+  test 'trained_in members leave out paused trainings' do
+    topic = training_topics(:laser_cutting)
+    @group.update!(member_source: 'trained_in', training_topic: topic)
+    active = Training.create!(trainee: users(:one), training_topic: topic, trained_at: 1.day.ago)
+    Training.create!(trainee: users(:two), training_topic: topic, trained_at: 1.day.ago,
+                     paused_at: Time.current, paused_reason: 'Safety review')
+
+    members = @group.effective_members
+    assert_includes members, active.trainee
+    assert_not_includes members, users(:two)
+  end
 end

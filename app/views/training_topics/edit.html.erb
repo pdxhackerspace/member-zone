@@ -431,8 +431,11 @@
         <% if @trained_users.any? %>
           <ul class="list-unstyled mb-0">
             <% @trained_users.each do |user| %>
-              <li class="mb-2 d-flex justify-content-between align-items-center">
-                <%= link_to user.display_name, user_path(user), class: "text-decoration-none" %>
+              <li class="mb-2 d-flex justify-content-between align-items-center gap-2">
+                <%= link_to user.display_name, user_path(user), class: "text-decoration-none me-auto" %>
+                <%= render 'training_pauses/controls', topic: @training_topic, member: user,
+                           paused_training: @paused_trainings[user.id], manageable: @can_pause_training,
+                           return_to: 'topic' %>
                 <%= button_to "Revoke", revoke_training_training_topic_path(@training_topic, user_id: user.id), 
                     method: :delete, 
                     class: "btn btn-sm btn-outline-danger",
@@ -490,4 +493,8 @@
       <% end %>
     </div>
   </div>
+<% end %>
+
+<% if @can_pause_training %>
+  <%= render 'training_pauses/modal', topic: @training_topic %>
 <% end %>

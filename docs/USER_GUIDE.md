@@ -353,6 +353,12 @@ When an administrator names someone else as the trainer, that person gets a mess
 
 To take away a trainer capability, use the member's profile (Training and access) or the topic's page.
 
+### Pausing training
+
+A member's training in a topic can be put on hold without deleting it — after a safety concern, say. Admins, the topic's trainers, and members trained in the topic's parent topic see **Pause** next to each trained member in the topic's **Trained Members** list in the training catalog and on the topic's page. Pausing asks for a reason, which is stored, written to the member's journal, and included in the email the member gets.
+
+While paused, the member is left out of the topic's trained-in Authentik groups and its `trained_on` attribute, and is not synced to access controllers that require the topic. The privileges the topic's roles confer through training are suspended, and credential providers that require the topic refuse new credentials (existing credentials are left alone, as when training is removed). The list shows a **Paused** badge (hover for the date and reason) and a **Resume** button, which restores access and emails the member. Only an admin can pause or resume their own training. Both emails are editable templates (*Training Paused*, *Training Resumed*) and fall under the member's *Training records* notification setting.
+
 ## Training requests
 
 A member's request shows on the dashboard of every trainer for that topic, under **Training requests for you**.

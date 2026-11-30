@@ -82,7 +82,9 @@ class EmailTemplate < ApplicationRecord
                           '(parking arrival reminder only)',
     '{{notices_text}}' => 'Plain-text list of open permits and tickets, each with a clear link ' \
                           '(parking arrival reminder only)',
-    '{{notice_count}}' => 'How many open notices the arrival reminder lists (parking arrival reminder only)'
+    '{{notice_count}}' => 'How many open notices the arrival reminder lists (parking arrival reminder only)',
+    '{{pause_reason}}' => 'Why the training was paused, as plain text (training paused only)',
+    '{{pause_reason_html}}' => 'Why the training was paused, escaped for HTML bodies (training paused only)'
   }.freeze
 
   TEMPLATE_EDITOR_VARIABLES = {
@@ -127,6 +129,12 @@ class EmailTemplate < ApplicationRecord
     'training_topic_enforcement_changed' => %w[
       {{member_name}} {{organization_name}} {{date}} {{training_topic}} {{enforcement_status}}
       {{enforcement_details}} {{training_topic_url}}
+    ],
+    'training_paused' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{training_topic}} {{pause_reason}} {{pause_reason_html}}
+    ],
+    'training_resumed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{training_topic}}
     ],
     'training_resources_updated' => %w[
       {{member_name}} {{organization_name}} {{date}} {{update_count}} {{updated_topics}}
@@ -827,6 +835,60 @@ class EmailTemplate < ApplicationRecord
         3. Select {{training_topic}} and mark them as trained
 
         Thank you for helping grow our community's skills!
+
+        Best regards,
+        The {{organization_name}} Team
+      TEXT
+    },
+    'training_paused' => {
+      name: 'Training Paused',
+      description: 'Sent when a member\'s training in a topic is paused',
+      subject: '{{organization_name}}: Your {{training_topic}} Training Is Paused',
+      body_html: <<~HTML,
+        <h1>Training Paused: {{training_topic}}</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Your training in <strong>{{training_topic}}</strong> at {{organization_name}} has been paused.</p>
+        <p><strong>Reason:</strong> {{pause_reason_html}}</p>
+        <p>While it is paused, access that depends on this training is turned off. Your training record is kept, and it can be resumed once the reason above has been addressed.</p>
+        <p>If you have questions, please talk to a trainer for this topic or a staff member.</p>
+        <p>Best regards,<br>The {{organization_name}} Team</p>
+      HTML
+      body_text: <<~TEXT
+        Training Paused: {{training_topic}}
+
+        Hello {{member_name}},
+
+        Your training in {{training_topic}} at {{organization_name}} has been paused.
+
+        Reason: {{pause_reason}}
+
+        While it is paused, access that depends on this training is turned off. Your training record is kept, and it can be resumed once the reason above has been addressed.
+
+        If you have questions, please talk to a trainer for this topic or a staff member.
+
+        Best regards,
+        The {{organization_name}} Team
+      TEXT
+    },
+    'training_resumed' => {
+      name: 'Training Resumed',
+      description: 'Sent when a member\'s paused training in a topic is resumed',
+      subject: '{{organization_name}}: Your {{training_topic}} Training Has Resumed',
+      body_html: <<~HTML,
+        <h1>Training Resumed: {{training_topic}}</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Your training in <strong>{{training_topic}}</strong> at {{organization_name}} is no longer paused.</p>
+        <p>Access that depends on this training has been restored. Please keep following all safety guidelines and operating procedures.</p>
+        <p>Best regards,<br>The {{organization_name}} Team</p>
+      HTML
+      body_text: <<~TEXT
+        Training Resumed: {{training_topic}}
+
+        Hello {{member_name}},
+
+        Your training in {{training_topic}} at {{organization_name}} is no longer paused.
+
+        Access that depends on this training has been restored. Please keep following all safety guidelines and operating procedures.
 
         Best regards,
         The {{organization_name}} Team

@@ -14,12 +14,12 @@ class AccessControllerType < ApplicationRecord
   scope :ordered, -> { order(:name) }
 
   # Returns true if the user has completed all required training topics for this type.
-  # If no topics are required, all users qualify.
+  # If no topics are required, all users qualify. A paused training does not count.
   def user_meets_training_requirements?(user)
     required_ids = required_training_topic_ids
     return true if required_ids.empty?
 
-    trained_ids = user.trainings_as_trainee.pluck(:training_topic_id).uniq
+    trained_ids = user.trainings_as_trainee.reject(&:paused?).map(&:training_topic_id).uniq
     (required_ids - trained_ids).empty?
   end
 

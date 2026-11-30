@@ -46,7 +46,8 @@ class AccessControllerPayloadBuilder
       name: normalize_text(user.full_name.presence || user.display_name),
       uid: user.authentik_id.presence || user.id,
       rfids: user.rfids.map(&:rfid),
-      permissions: user.trainings_as_trainee.filter_map { |t| normalize_text(t.training_topic&.name) }.uniq
+      permissions: user.trainings_as_trainee.reject(&:paused?)
+                       .filter_map { |t| normalize_text(t.training_topic&.name) }.uniq
     }
   end
 
