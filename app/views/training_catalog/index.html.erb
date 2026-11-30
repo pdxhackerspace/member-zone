@@ -33,6 +33,7 @@
 
 <div data-controller="training-contact">
 <% if @training_topics.any? %>
+  <% agreement_topic_ids = visible_agreement_topic_ids(@training_topics.map(&:first)) %>
   <div class="card shadow-sm border-0">
       <div class="table-responsive">
         <table class="table table-compact table-hover align-middle mb-0">
@@ -71,6 +72,12 @@
                     </strong>
                     <% if topic.description.present? %>
                       <div class="text-muted small"><%= truncate(topic.description.to_s, length: 140) %></div>
+                    <% end %>
+                    <% if agreement_topic_ids.include?(topic.id) %>
+                      <div>
+                        <%= link_to "Agreement", training_topic_agreement_path(topic),
+                                    class: "text-12 text-secondary text-decoration-none" %>
+                      </div>
                     <% end %>
                     <% roster_names = topic.trained_members_visible? ? Array(@roster_members[topic.id]) : [] %>
                     <% if roster_names.any? %>

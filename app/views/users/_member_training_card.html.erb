@@ -1,15 +1,34 @@
 <%# locals: user, show_request_link: true %>
 <% show_request_link = local_assigns.fetch(:show_request_link, true) %>
 <% trained_topics = user.trainings_as_trainee.map(&:training_topic).uniq.sort_by(&:name) %>
+<% agreements_by_topic = training_agreement_access_for(user).profile_agreements(trained_topics) %>
+<% show_agreements = agreements_by_topic.values.any?(&:any?) %>
 
 <div class="sidebar-card mb-2">
   <div class="h-section-label mb-2">You're trained on</div>
   <% if trained_topics.any? %>
-    <div class="d-flex flex-wrap gap-1 <%= 'mb-2' if show_request_link %>">
-      <% trained_topics.each do |topic| %>
-        <span class="cert-pill"><%= topic.name %></span>
-      <% end %>
-    </div>
+    <% if show_agreements %>
+      <div class="d-flex flex-column gap-2 <%= 'mb-2' if show_request_link %>">
+        <% trained_topics.each do |topic| %>
+          <div>
+            <span class="cert-pill"><%= topic.name %></span>
+            <% agreements_by_topic[topic].each do |agreement| %>
+              <div class="mt-1">
+                <%= link_to agreement_profile_label(agreement, topic),
+                            training_topic_agreement_path(agreement.training_topic),
+                            class: "text-12 text-secondary text-decoration-none" %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="d-flex flex-wrap gap-1 <%= 'mb-2' if show_request_link %>">
+        <% trained_topics.each do |topic| %>
+          <span class="cert-pill"><%= topic.name %></span>
+        <% end %>
+      </div>
+    <% end %>
   <% else %>
     <div class="text-12 text-secondary <%= 'mb-2' if show_request_link %>">No trainings recorded yet.</div>
   <% end %>
