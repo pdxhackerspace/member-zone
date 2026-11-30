@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_21_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -864,6 +864,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_120000) do
     t.datetime "updated_at", null: false
     t.boolean "use_builtin_membership_application", default: true, null: false
     t.integer "application_backlog_overdue_days", default: 7, null: false
+    t.boolean "training_agreement_enforcement_enabled", default: false, null: false
+    t.datetime "training_agreement_enforcement_enabled_at"
     t.index ["building_access_training_topic_id"], name: "index_membership_settings_on_building_access_training_topic_id"
   end
 
@@ -1308,6 +1310,47 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_120000) do
     t.index ["user_id"], name: "index_trainer_capabilities_on_user_id"
   end
 
+  create_table "training_agreement_acknowledgements", force: :cascade do |t|
+    t.bigint "training_agreement_item_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["training_agreement_item_id", "user_id"], name: "index_agreement_acks_on_item_and_user", unique: true
+    t.index ["user_id"], name: "index_training_agreement_acknowledgements_on_user_id"
+  end
+
+  create_table "training_agreement_items", force: :cascade do |t|
+    t.bigint "training_agreement_section_id", null: false
+    t.text "body_html", null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "trainers_only", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["training_agreement_section_id"], name: "index_agreement_items_on_section_id"
+  end
+
+  create_table "training_agreement_sections", force: :cascade do |t|
+    t.bigint "training_agreement_id", null: false
+    t.string "name"
+    t.integer "position", default: 0, null: false
+    t.boolean "trainers_only", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["training_agreement_id"], name: "index_training_agreement_sections_on_training_agreement_id"
+  end
+
+  create_table "training_agreements", force: :cascade do |t|
+    t.bigint "training_topic_id", null: false
+    t.string "status", default: "draft", null: false
+    t.boolean "required", default: false, null: false
+    t.integer "grace_period_days", default: 30, null: false
+    t.boolean "trainers_can_edit", default: false, null: false
+    t.datetime "published_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["training_topic_id"], name: "index_training_agreements_on_training_topic_id", unique: true
+  end
+
   create_table "training_requests", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "dismissed_at"
@@ -1629,6 +1672,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_120000) do
   add_foreign_key "slack_users", "users"
   add_foreign_key "trainer_capabilities", "training_topics"
   add_foreign_key "trainer_capabilities", "users"
+  add_foreign_key "training_agreement_acknowledgements", "training_agreement_items"
+  add_foreign_key "training_agreement_acknowledgements", "users"
+  add_foreign_key "training_agreement_items", "training_agreement_sections"
+  add_foreign_key "training_agreement_sections", "training_agreements"
+  add_foreign_key "training_agreements", "training_topics"
   add_foreign_key "training_requests", "training_topics"
   add_foreign_key "training_requests", "users"
   add_foreign_key "training_requests", "users", column: "responded_by_id"

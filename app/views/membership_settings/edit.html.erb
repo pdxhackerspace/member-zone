@@ -167,6 +167,18 @@
         </div>
       <% end %>
 
+      <%= render "setting_group", title: "Training agreements", form: true do %>
+        <div class="form-check mb-0">
+          <%= f.check_box :training_agreement_enforcement_enabled, class: "form-check-input" %>
+          <%= f.label :training_agreement_enforcement_enabled, "Require members to agree", class: "form-check-label" %>
+          <div class="form-text">
+            While this is off, agreements can still be marked required, but nothing is enforced.
+            Turning it on starts each required published agreement's grace period from that day, or from the day it was published, whichever is later.
+            Turning it off and on again restarts the clock. Members are not shown agreements yet.
+          </div>
+        </div>
+      <% end %>
+
       <%= render "setting_group", title: "Reminders", context: link_to("Reminders settings", reminder_settings_path, class: "text-secondary"), form: true do %>
         <div class="mb-3">
           <%= f.label :slack_signup_reminder_max_account_age_months, "Slack signup reminder — only remind members who joined within (months)", class: "form-label" %>
