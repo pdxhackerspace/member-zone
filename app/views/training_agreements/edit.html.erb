@@ -1,0 +1,51 @@
+<div class="d-flex align-items-end justify-content-between mb-3">
+  <div>
+    <h1 class="h-page-title mb-0">Edit agreement</h1>
+    <div class="text-13 text-secondary mt-1"><%= @topic.name %></div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <button type="submit" form="agreement-form" class="btn btn-primary btn-sm">Save</button>
+    <%= link_to "Back", training_topic_agreement_path(@topic), class: "btn btn-outline-secondary btn-sm" %>
+    <% if access.manage?(@topic) %>
+      <div class="dropdown">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
+                aria-expanded="false" aria-label="More actions">&hellip;</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li>
+            <%= button_to "Delete agreement", training_topic_agreement_path(@topic), method: :delete,
+                          class: "dropdown-item text-danger",
+                          form: { data: { turbo_confirm: "Delete this agreement?" } } %>
+          </li>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<%= form_with model: @agreement, url: training_topic_agreement_path(@topic), method: :patch,
+              html: { id: "agreement-form" } do |f| %>
+
+  <% if @agreement.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% @agreement.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if access.manage?(@topic) %>
+    <%= render "settings", f: f %>
+  <% else %>
+    <p class="text-13 text-secondary">You can edit the sections and items. Status and enforcement stay with the people who manage this topic.</p>
+  <% end %>
+
+  <% @agreement.ordered_sections.each_with_index do |section, section_index| %>
+    <%= f.fields_for :sections, section do |section_form| %>
+      <%= render "section_fields", f: section_form, section_index: section_index %>
+    <% end %>
+  <% end %>
+
+  <%= button_tag "Add section", name: "add_section", value: "1", class: "btn btn-outline-secondary btn-sm" %>
+<% end %>
