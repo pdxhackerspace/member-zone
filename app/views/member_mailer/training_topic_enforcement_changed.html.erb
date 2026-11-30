@@ -1,0 +1,6 @@
+<h1><%= @variables[:training_topic] %>: training <%= @variables[:enforcement_status] %></h1>
+<p>Hello <%= @user.display_name %>,</p>
+<p>Training for <strong><%= @variables[:training_topic] %></strong> is <%= @variables[:enforcement_status] %> at <%= @organization %>.</p>
+<p><%= @variables[:enforcement_details] %></p>
+<p>You can see the topic, its trainers, and its training materials here: <%= link_to @variables[:training_topic_url], @variables[:training_topic_url] %></p>
+<p>Best regards,<br>The <%= @organization %> Team</p>

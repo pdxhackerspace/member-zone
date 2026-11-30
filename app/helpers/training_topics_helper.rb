@@ -1,4 +1,16 @@
 module TrainingTopicsHelper
+  ENFORCED_TOOLTIP = 'Training in this topic is required before you use what it covers.'.freeze
+
+  # Marks a topic whose training the space requires. Enforcement is the exception, so only
+  # enforced topics carry a badge; the rest show nothing.
+  def training_topic_enforced_badge(topic)
+    return unless topic.enforced?
+
+    tag.span(class: 'badge text-bg-warning-subtle fw-normal ms-1', title: ENFORCED_TOOLTIP) do
+      safe_join([tag.i(class: 'bi bi-shield-check me-1', aria: { hidden: true }), 'Enforced'])
+    end
+  end
+
   # Data attributes that make a single-member "add training" form ask, before submitting,
   # whether an inactive trainee should be emailed about it. Active members get nothing,
   # so the form submits straight through.

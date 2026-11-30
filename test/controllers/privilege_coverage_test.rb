@@ -63,12 +63,15 @@ class PrivilegeCoverageTest < ActiveSupport::TestCase
   # Agreements have no privilege key. Any signed-in member can reach the route, and
   # TrainingAgreements::Access then allows a manager (admin, or trained in the parent
   # topic), a trainer of that topic, or nobody.
+  #
+  # Topic enforcement has no privilege key either: TrainingTopic#enforcement_editable_by? allows
+  # an administrator or a member trained in the topic's parent.
   MEMBER_FACING_CONTROLLERS = %w[
     users messages profile_setup member_parking_permits user_links search
     training_catalog training_requests documents rag membership_plans trainings
     training_topics training_topic_links settings login_links notification_preferences
     credentials api/v1/me api_tokens
-    training_agreements training_agreement_acknowledgements
+    training_agreements training_agreement_acknowledgements training_topic_enforcements
   ].freeze
 
   test 'every routed action is authenticated, admin gated, or privilege gated' do

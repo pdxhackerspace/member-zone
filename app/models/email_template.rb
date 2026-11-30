@@ -15,6 +15,11 @@ class EmailTemplate < ApplicationRecord
     '{{updated_topics}}' => 'Topics included in the update, as a sentence (training resource updates only)',
     '{{resource_updates_html}}' => 'HTML list of what changed, grouped by topic (training resource updates only)',
     '{{resource_updates_text}}' => 'Plain-text list of what changed, grouped by topic (training resource updates only)',
+    '{{enforcement_status}}' => 'Whether training is "now enforced" or "no longer enforced" ' \
+                                '(training enforcement emails only)',
+    '{{enforcement_details}}' => 'Sentence explaining what the enforcement change means for the member ' \
+                                 '(training enforcement emails only)',
+    '{{training_topic_url}}' => 'Link to the training topic page (training enforcement emails only)',
     '{{invitation_url}}' => 'URL for the invitation to create an account (invitation emails only)',
     '{{invitation_expiry}}' => 'When the invitation expires (invitation emails only)',
     '{{invitation_type}}' => 'Type of membership being offered, e.g. Sponsored Member (invitation emails only)',
@@ -118,6 +123,10 @@ class EmailTemplate < ApplicationRecord
     ],
     'parking_arrival_reminder' => %w[
       {{member_name}} {{organization_name}} {{date}} {{notice_count}} {{notices_html}} {{notices_text}}
+    ],
+    'training_topic_enforcement_changed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{training_topic}} {{enforcement_status}}
+      {{enforcement_details}} {{training_topic_url}}
     ],
     'training_resources_updated' => %w[
       {{member_name}} {{organization_name}} {{date}} {{update_count}} {{updated_topics}}
@@ -692,6 +701,33 @@ class EmailTemplate < ApplicationRecord
         Please remember to follow all safety guidelines and operating procedures. If you have any questions, don't hesitate to ask a trainer or staff member.
 
         Happy making!
+
+        Best regards,
+        The {{organization_name}} Team
+      TEXT
+    },
+    'training_topic_enforcement_changed' => {
+      name: 'Training Enforcement Changed',
+      description: 'Sent, when the editor chooses, after a training topic becomes enforced or stops being enforced',
+      subject: '{{organization_name}}: Training for {{training_topic}} is {{enforcement_status}}',
+      body_html: <<~HTML,
+        <h1>{{training_topic}}: training {{enforcement_status}}</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Training for <strong>{{training_topic}}</strong> is {{enforcement_status}} at {{organization_name}}.</p>
+        <p>{{enforcement_details}}</p>
+        <p>You can see the topic, its trainers, and its training materials here: <a href="{{training_topic_url}}">{{training_topic_url}}</a></p>
+        <p>Best regards,<br>The {{organization_name}} Team</p>
+      HTML
+      body_text: <<~TEXT
+        {{training_topic}}: training {{enforcement_status}}
+
+        Hello {{member_name}},
+
+        Training for {{training_topic}} is {{enforcement_status}} at {{organization_name}}.
+
+        {{enforcement_details}}
+
+        You can see the topic, its trainers, and its training materials here: {{training_topic_url}}
 
         Best regards,
         The {{organization_name}} Team

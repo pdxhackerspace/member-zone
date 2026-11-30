@@ -1,5 +1,5 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
-  <h1 class="h3 mb-0"><%= current_user_admin? ? "Edit" : "Manage" %> Training Topic: <%= @training_topic.name %></h1>
+  <h1 class="h3 mb-0"><%= current_user_admin? ? "Edit" : "Manage" %> Training Topic: <%= @training_topic.name %><%= training_topic_enforced_badge(@training_topic) %></h1>
   <div class="d-flex gap-2 align-items-center">
     <% if training_agreement_access_for(current_user).manage?(@training_topic) %>
       <% if @training_topic.training_agreement %>
@@ -101,6 +101,10 @@
   </div>
 <% end %>
 
+<% if @training_topic.enforcement_editable_by?(true_user) %>
+  <%= render "training_topics/enforcement", topic: @training_topic %>
+<% end %>
+
 <% if @subtopics.any? || can?(:'training.subtopics.create', topic: @training_topic) %>
   <div class="card shadow-sm border-0 mb-4">
     <div class="card-body">
@@ -109,7 +113,10 @@
         <ul class="list-group list-group-flush list-compact mb-3">
           <% @subtopics.each do |subtopic| %>
             <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-              <%= link_to subtopic.name, edit_training_topic_path(subtopic), class: "text-decoration-none" %>
+              <span>
+                <%= link_to subtopic.name, edit_training_topic_path(subtopic), class: "text-decoration-none" %>
+                <%= training_topic_enforced_badge(subtopic) %>
+              </span>
               <% unless subtopic.offered_to_members? %>
                 <span class="text-12 text-secondary">Not offered to members</span>
               <% end %>

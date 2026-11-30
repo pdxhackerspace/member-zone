@@ -51,6 +51,13 @@ class MemberMailerPreview < ActionMailer::Preview
     MemberMailer.training_completed(user, training_topic: 'Laser Cutter')
   end
 
+  def training_topic_enforcement_changed
+    user = User.first || sample_user
+    MemberMailer.training_topic_enforcement_changed(
+      user, training_topic: 'Laser Cutter', enforced: true, training_topic_url: 'http://localhost:3000/training/1'
+    )
+  end
+
   def trainer_capability_granted
     user = User.first || sample_user
     MemberMailer.trainer_capability_granted(user, training_topic: 'Laser Cutter')

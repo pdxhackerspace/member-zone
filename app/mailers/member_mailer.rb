@@ -190,6 +190,16 @@ class MemberMailer < ApplicationMailer
     end
   end
 
+  def training_topic_enforcement_changed(user, opts = {})
+    @user = user
+    @organization = organization_name
+    @variables = TrainingEnforcementMailVariables.call((opts || {}).to_h.symbolize_keys)
+    return if send_from_template('training_topic_enforcement_changed', user, @variables)
+
+    mail(to: user.email,
+         subject: "#{@organization}: Training for #{@variables[:training_topic]} is #{@variables[:enforcement_status]}")
+  end
+
   def trainer_capability_granted(user, training_topic:)
     @user = user
     @organization = organization_name
@@ -710,6 +720,8 @@ class MemberMailer < ApplicationMailer
     merge_lapsed_access_template_keys!(vars, extra_args)
     merge_training_resource_template_keys!(vars, extra_args)
     vars.merge!(CredentialMailVariables.call(extra_args)) if CredentialMailVariables.applicable?(extra_args)
+    enforcement = TrainingEnforcementMailVariables
+    vars.merge!(enforcement.call(extra_args)) if enforcement.applicable?(extra_args)
   end
 
   def self.merge_training_resource_template_keys!(vars, extra_args)
