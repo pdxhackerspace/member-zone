@@ -1,0 +1,11 @@
+<%# Admins, stewards, and trainers flip the catalog to what an ordinary member sees. The setting
+    sticks in the session, so it carries from the list into each topic page and back. %>
+<% if public_view_available? %>
+  <%= button_to training_catalog_public_view_path, method: :post,
+                class: "btn btn-outline-secondary btn-sm #{'active' if public_view?}",
+                form: { class: 'd-inline' },
+                aria: { pressed: public_view? },
+                title: (public_view? ? 'Back to your own view' : 'See this as a member who is not a trainer or steward') do %>
+    <i class="bi <%= public_view? ? 'bi-eye-fill' : 'bi-eye' %> me-1"></i> Public view
+  <% end %>
+<% end %>

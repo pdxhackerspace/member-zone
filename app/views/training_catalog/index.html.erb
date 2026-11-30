@@ -6,6 +6,7 @@
     </div>
   </div>
   <div class="d-flex gap-2">
+    <%= render 'training_catalog/public_view_toggle' %>
     <% if @can_record_training %>
       <%= link_to record_training_path, class: 'btn btn-primary btn-sm' do %>
         <i class="bi bi-mortarboard me-1"></i> Record training
@@ -18,6 +19,8 @@
     <% end %>
   </div>
 </div>
+
+<%= render 'training_catalog/public_view_banner' %>
 
 <div class="d-flex flex-wrap gap-2 mb-3">
   <%= link_to training_catalog_path, class: "filter-chip text-decoration-none #{'active' if params[:training_filter].blank?}" do %>
@@ -33,14 +36,14 @@
 
 <div data-controller="training-contact">
 <% if @training_topics.any? %>
-  <% agreement_topic_ids = visible_agreement_topic_ids(@training_topics.map(&:first)) %>
+  <% agreement_topic_ids = visible_agreement_topic_ids(@training_topics.map(&:first), user: catalog_viewer) %>
   <div class="card shadow-sm border-0">
       <div class="table-responsive">
         <table class="table table-compact table-hover align-middle mb-0">
           <thead>
             <tr>
               <th scope="col">Topic</th>
-              <% if current_user_admin? %>
+              <% if catalog_admin? %>
               <th scope="col" class="text-center">Offered</th>
               <% end %>
               <th scope="col" class="text-center">Trainers</th>
@@ -82,7 +85,7 @@
                     <% end %>
                     <% roster_names = topic.trained_members_visible? ? Array(@roster_members[topic.id]) : [] %>
                     <% if roster_names.any? %>
-                      <% roster = TrainingTopicRoster.new(topic: topic, viewer: current_user) %>
+                      <% roster = TrainingTopicRoster.new(topic: topic, viewer: catalog_viewer) %>
                       <div class="d-flex flex-wrap gap-2 mt-1">
                         <% roster_names.each do |member| %>
                           <span class="text-13"><%= training_roster_name(member, roster) %></span>
@@ -91,7 +94,7 @@
                     <% end %>
                   </div>
                 </td>
-                <% if current_user_admin? %>
+                <% if catalog_admin? %>
                   <td class="text-center">
                     <% if topic.offered_to_members? %>
                       <span class="text-success">✓</span>
@@ -100,7 +103,7 @@
                     <% end %>
                   </td>
                 <% end %>
-                <% if current_user_admin? %>
+                <% if catalog_admin? %>
                   <%= render 'training_catalog/member_status_counts', counts: trainer_counts, highlight: needs_trainers %>
                   <%= render 'training_catalog/member_status_counts',
                              counts: trained_counts,
