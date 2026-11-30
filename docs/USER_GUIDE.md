@@ -372,6 +372,32 @@ When training resource updates are enabled, each link also says when its page wa
 
 Stewards and curators can reach every topic they look after, even ones not offered to members: a topic shows up in the catalog, and its page opens, for anyone who holds *Edit topic resource links*, *Manage topic documents*, *Edit topic descriptions*, or *Create subtopics* for it (or for its parent topic). The same people get the **Edit** button at the top of the topic page, which opens the topic's settings limited to what their role covers.
 
+## Training agreements
+
+A training topic can have one agreement: short statements, grouped into sections, that a trained member will eventually have to check off before that topic counts as active for them. Members are not shown agreements yet, and checking the lines does not change anyone's training. This is for the people who write them.
+
+An agreement belongs to one topic. A topic's direct parent is who manages it: anyone trained in the parent topic can create, edit, and delete the agreement for each of that parent's subtopics. Administrators can do the same for every topic, including topics that have no parent. Being trained in a grandparent does not extend to topics nested another level down.
+
+Open the topic in the training catalog, or the topic's edit page. **Add agreement** starts a draft with one untitled section. A single section does not need a name. Once there are two or more, each section needs a name. **Up** and **Down** set the order. Item text is edited with the same rich text editor as email; emphasis, lists, links, and headings are kept.
+
+Each agreement has a status:
+
+- **Draft.** Only the people who manage it can see it.
+- **Test.** Trainers for that topic can see it too.
+- **Published.** Same audience as test, for now. Members still do not see it.
+
+**Required** means members will have to agree once enforcement is turned on. **Informational** is documentation: the lines can still be checked, and checking them is optional. A section, or a single item, can be marked **Trainers only**. A trainers-only section applies to every item in it. Those lines are shown to the people who manage the agreement and to that topic's trainers.
+
+**Trainers can edit** lets that topic's trainers change sections and items on a test or published agreement. They cannot delete the agreement or change its status, whether it is required, its grace period, or this setting. While the flag is off they can view a test or published agreement and check lines, but not edit them. Trainers never see a draft.
+
+Checks are personal. Each person who can open the agreement gets a checkbox per line, and the system remembers what they have checked. Unchecking clears it. Editing an item's wording clears every check on that line.
+
+**Grace period** defaults to 30 days and can be set from 0 to 365. It does not run while the agreement is a draft or test, while it is informational, or while enforcement is off. The count starts on the later of the day it was published and the day an administrator turned enforcement on. Turning enforcement off and on again restarts it.
+
+Enforcement is the **Require members to agree** switch under Membership Settings. While it is off, an agreement can still be marked required. Nothing reads the resulting date except the agreement page: training is not blocked.
+
+People who can see an agreement find it in two places. On their profile, under **You're trained on**, each topic they are trained in lists the agreement when they can see it. An agreement on a subtopic is listed under the parent topic unless they are also trained in the subtopic, in which case it is listed there. The training catalog shows an **Agreement** link on the topic's row, and an Agreement section on the topic's page.
+
 ## Trained members and contacting them
 
 A topic can let members see who is trained in it, and message those people, from its page in the training catalog. Both are off until someone turns them on.

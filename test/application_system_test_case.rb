@@ -15,6 +15,30 @@ module RetryDocumentReplacedDuringNavigation
 end
 Capybara::Selenium::Driver.prepend(RetryDocumentReplacedDuringNavigation)
 
+# Chrome 158 rejects Storage.clearDataForOrigin with origin "*", which is how Capybara 3.40 ends
+# every session reset. The teardown then raises, the cookies survive, and the next test starts
+# already signed in. https://github.com/teamcapybara/capybara/issues/2865
+# Cookies are cleared for every origin; other storage is cleared for the test server only.
+# Delete this once a Capybara release stops passing "*".
+module ClearStorageWithoutWildcardOrigin
+  private
+
+  def execute_cdp(cmd, params = {})
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError => e
+    raise unless cmd == 'Storage.clearDataForOrigin' && params[:origin] == '*'
+
+    types = params[:storageTypes].to_s.split(',')
+    execute_cdp('Network.clearBrowserCookies') if types.delete('cookies')
+    origin = Capybara.current_session.server&.base_url
+    return if types.empty?
+    raise e if origin.blank?
+
+    execute_cdp('Storage.clearDataForOrigin', origin: origin, storageTypes: types.join(','))
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ClearStorageWithoutWildcardOrigin)
+
 # Headless by design: these run in the test container and in CI, neither of which has a display.
 # Set SYSTEM_TEST_HEADFUL=1 to watch one locally.
 #

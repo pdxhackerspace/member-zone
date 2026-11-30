@@ -90,6 +90,13 @@
           help: "Maximum review time shown to applicants on the status page. Admins still see the actual average." %>
     <% end %>
 
+    <%= render "setting_group", title: "Training agreements" do %>
+      <%= render "show_field",
+          label: "Require members to agree",
+          value: content_tag(:strong, @membership_setting.training_agreement_enforcement_enabled? ? "On" : "Off"),
+          help: "While this is off, required agreements are not enforced. Turning it on starts the grace period from that day, or from publication, whichever is later. Turning it off and on again restarts the clock." %>
+    <% end %>
+
     <%= render "setting_group", title: "Reminders", context: link_to("Reminders settings", reminder_settings_path, class: "text-secondary") do %>
       <%= render "show_field",
           label: "Slack signup reminder — account age limit",

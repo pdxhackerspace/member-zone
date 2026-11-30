@@ -23,6 +23,8 @@ class MembershipSetting < ApplicationRecord
 
   belongs_to :building_access_training_topic, class_name: 'TrainingTopic', optional: true
 
+  before_save :stamp_training_agreement_enforcement
+
   # What the singleton row starts with when the table is empty. Mirrors the column
   # defaults, which is what an existing row gets when a new setting is added.
   DEFAULTS = {
@@ -130,5 +132,17 @@ class MembershipSetting < ApplicationRecord
 
   def self.building_access_training_topic_id
     instance.building_access_training_topic_id
+  end
+
+  private
+
+  # Off to on is the moment grace periods start counting. A later off-to-on replaces the
+  # timestamp, which restarts every required agreement's clock. Turning it off leaves the
+  # old timestamp in place; enforcement_begins_on ignores it while the flag is off.
+  def stamp_training_agreement_enforcement
+    return unless will_save_change_to_training_agreement_enforcement_enabled?
+    return unless training_agreement_enforcement_enabled?
+
+    self.training_agreement_enforcement_enabled_at = Time.current
   end
 end
