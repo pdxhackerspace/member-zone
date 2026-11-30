@@ -19,7 +19,7 @@ module TrainingCatalogHelper
   def names_for_catalog_contact(topic)
     return [] unless topic.trained_members_visible?
 
-    Array(@roster_members[topic.id]).reject { |member| member.id == current_user.id }
+    Array(@roster_members[topic.id]).reject { |member| member.id == catalog_viewer.id }
   end
 
   # Links a trained member or trainer when the viewer may open their profile.

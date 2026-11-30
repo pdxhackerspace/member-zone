@@ -359,6 +359,10 @@ A member's training in a topic can be put on hold without deleting it — after 
 
 While paused, the member is left out of the topic's trained-in Authentik groups and its `trained_on` attribute, and is not synced to access controllers that require the topic. The privileges the topic's roles confer through training are suspended, and credential providers that require the topic refuse new credentials (existing credentials are left alone, as when training is removed). The list shows a **Paused** badge (hover for the date and reason) and a **Resume** button, which restores access and emails the member. Only an admin can pause or resume their own training. Both emails are editable templates (*Training Paused*, *Training Resumed*) and fall under the member's *Training records* notification setting.
 
+### Public view of the training catalog
+
+Admins, trainers, and stewards (members trained in a topic that has subtopics) see more of the training catalog than other members. **Public view** at the top of the catalog shows it as a member who is none of those would see it: unoffered topics, admin columns, edit links, Record training, pause controls, and hidden rosters drop away, and a banner says public view is on. It stays on as you open topic pages and come back, until you click **Public view** (or **Turn off** in the banner) again or sign out. Opening a topic members can't see while it is on takes you back to the catalog. Sending a message to trained members still sends it from you.
+
 ## Training requests
 
 A member's request shows on the dashboard of every trainer for that topic, under **Training requests for you**.

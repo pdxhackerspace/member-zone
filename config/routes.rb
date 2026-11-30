@@ -92,6 +92,7 @@ Rails.application.routes.draw do
 
   # Member-facing catalog of training topics
   get '/training',      to: 'training_catalog#index', as: :training_catalog
+  post '/training/public_view', to: 'training_catalog#toggle_public_view', as: :training_catalog_public_view
   get '/training/record', to: 'trainings#record', as: :record_training
   post '/training/record', to: 'trainings#create_bulk'
   get '/training/:id',  to: 'training_catalog#show',  as: :training_catalog_topic, constraints: { id: /\d+/ }

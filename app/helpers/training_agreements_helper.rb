@@ -4,8 +4,8 @@ module TrainingAgreementsHelper
     @training_agreement_access[user&.id] ||= TrainingAgreements::Access.new(user)
   end
 
-  def visible_agreement_topic_ids(topics)
-    training_agreement_access_for(current_user).visible_topic_ids(topics.map(&:id))
+  def visible_agreement_topic_ids(topics, user: current_user)
+    training_agreement_access_for(user).visible_topic_ids(topics.map(&:id))
   end
 
   def agreement_item_html(item)
