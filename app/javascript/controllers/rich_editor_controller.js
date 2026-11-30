@@ -5,7 +5,8 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["editor"]
   static values = {
-    variables: Array
+    variables: Array,
+    height: { type: Number, default: 400 }
   }
 
   connect() {
@@ -38,7 +39,7 @@ export default class extends Controller {
 
     tinymce.init({
       target: textarea,
-      height: 400,
+      height: this.heightValue,
       menubar: false,
       plugins: 'link lists code table',
       toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright | bullist numlist | link table | insertvariable | code',

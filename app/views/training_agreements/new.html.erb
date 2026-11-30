@@ -1,0 +1,17 @@
+<div class="d-flex align-items-end justify-content-between mb-3">
+  <div>
+    <h1 class="h-page-title mb-0">Agreement</h1>
+    <div class="text-13 text-secondary mt-1"><%= @topic.name %></div>
+  </div>
+  <%= link_to "Back", training_catalog_topic_path(@topic), class: "btn btn-outline-secondary btn-sm" %>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body">
+    <p class="text-13 text-secondary">
+      Starts a draft with one untitled section. Members are not shown agreements.
+      A draft stays with the people who manage this topic until you mark it test or published.
+    </p>
+    <%= button_to "Create agreement", training_topic_agreement_path(@topic), method: :post, class: "btn btn-primary btn-sm" %>
+  </div>
+</div>
