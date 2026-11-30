@@ -34,6 +34,7 @@ class User < ApplicationRecord
   has_many :user_interests, dependent: :destroy
   has_many :interests,      through: :user_interests
   has_many :trainings_as_trainee, class_name: 'Training', foreign_key: 'trainee_id', dependent: :destroy
+  has_many :training_agreement_acknowledgements, dependent: :destroy
   has_many :trainings_as_trainer, class_name: 'Training', foreign_key: 'trainer_id', dependent: :destroy
   has_and_belongs_to_many :application_groups
   has_many :queued_mails, foreign_key: 'recipient_id', dependent: :nullify

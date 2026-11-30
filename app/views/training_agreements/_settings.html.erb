@@ -1,0 +1,29 @@
+<div class="card shadow-sm border-0 mb-3">
+  <div class="card-body">
+    <h2 class="h-section-label mb-3">Settings</h2>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <%= f.label :status, "Status", class: "form-label text-13" %>
+        <%= f.select :status, TrainingAgreement::STATUSES.map { |status| [status.humanize, status] }, {},
+                     class: "form-select form-select-sm" %>
+        <div class="form-text">Draft is only for managers. Test and published are also visible to this topic's trainers.</div>
+      </div>
+      <div class="col-md-4">
+        <%= f.label :grace_period_days, "Grace period (days)", class: "form-label text-13" %>
+        <%= f.number_field :grace_period_days, min: 0, max: 365, class: "form-control form-control-sm" %>
+        <div class="form-text">Counted from publication, or from the day enforcement is turned on, whichever is later.</div>
+      </div>
+      <div class="col-md-4 d-flex flex-column justify-content-center">
+        <div class="form-check">
+          <%= f.check_box :required, class: "form-check-input" %>
+          <%= f.label :required, "Required", class: "form-check-label" %>
+        </div>
+        <div class="form-check">
+          <%= f.check_box :trainers_can_edit, class: "form-check-input" %>
+          <%= f.label :trainers_can_edit, "Trainers can edit", class: "form-check-label" %>
+        </div>
+      </div>
+    </div>
+    <p class="text-13 text-secondary mb-0 mt-3"><%= agreement_enforcement_note(@agreement) %></p>
+  </div>
+</div>
