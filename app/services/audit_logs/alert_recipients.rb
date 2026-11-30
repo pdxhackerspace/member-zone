@@ -28,7 +28,7 @@ module AuditLogs
       topic_ids = [@source.training_topic.id, @source.training_topic.parent_id].compact
       attachments = TrainingTopicRole.joins(role: :privileges)
                                      .where(privileges: { key: TOPIC_KEY }, training_topic_id: topic_ids)
-      trained = Training.where(training_topic_id: attachments.trained_in.select(:training_topic_id))
+      trained = Training.active.where(training_topic_id: attachments.trained_in.select(:training_topic_id))
                         .select(:trainee_id)
       trainers = TrainerCapability.where(training_topic_id: attachments.can_train.select(:training_topic_id))
                                   .select(:user_id)

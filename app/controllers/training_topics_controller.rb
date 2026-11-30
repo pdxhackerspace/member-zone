@@ -158,6 +158,8 @@ class TrainingTopicsController < AuthenticatedController
   def load_edit_associations
     trained_user_ids = Training.where(training_topic_id: @training_topic.id).select(:trainee_id).distinct
     @trained_users = User.where(id: trained_user_ids).order(:full_name, :id)
+    @paused_trainings = @training_topic.trainings.paused.index_by(&:trainee_id)
+    @can_pause_training = TrainingPause.manages_topic?(actor: true_user, topic: @training_topic)
     @trainer_users = @training_topic.trainers.order(:full_name, :id)
     @users_for_search = User.ordered_by_display_name
     @topic_documents = @training_topic.documents.ordered

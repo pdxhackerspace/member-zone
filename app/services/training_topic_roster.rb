@@ -21,7 +21,7 @@ class TrainingTopicRoster
   end
 
   def self.active_trained_in(topic_ids)
-    Training.joins(:trainee).merge(User.active)
+    Training.active.joins(:trainee).merge(User.active)
             .where(training_topic_id: topic_ids)
             .includes(:trainee)
             .order(User.arel_table[:full_name].asc, User.arel_table[:id].asc)
@@ -33,22 +33,23 @@ class TrainingTopicRoster
     @viewer = viewer
   end
 
+  # The topic's trainers see the list too, because they may pause and resume training here.
   def list_visible?
-    oversight? || topic.trained_members_visible?
+    oversight? || manages_pauses? || topic.trained_members_visible?
   end
 
   def contactable?
     oversight? || topic.trained_members_contactable?
   end
 
-  # Oversight sees inactive members too, so an area lead can tell who has lapsed.
-  # The public list is active members only, the same people a message would reach.
+  # Oversight sees inactive and paused members too, so an area lead can tell who has lapsed
+  # and whose training is on hold; so do trainers, who may pause and resume it. The public
+  # list is active members whose training is not paused.
   def members
     return User.none unless list_visible?
+    return trained_members.order(:full_name, :id) if oversight? || manages_pauses?
 
-    scope = trained_members
-    scope = scope.merge(User.active) unless oversight?
-    scope.order(:full_name, :id)
+    User.where(id: topic.trainings.active.select(:trainee_id)).merge(User.active).order(:full_name, :id)
   end
 
   def active_trained_count
@@ -81,6 +82,12 @@ class TrainingTopicRoster
 
   def oversight?
     viewer&.is_admin? || topic.parent_held_by?(viewer)
+  end
+
+  def manages_pauses?
+    return @manages_pauses if defined?(@manages_pauses)
+
+    @manages_pauses = TrainingPause.manages_topic?(actor: viewer, topic: topic)
   end
 
   def trained_members

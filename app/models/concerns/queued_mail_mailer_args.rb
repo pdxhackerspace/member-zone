@@ -20,8 +20,8 @@ module QueuedMailMailerArgs
         [user, { days_overdue: extra_args[:days_overdue] }.compact]
       when 'membership_cancelled', 'membership_banned', 'application_rejected'
         [user, { reason: extra_args[:reason] }.compact]
-      when 'training_completed', 'trainer_capability_granted'
-        [user, { training_topic: extra_args[:training_topic] }.compact]
+      when 'training_completed', 'trainer_capability_granted', 'training_resumed', 'training_paused'
+        [user, extra_args.slice(:training_topic, :pause_reason)]
       when 'training_requested'
         [user, extra_args.slice(:training_topic, :requester_name, :requester_email, :requester_slack,
                                 :share_contact_info, :recipient_role, :trainer_names, :to)]

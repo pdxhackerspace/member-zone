@@ -182,6 +182,27 @@ class AccessControllerPayloadBuilderTest < ActiveSupport::TestCase
     assert @laser_controller.user_meets_training_requirements?(@user_one)
   end
 
+  test 'user_meets_training_requirements? returns false when the required training is paused' do
+    Training.create!(trainee: @user_one, training_topic: @laser_topic, trained_at: 1.day.ago,
+                     paused_at: Time.current, paused_reason: 'Safety review')
+    assert_not @laser_controller.user_meets_training_requirements?(@user_one)
+  end
+
+  test 'paused training is left out of the payload and its permissions' do
+    ensure_user_one_in_payload!
+    Training.create!(trainee: @user_one, training_topic: @laser_topic, trained_at: 1.day.ago,
+                     paused_at: Time.current, paused_reason: 'Safety review')
+    Training.create!(trainee: @user_one, training_topic: @woodworking_topic, trained_at: 1.day.ago)
+
+    restricted_uids = parse_payload(access_controller_type: @laser_controller).pluck('uid')
+    assert_not_includes restricted_uids, @user_one.authentik_id
+
+    entry = parse_payload.find { |u| u['uid'] == @user_one.authentik_id }
+    assert entry, 'Expected user_one in the unrestricted payload'
+    assert_not_includes entry['permissions'], AccessControllerTextNormalizer.call(@laser_topic.name)
+    assert_includes entry['permissions'], AccessControllerTextNormalizer.call(@woodworking_topic.name)
+  end
+
   private
 
   def ensure_user_one_in_payload!

@@ -303,6 +303,8 @@ Rails.application.routes.draw do
       delete :revoke_trainer_capability
     end
     resources :links, controller: 'training_topic_links', only: [:create, :update, :destroy]
+    post 'trainees/:user_id/pause', to: 'training_pauses#create', as: :pause_training
+    delete 'trainees/:user_id/pause', to: 'training_pauses#destroy', as: :resume_training
     resources :topic_roles, controller: 'training_topic_roles', only: [:create, :destroy]
     resource :enforcement, controller: 'training_topic_enforcements', only: [:update]
     resource :agreement, controller: 'training_agreements', only: %i[show new create edit update destroy] do

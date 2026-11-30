@@ -1,0 +1,16 @@
+<h1>Training Paused: <%= @training_topic %></h1>
+
+<p>Hello <%= @user.display_name %>,</p>
+
+<p>Your training in <strong><%= @training_topic %></strong> at <%= @organization %> has been paused.</p>
+
+<% if @pause_reason.present? %>
+<p><strong>Reason:</strong> <%= @pause_reason %></p>
+<% end %>
+
+<p>While it is paused, access that depends on this training is turned off. Your training record is kept, and it can be resumed once the reason above has been addressed.</p>
+
+<p>If you have questions, please talk to a trainer for this topic or a staff member.</p>
+
+<p>Best regards,<br>
+The <%= @organization %> Team</p>

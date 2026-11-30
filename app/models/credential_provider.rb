@@ -75,7 +75,7 @@ class CredentialProvider < ApplicationRecord
     required = required_training_topics.to_a
     return [] if required.empty?
 
-    held = user.trainings_as_trainee.distinct.pluck(:training_topic_id)
+    held = user.trainings_as_trainee.active.distinct.pluck(:training_topic_id)
     required.reject { |topic| held.include?(topic.id) }
   end
 
@@ -100,12 +100,22 @@ class CredentialProvider < ApplicationRecord
 
   private
 
+  # A paused training still exists, so say it is paused rather than missing.
+  def training_denial_reason(user, missing)
+    paused_ids = user.trainings_as_trainee.paused.where(training_topic_id: missing.map(&:id))
+                     .distinct.pluck(:training_topic_id)
+    paused, absent = missing.partition { |topic| paused_ids.include?(topic.id) }
+    return "Requires training in #{absent.map(&:name).to_sentence}." if absent.any?
+
+    "Your training in #{paused.map(&:name).to_sentence} is paused."
+  end
+
   def member_denial_reason(user, replacing = nil)
     return 'Only active members can be issued credentials.' unless user&.active?
     return 'Credentials cannot be issued while key access is paused.' if user.key_access_paused?
 
     missing = missing_training_topics(user)
-    return "Requires training in #{missing.map(&:name).to_sentence}." if missing.any?
+    return training_denial_reason(user, missing) if missing.any?
 
     held = credentials.where(user: user).counting_toward_limit.where.not(id: replacing&.id).count
     return "Limit of #{max_per_member} reached. Revoke one first." if held >= max_per_member

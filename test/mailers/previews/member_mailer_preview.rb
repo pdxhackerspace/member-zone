@@ -63,6 +63,17 @@ class MemberMailerPreview < ActionMailer::Preview
     MemberMailer.trainer_capability_granted(user, training_topic: 'Laser Cutter')
   end
 
+  def training_paused
+    user = User.first || sample_user
+    MemberMailer.training_paused(user, training_topic: 'Laser Cutter',
+                                       pause_reason: 'Left the cutter running unattended.')
+  end
+
+  def training_resumed
+    user = User.first || sample_user
+    MemberMailer.training_resumed(user, training_topic: 'Laser Cutter')
+  end
+
   # Preview at http://localhost:3000/rails/mailers/member_mailer/admin_new_application
   def admin_new_application
     user = User.first || sample_user

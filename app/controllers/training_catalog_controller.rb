@@ -38,6 +38,8 @@ class TrainingCatalogController < AuthenticatedController
     trainers_scope = @training_topic.trainers.order(:full_name, :id)
     @trainers = current_user_admin? ? trainers_scope : trainers_scope.active
     @trainees = @roster.members
+    @paused_trainings = @training_topic.trainings.paused.index_by(&:trainee_id)
+    @can_pause_training = TrainingPause.manages_topic?(actor: true_user, topic: @training_topic)
     @contact_recipient_count = @roster.recipients(except: true_user).count
     @topic_links = @training_topic.links.includes(:content_snapshot).order(:title)
     @requestable = @training_topic.offered_to_members? &&

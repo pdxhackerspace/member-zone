@@ -99,10 +99,10 @@ class NotificationCategory
     },
     'training' => {
       name: 'Training records',
-      description: 'When you are marked trained or granted trainer capability.',
+      description: 'When you are marked trained, granted trainer capability, or your training is paused or resumed.',
       group: 'Training',
       reminder_key: nil,
-      mailer_actions: %w[training_completed trainer_capability_granted]
+      mailer_actions: %w[training_completed trainer_capability_granted training_paused training_resumed]
     },
     'training_requests' => {
       name: 'Training requests',
