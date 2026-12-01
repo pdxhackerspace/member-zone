@@ -661,6 +661,32 @@ class TrainingCatalogControllerTest < ActionDispatch::IntegrationTest
                   count: 0
   end
 
+  test 'topic page offers Ask trainers and sends from there back to the page' do
+    TrainerCapability.where(training_topic: @laser_topic).delete_all
+    TrainerCapability.create!(user: users(:one), training_topic: @laser_topic)
+    sign_in_as_member
+    get training_catalog_topic_path(@laser_topic)
+
+    assert_response :success
+    assert_select '#ask-trainers-modal form[action=?]', training_catalog_topic_contact_trainers_path(@laser_topic)
+    assert_select '#ask-trainers-modal p', text: /#{Regexp.escape(users(:one).display_name)}/
+
+    assert_difference 'Message.count', 1 do
+      post training_catalog_topic_contact_trainers_path(@laser_topic), params: { subject: 'Laser', body: 'Free?' }
+    end
+    assert_redirected_to training_catalog_topic_path(@laser_topic)
+  end
+
+  test 'topic page hides Ask trainers when the viewer is the only trainer' do
+    sign_in_as_member
+    TrainerCapability.where(training_topic: @laser_topic).delete_all
+    TrainerCapability.create!(user: signed_in_member, training_topic: @laser_topic)
+    get training_catalog_topic_path(@laser_topic)
+
+    assert_response :success
+    assert_select '#ask-trainers-modal', count: 0
+  end
+
   test 'member messages the trainers of a topic from the catalog' do
     TrainerCapability.where(training_topic: @laser_topic).delete_all
     TrainerCapability.create!(user: users(:one), training_topic: @laser_topic)

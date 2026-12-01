@@ -41,6 +41,7 @@ class TrainingCatalogController < AuthenticatedController
     @roster = TrainingTopicRoster.new(topic: @training_topic, viewer: catalog_viewer)
     trainers_scope = @training_topic.trainers.order(:full_name, :id)
     @trainers = catalog_admin? ? trainers_scope : trainers_scope.active
+    load_topic_trainers_to_ask(@training_topic)
     @trainees = @roster.members
     @paused_trainings = @training_topic.trainings.paused.index_by(&:trainee_id)
     @can_pause_training = TrainingPause.manages_topic?(actor: catalog_actor, topic: @training_topic)

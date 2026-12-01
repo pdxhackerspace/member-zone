@@ -57,7 +57,15 @@
   <div class="col-lg-6">
     <div class="card shadow-sm border-0 h-100">
       <div class="card-body">
-        <h2 class="h5 mb-3"><i class="bi bi-person-badge me-2"></i>Trainers</h2>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0"><i class="bi bi-person-badge me-2"></i>Trainers</h2>
+          <% if @trainers_to_ask.any? %>
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    data-bs-toggle="modal" data-bs-target="#ask-trainers-modal">
+              <i class="bi bi-envelope"></i> Ask trainers
+            </button>
+          <% end %>
+        </div>
         <% if @trainers.any? %>
           <ul class="list-unstyled mb-0">
             <% @trainers.each do |trainer| %>
@@ -137,4 +145,35 @@
 
 <% if @can_pause_training %>
   <%= render 'training_pauses/modal', topic: @training_topic %>
+<% end %>
+
+<% if @trainers_to_ask.any? %>
+  <div class="modal fade" id="ask-trainers-modal" tabindex="-1" aria-labelledby="ask-trainers-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <%= form_with url: training_catalog_topic_contact_trainers_path(@training_topic), method: :post do %>
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="ask-trainers-title"><%= @training_topic.name %> trainers</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="text-13 text-secondary"><%= training_trainers_contact_detail(@trainers_to_ask) %></p>
+            <div class="mb-3">
+              <%= label_tag :ask_trainers_subject, 'Subject', class: 'form-label text-13' %>
+              <%= text_field_tag :subject, nil, id: 'ask_trainers_subject', class: 'form-control', required: true,
+                                                maxlength: TrainingTopicContact::MAX_SUBJECT %>
+            </div>
+            <div>
+              <%= label_tag :ask_trainers_body, 'Message', class: 'form-label text-13' %>
+              <%= text_area_tag :body, nil, id: 'ask_trainers_body', rows: 4, class: 'form-control', required: true,
+                                            maxlength: TrainingTopicContact::MAX_BODY %>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <%= submit_tag 'Send message', class: 'btn btn-primary btn-sm' %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
 <% end %>

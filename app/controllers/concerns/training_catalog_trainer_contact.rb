@@ -12,4 +12,10 @@ module TrainingCatalogTrainerContact
                                                     .transform_values { |users| users - [catalog_viewer] }
                                                     .reject { |_topic_id, users| users.empty? }
   end
+
+  # Active trainers of one topic other than the viewer, for the topic page's button.
+  def load_topic_trainers_to_ask(topic)
+    @trainers_to_ask = TrainingTopicTrainersContact.active_trainers_by_topic([topic.id])
+                                                   .fetch(topic.id, []) - [catalog_viewer]
+  end
 end
