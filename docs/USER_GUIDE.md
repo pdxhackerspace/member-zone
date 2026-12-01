@@ -433,6 +433,12 @@ A name is a link to that member's profile when their profile is visible to other
 
 The message goes to active members and skips the person sending it. Members who are no longer active are left out of the message, and out of the list other members see.
 
+## Asking a topic's trainers
+
+**Ask trainers** on a topic's row in the training list sends one message to each of the topic's active trainers — to ask when the laser is free, say, without requesting training. It sits beside **Request**, which is still how you ask to be trained. Anyone who can see the topic can use it; no setting has to be turned on, because trainers are already named on every topic page. The dialog names who will receive it. Replies come back in Messages.
+
+The row has no **Ask trainers** when the topic has no active trainers, or when you are its only trainer. Messages from the training list, to trainers or to trained members, are limited to 10 an hour.
+
 ## Membership states
 
 A member's standing is a single state, shown on their profile and filterable on the member list. Members in an **Active** state can get into the building; the rest cannot.

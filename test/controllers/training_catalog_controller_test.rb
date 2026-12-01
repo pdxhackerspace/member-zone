@@ -637,6 +637,56 @@ class TrainingCatalogControllerTest < ActionDispatch::IntegrationTest
     assert_match(/cannot contact/, flash[:alert])
   end
 
+  test 'catalog offers Ask trainers alongside Request and names the trainers' do
+    TrainerCapability.find_or_create_by!(user: users(:one), training_topic: @laser_topic)
+
+    sign_in_as_member
+    get training_catalog_path
+
+    assert_response :success
+    assert_select 'a[href=?]', new_training_request_path(training_topic_id: @laser_topic.id)
+    button = "button[data-contact-url='#{training_catalog_topic_contact_trainers_path(@laser_topic)}']"
+    assert_select button, text: /Ask trainers/
+    assert_match users(:one).display_name, css_select(button).first['data-contact-detail']
+  end
+
+  test 'catalog hides Ask trainers when the viewer is the only trainer' do
+    sign_in_as_member
+    TrainerCapability.where(training_topic: @laser_topic).delete_all
+    TrainerCapability.create!(user: signed_in_member, training_topic: @laser_topic)
+    get training_catalog_path
+
+    assert_response :success
+    assert_select "button[data-contact-url='#{training_catalog_topic_contact_trainers_path(@laser_topic)}']",
+                  count: 0
+  end
+
+  test 'member messages the trainers of a topic from the catalog' do
+    TrainerCapability.where(training_topic: @laser_topic).delete_all
+    TrainerCapability.create!(user: users(:one), training_topic: @laser_topic)
+    sign_in_as_member
+
+    assert_difference 'Message.count', 1 do
+      post training_catalog_topic_contact_trainers_path(@laser_topic),
+           params: { subject: 'Laser', body: 'Is it working?', return_to: 'catalog' }
+    end
+
+    assert_redirected_to training_catalog_path
+    assert_equal 'Message sent to 1 trainer.', flash[:notice]
+    assert_equal users(:one), Message.order(:id).last.recipient
+  end
+
+  test 'member cannot message trainers of a topic they cannot see' do
+    TrainerCapability.create!(user: users(:one), training_topic: @electronics_topic)
+    sign_in_as_member
+
+    assert_no_difference 'Message.count' do
+      post training_catalog_topic_contact_trainers_path(@electronics_topic), params: { subject: 'Hi', body: 'Hey' }
+    end
+
+    assert_redirected_to training_catalog_path
+  end
+
   test 'catalog contact hides names when the topic allows messages but not the list' do
     topic = TrainingTopic.create!(
       name: 'Steward Shop', offered_to_members: false, trained_members_contactable: true
