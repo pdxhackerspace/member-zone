@@ -135,6 +135,17 @@
                         <i class="bi bi-chat"></i> Contact
                       </button>
                     <% end %>
+                    <% if (trainers = @catalog_trainers[topic.id]) %>
+                      <button type="button" class="btn btn-sm btn-outline-secondary"
+                              title="Message the trainers for <%= topic.name %>"
+                              data-bs-toggle="modal" data-bs-target="#training-contact-modal"
+                              data-action="training-contact#open"
+                              data-contact-url="<%= training_catalog_topic_contact_trainers_path(topic) %>"
+                              data-contact-topic="<%= topic.name %> trainers"
+                              data-contact-detail="<%= training_trainers_contact_detail(trainers) %>">
+                        <i class="bi bi-envelope"></i> Ask trainers
+                      </button>
+                    <% end %>
                   </div>
                 </td>
               </tr>
