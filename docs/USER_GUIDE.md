@@ -410,7 +410,7 @@ People who can see an agreement find it in two places. On their profile, under *
 
 ## Enforced topics
 
-A topic can be marked **enforced**: the space requires members to be trained in it before they use what it covers. Member Zone does not act on this flag. Nothing is granted or blocked because of it, and building access is unchanged. It exists so members can tell which training is required. Enforced topics carry an **Enforced** badge in the training catalog, on the topic's own page, and in the admin topic list.
+A topic can be marked **enforced**: the space requires members to be trained in it before they use what it covers. Member Zone does not act on this flag. Nothing is granted or blocked because of it, and building access is unchanged. It exists so members can tell which training is required. Enforced topics carry an **Enforced** badge in the training catalog, on the topic's own page, and in the admin topic list. Hovering over the badge explains what enforced means, and the topic's page shows the same explanation under its name. The default says the requirement is enforced in software: using the equipment requires signing in as someone trained in the topic. The wording is the **Training: Enforced topic explanation** text fragment, editable under Text Fragments.
 
 Administrators can set or clear the flag, and so can anyone trained in the topic's direct parent. A steward trained in *Steward — Woodshop* can mark *Table saw* enforced. The control is the **Enforcement** card on the topic's page in the training catalog, and on its edit page.
 
