@@ -6,13 +6,14 @@
 # viewer is allowed to see them, and training materials (links + documents).
 # From the detail page, both admins and non-admins can request training
 # for any topic that is offered to members and has at least one trainer, and can message the
-# trained members when the topic allows it.
+# trained members when the topic allows it, and message the topic's trainers.
 class TrainingCatalogController < AuthenticatedController
   include TrainingCatalogPublicView
+  include TrainingCatalogTrainerContact
 
-  before_action :set_training_topic, only: %i[show contact]
-  before_action :authorize_topic_visibility!, only: %i[show contact]
-  rate_limit to: 10, within: 1.hour, only: :contact, name: 'training-topic-contact',
+  before_action :set_training_topic, only: %i[show contact contact_trainers]
+  before_action :authorize_topic_visibility!, only: %i[show contact contact_trainers]
+  rate_limit to: 10, within: 1.hour, only: %i[contact contact_trainers], name: 'training-topic-contact',
              store: RateLimiting.store, by: -> { true_user&.id },
              with: -> { training_contact_rate_limited }
 
@@ -32,6 +33,7 @@ class TrainingCatalogController < AuthenticatedController
     @linked_topic_ids = linked_catalog_topic_ids
     @contactable_topic_ids = contactable_catalog_topic_ids
     @roster_members = TrainingTopicRoster.active_members_by_topic(@training_topics.map(&:first))
+    load_catalog_trainers(@training_topics.map(&:first))
     @can_record_training = catalog_admin? ? TrainingTopic.exists? : catalog_viewer.trainer_capabilities.exists?
   end
 
@@ -39,6 +41,7 @@ class TrainingCatalogController < AuthenticatedController
     @roster = TrainingTopicRoster.new(topic: @training_topic, viewer: catalog_viewer)
     trainers_scope = @training_topic.trainers.order(:full_name, :id)
     @trainers = catalog_admin? ? trainers_scope : trainers_scope.active
+    load_topic_trainers_to_ask(@training_topic)
     @trainees = @roster.members
     @paused_trainings = @training_topic.trainings.paused.index_by(&:trainee_id)
     @can_pause_training = TrainingPause.manages_topic?(actor: catalog_actor, topic: @training_topic)
@@ -64,6 +67,18 @@ class TrainingCatalogController < AuthenticatedController
       notice = "Message sent to #{result.sent_count} #{'member'.pluralize(result.sent_count)}."
       redirect_to after_contact_path, notice: notice
     end
+  end
+
+  # Anyone who may see the topic may message its trainers. The message comes from the real
+  # account (`true_user`), never the impersonated or public-view member.
+  def contact_trainers
+    result = TrainingTopicTrainersContact.new(
+      topic: @training_topic, sender: true_user, subject: params[:subject], body: params[:body]
+    ).deliver
+    return redirect_to(after_contact_path, alert: result.error) if result.error
+
+    redirect_to after_contact_path,
+                notice: "Message sent to #{result.sent_count} #{'trainer'.pluralize(result.sent_count)}."
   end
 
   private

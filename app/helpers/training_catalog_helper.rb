@@ -14,6 +14,12 @@ module TrainingCatalogHelper
     "This goes to #{names.to_sentence}. They can reply to you."
   end
 
+  # The line under the catalog's "Ask trainers" dialog. Trainers are named on every topic page.
+  def training_trainers_contact_detail(trainers)
+    names = Array(trainers).map(&:display_name).to_sentence
+    "This goes to #{names}, the trainers for this topic. They can reply to you."
+  end
+
   # People named in the catalog's Contact message. Hidden when the topic has not
   # agreed to show who is trained, including for an admin or an area steward.
   def names_for_catalog_contact(topic)
