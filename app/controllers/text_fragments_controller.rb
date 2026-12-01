@@ -248,6 +248,7 @@ class TextFragmentsController < AuthenticatedController
     )
 
     TextFragments::ApplicationFlowSeeds.seed!
+    TextFragments::TrainingSeeds.seed!
 
     TextFragment.ensure_exists!(
       key: 'invite_already_accepted',
