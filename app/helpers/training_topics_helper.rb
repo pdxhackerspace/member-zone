@@ -1,12 +1,10 @@
 module TrainingTopicsHelper
-  ENFORCED_TOOLTIP = 'Training in this topic is required before you use what it covers.'.freeze
-
   # Marks a topic whose training the space requires. Enforcement is the exception, so only
   # enforced topics carry a badge; the rest show nothing.
   def training_topic_enforced_badge(topic)
     return unless topic.enforced?
 
-    tag.span(class: 'badge text-bg-warning-subtle fw-normal ms-1', title: ENFORCED_TOOLTIP) do
+    tag.span(class: 'badge text-bg-warning-subtle fw-normal ms-1', title: training_topic_enforced_tooltip) do
       safe_join([tag.i(class: 'bi bi-shield-check me-1', aria: { hidden: true }), 'Enforced'])
     end
   end
@@ -22,6 +20,12 @@ module TrainingTopicsHelper
       action: 'submit->inactive-training-notice#confirm',
       inactive_training_notice_names_value: [trainee.display_name].to_json
     }
+  end
+
+  # What "Enforced" means here, from the training_topic_enforced_tooltip text fragment. Read once
+  # per request, since a catalog page can show many badges.
+  def training_topic_enforced_tooltip
+    @training_topic_enforced_tooltip ||= TextFragments::TrainingSeeds.enforced_tooltip
   end
 
   # Profile "Add training" posts one form per topic. Admins name the trainer on a shared
