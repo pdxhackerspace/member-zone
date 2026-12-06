@@ -365,7 +365,7 @@ Admins, trainers, and stewards (members trained in a topic that has subtopics) s
 
 ## Training requests
 
-A member's request shows on the dashboard of every trainer for that topic, under **Training requests for you**.
+A member's request shows on the dashboard of every trainer for that topic, under **Training requests for you**. The same open requests are on **Training**. Each topic row has an **Open** count: administrators see every topic, and a trainer sees a number only for topics they train. The requests themselves are listed above the topics (who asked, which topic, and when). A row opens the response page. There are only a handful open at a time, so the list is the whole queue.
 
 Replying does not remove it. The request stays there for every trainer of the topic, with a line naming who already replied, until one of two things happens:
 

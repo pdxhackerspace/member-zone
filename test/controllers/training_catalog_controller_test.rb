@@ -101,6 +101,85 @@ class TrainingCatalogControllerTest < ActionDispatch::IntegrationTest
     assert_no_match record_training_path, response.body
   end
 
+  test 'member index hides open training requests' do
+    sign_in_as_member
+    get training_catalog_path
+
+    assert_response :success
+    assert_select 'th', text: 'Open', count: 0
+    assert_select '#open-training-requests', count: 0
+  end
+
+  test 'admin index shows each topic open-request count and lists the requests' do
+    sign_in_as_admin
+    get training_catalog_path
+
+    assert_response :success
+    assert_select 'th', text: 'Open'
+    request = training_requests(:pending_laser_request)
+    assert_select '#open-training-requests a', text: request.user.display_name
+    assert_select "#open-training-requests a[href='#{edit_training_request_path(request)}']"
+    assert_select '#open-training-requests', text: /#{Regexp.escape(users(:one).display_name)}/, count: 0
+
+    laser = topic_row(@laser_topic.name)
+    assert_includes laser['class'], 'row-attention'
+    assert_select laser, "a[href='#open-training-requests']", text: '1'
+
+    wood = topic_row(@woodworking_topic.name)
+    assert_not_includes wood['class'].to_s, 'row-attention'
+    assert_select wood, 'td.muted-num', text: '0'
+  end
+
+  test 'admin index keeps a replied request open and names who replied' do
+    training_requests(:pending_laser_request).record_reply!(users(:two))
+
+    sign_in_as_admin
+    get training_catalog_path
+
+    assert_response :success
+    assert_select '#open-training-requests', text: /Replied/
+    assert_select '#open-training-requests', text: /#{Regexp.escape(users(:two).display_name)}/
+    assert_select topic_row(@laser_topic.name), "a[href='#open-training-requests']", text: '1'
+  end
+
+  test 'admin index omits the request list when nothing is open' do
+    TrainingRequest.pending.update_all(status: 'closed')
+
+    sign_in_as_admin
+    get training_catalog_path
+
+    assert_response :success
+    assert_select 'th', text: 'Open'
+    assert_select '#open-training-requests', count: 0
+    assert_not_includes topic_row(@laser_topic.name)['class'].to_s, 'row-attention'
+    assert_select topic_row(@laser_topic.name), 'td.muted-num', text: '0'
+  end
+
+  test 'trainer index shows open requests only for topics they train' do
+    sign_in_as_trainer
+    TrainerCapability.create!(user: signed_in_trainer, training_topic: @laser_topic)
+    TrainingRequest.create!(
+      user: users(:one), training_topic: @woodworking_topic, share_contact_info: false, status: 'pending'
+    )
+
+    get training_catalog_path
+
+    assert_response :success
+    assert_select 'th', text: 'Open'
+    assert_select '#open-training-requests', text: /Regular Member/
+    assert_select '#open-training-requests', text: /Laser Cutting/
+    assert_select '#open-training-requests', text: /#{Regexp.escape(users(:one).display_name)}/, count: 0
+
+    laser = topic_row(@laser_topic.name)
+    assert_includes laser['class'], 'row-attention'
+    assert_select laser, "a[href='#open-training-requests']", text: '1'
+
+    wood = topic_row(@woodworking_topic.name)
+    assert_not_includes wood['class'].to_s, 'row-attention'
+    assert_select wood, 'span.text-secondary', text: '—'
+    assert_select wood, "a[href='#open-training-requests']", count: 0
+  end
+
   test 'index shows a subtopic indented under its parent' do
     parent = TrainingTopic.create!(name: 'Craft Lab', offered_to_members: true)
     child = TrainingTopic.create!(
@@ -849,5 +928,19 @@ class TrainingCatalogControllerTest < ActionDispatch::IntegrationTest
 
   def signed_in_member
     User.find_by!('authentik_id LIKE ?', "local:#{local_accounts(:regular_member).id}")
+  end
+
+  def sign_in_as_trainer
+    post local_login_path, params: {
+      session: { email: local_accounts(:trainer_account).email, password: 'trainerpassword123' }
+    }
+  end
+
+  def signed_in_trainer
+    User.find_by!(authentik_id: "local:#{local_accounts(:trainer_account).id}")
+  end
+
+  def topic_row(name)
+    css_select('td strong').find { |node| node.text.strip == name }.ancestors('tr').first
   end
 end
