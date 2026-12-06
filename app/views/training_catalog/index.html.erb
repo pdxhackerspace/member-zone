@@ -3,6 +3,9 @@
     <h1 class="h-page-title mb-0">Training</h1>
     <div class="text-13 text-secondary mt-1">
       Browse topics, trainers, and requestable training. Ask in <strong>#help</strong> if you do not see what you need.
+      <% if @open_requests.shown? && @open_requests.requests.any? %>
+        · <a href="#open-training-requests" class="text-decoration-none"><span class="text-body fw-medium"><%= @open_requests.requests.size %></span> open <%= 'request'.pluralize(@open_requests.requests.size) %></a>
+      <% end %>
     </div>
   </div>
   <div class="d-flex gap-2">
@@ -21,6 +24,10 @@
 </div>
 
 <%= render 'training_catalog/public_view_banner' %>
+
+<% if @open_requests.shown? %>
+  <%= render 'training_catalog/open_requests' %>
+<% end %>
 
 <div class="d-flex flex-wrap gap-2 mb-3">
   <%= link_to training_catalog_path, class: "filter-chip text-decoration-none #{'active' if params[:training_filter].blank?}" do %>
@@ -48,6 +55,9 @@
               <% end %>
               <th scope="col" class="text-center">Trainers</th>
               <th scope="col" class="text-center">Trained</th>
+              <% if @open_requests.shown? %>
+              <th scope="col" class="text-end" title="Open training requests">Open</th>
+              <% end %>
               <th scope="col" class="text-end">Actions</th>
             </tr>
           </thead>
@@ -57,7 +67,7 @@
               <% trained_counts = @topic_trained_counts[topic.id] || { total: 0, active: 0, inactive: 0 } %>
               <% needs_trainers = topic.offered_to_members? && trainer_counts[:active].zero? %>
               <% linked = training_catalog_topic_linked?(topic) %>
-              <tr
+              <tr<% if @open_requests.attention?(topic) %> class="row-attention"<% end %>
                 <% if linked %>
                   data-href="<%= training_catalog_topic_path(topic) %>"
                   onclick="if (!event.target.closest('a, button')) window.location = this.dataset.href"
@@ -114,6 +124,18 @@
                   </td>
                   <td class="num <%= trained_counts[:total].zero? ? 'muted-num' : ('fw-medium' if trained_counts[:total] >= 50) %>">
                     <%= trained_counts[:total] %>
+                  </td>
+                <% end %>
+                <% if @open_requests.shown? %>
+                  <td class="num <%= @open_requests.cell_class(topic) %>">
+                    <% count = @open_requests.count_for(topic) %>
+                    <% if count.nil? %>
+                      <span class="text-secondary">—</span>
+                    <% elsif count.positive? %>
+                      <%= link_to count, '#open-training-requests', class: 'text-decoration-none' %>
+                    <% else %>
+                      <%= count %>
+                    <% end %>
                   </td>
                 <% end %>
                 <td class="text-end">

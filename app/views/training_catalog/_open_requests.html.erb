@@ -1,0 +1,40 @@
+<% requests = @open_requests.requests %>
+<% if requests.any? %>
+  <div class="card shadow-sm border-0 mb-3" id="open-training-requests">
+    <div class="px-3 py-2 border-bottom">
+      <h2 class="h-section-label mb-0">Open requests</h2>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-compact table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Member</th>
+            <th scope="col">Topic</th>
+            <th scope="col">Requested</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% requests.each do |request| %>
+            <tr data-href="<%= edit_training_request_path(request) %>"
+                onclick="if (!event.target.closest('a, button')) window.location = this.dataset.href">
+              <td>
+                <%= link_to request.user.display_name, edit_training_request_path(request),
+                            class: 'text-decoration-none fw-medium' %>
+                <% if request.replied? %>
+                  <div class="text-12 text-secondary">
+                    Replied <%= time_ago_in_words(request.responded_at) %> ago
+                    <% if request.responded_by.present? %>
+                      by <%= request.responded_by.display_name %>
+                    <% end %>
+                  </div>
+                <% end %>
+              </td>
+              <td><%= request.training_topic.name %></td>
+              <td><%= list_time_tag(request.created_at) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>

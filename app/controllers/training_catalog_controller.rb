@@ -35,6 +35,7 @@ class TrainingCatalogController < AuthenticatedController
     @roster_members = TrainingTopicRoster.active_members_by_topic(@training_topics.map(&:first))
     load_catalog_trainers(@training_topics.map(&:first))
     @can_record_training = catalog_admin? ? TrainingTopic.exists? : catalog_viewer.trainer_capabilities.exists?
+    @open_requests = TrainingCatalogOpenRequests.new(catalog_viewer)
   end
 
   def show
