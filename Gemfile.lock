@@ -277,7 +277,7 @@ GEM
       validate_url
       webfinger (~> 2.0)
     os (1.1.4)
-    pagy (43.8.7)
+    pagy (43.8.8)
       json
       uri
       yaml
