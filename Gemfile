@@ -34,7 +34,7 @@ gem 'google-apis-sheets_v4', '~> 0.51.0'
 gem 'googleauth', '~> 1.17'
 gem 'multi_json'
 gem 'omniauth', '~> 2.3'
-gem 'omniauth_openid_connect', '~> 0.8.0'
+gem 'omniauth_openid_connect', '~> 0.8.2'
 gem 'omniauth-rails_csrf_protection'
 
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
