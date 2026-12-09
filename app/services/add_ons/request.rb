@@ -23,6 +23,7 @@ module AddOns
       UserAddOn.transaction do
         record.save!
         SupplementaryPlans.attach!(record)
+        Activity.new(record, @by).added
       end
       Notifier.requested(record)
       record

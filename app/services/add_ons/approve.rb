@@ -15,11 +15,12 @@ module AddOns
         return @user_add_on
       end
 
+      before = Activity.snapshot(@user_add_on)
       UserAddOn.transaction do
         @user_add_on.update!(status: 'active', approved_by: @by, started_on: @user_add_on.started_on || Date.current)
         SupplementaryPlans.attach!(@user_add_on)
+        Activity.new(@user_add_on, @by).approved(before)
       end
-      Notifier.approved(@user_add_on)
       @user_add_on
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
       @user_add_on

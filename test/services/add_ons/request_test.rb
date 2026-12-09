@@ -10,7 +10,7 @@ module AddOns
 
     test 'an immediate add-on starts active and a free one attaches no plan' do
       assert_no_difference -> { UserSupplementaryPlan.count } do
-        assert_no_difference -> { QueuedMail.count } do
+        assert_difference -> { QueuedMail.where(mailer_action: 'add_on_added', recipient: @member).count }, 1 do
           holding = Request.call(user: @member, add_on: add_ons(:locker), by: @member, identifier: 'C-4')
 
           assert_predicate holding, :persisted?
@@ -32,6 +32,7 @@ module AddOns
       mail = QueuedMail.where(mailer_action: 'add_on_requested').order(:id).last
       assert_equal @staff, mail.recipient
       assert_includes mail.body_text, 'Storage bin'
+      assert_equal 0, QueuedMail.where(mailer_action: 'add_on_added').count
     end
 
     test 'staff assignment starts active even when the add-on needs approval' do

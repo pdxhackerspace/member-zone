@@ -91,11 +91,13 @@ class NotificationCategory
       mailer_actions: %w[membership_cancelled membership_banned membership_sponsored]
     },
     'add_ons' => {
-      name: 'Add-on requests',
-      description: 'When an add-on you requested is approved or declined.',
+      name: 'Add-ons',
+      description: 'When an add-on is added to your account, changed, or removed, ' \
+                   'and when a request is approved or declined.',
       group: 'Membership',
       reminder_key: nil,
-      mailer_actions: %w[add_on_approved add_on_declined]
+      opt_out: true,
+      mailer_actions: %w[add_on_added add_on_changed add_on_removed add_on_approved add_on_declined]
     },
     'application_outcome' => {
       name: 'Application updates',

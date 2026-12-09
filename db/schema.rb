@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_193000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1513,7 +1513,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index "add_on_id, lower((identifier)::text)", name: "index_user_add_ons_on_identifier_while_held", unique: true, where: "(((status)::text = ANY ((ARRAY['pending'::character varying, 'active'::character varying])::text[])) AND (identifier IS NOT NULL))"
+    t.index "add_on_id, lower((identifier)::text)", name: "index_user_add_ons_on_identifier_while_held", unique: true, where: "(((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('active'::character varying)::text])) AND (identifier IS NOT NULL))"
     t.index ["add_on_id"], name: "index_user_add_ons_on_add_on_id"
     t.index ["add_on_unit_id"], name: "index_user_add_ons_on_add_on_unit_id"
     t.index ["add_on_unit_id"], name: "index_user_add_ons_on_unit_while_held", unique: true, where: "(((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('active'::character varying)::text])) AND (add_on_unit_id IS NOT NULL))"
