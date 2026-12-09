@@ -35,6 +35,8 @@ class TrainingCatalogPublicViewTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{training_catalog_public_view_path}'] button[aria-pressed='false']"
     assert_match @unoffered.name, response.body
     assert_select 'th', text: 'Offered'
+    assert_select 'th', text: 'Open'
+    assert_select '#open-training-requests'
 
     post training_catalog_public_view_path
     assert_redirected_to training_catalog_path
@@ -44,6 +46,8 @@ class TrainingCatalogPublicViewTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{training_catalog_public_view_path}'] button[aria-pressed='true']"
     assert_no_match(/#{Regexp.escape(@unoffered.name)}/, response.body)
     assert_select 'th', text: 'Offered', count: 0
+    assert_select 'th', text: 'Open', count: 0
+    assert_select '#open-training-requests', count: 0
     assert_select 'a', text: /Record training/, count: 0
 
     post training_catalog_public_view_path
