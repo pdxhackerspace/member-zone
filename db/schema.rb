@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -119,6 +119,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_140000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "add_on_plans", force: :cascade do |t|
+    t.bigint "add_on_id", null: false
+    t.bigint "membership_plan_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["add_on_id", "membership_plan_id"], name: "index_add_on_plans_on_add_on_id_and_membership_plan_id", unique: true
+    t.index ["add_on_id"], name: "index_add_on_plans_on_add_on_id"
+    t.index ["membership_plan_id"], name: "index_add_on_plans_on_membership_plan_id"
+  end
+
+  create_table "add_on_units", force: :cascade do |t|
+    t.bigint "add_on_id", null: false
+    t.string "label", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active"], name: "index_add_on_units_on_active"
+    t.index ["add_on_id", "label"], name: "index_add_on_units_on_add_on_id_and_label", unique: true
+    t.index ["add_on_id"], name: "index_add_on_units_on_add_on_id"
+  end
+
+  create_table "add_ons", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "description"
+    t.string "category", null: false
+    t.string "approval_mode", default: "immediate", null: false
+    t.string "identifier_mode", default: "none", null: false
+    t.string "identifier_label"
+    t.string "identifier_example"
+    t.boolean "visible", default: true, null: false
+    t.integer "display_order", default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category"], name: "index_add_ons_on_category"
+    t.index ["display_order"], name: "index_add_ons_on_display_order"
+    t.index ["name"], name: "index_add_ons_on_name", unique: true
+    t.index ["visible"], name: "index_add_ons_on_visible"
   end
 
   create_table "ai_ollama_profiles", force: :cascade do |t|
@@ -1460,6 +1499,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_140000) do
     t.index ["training_topic_id"], name: "index_trainings_on_training_topic_id"
   end
 
+  create_table "user_add_ons", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "add_on_id", null: false
+    t.bigint "membership_plan_id"
+    t.bigint "add_on_unit_id"
+    t.string "identifier"
+    t.string "status", default: "pending", null: false
+    t.date "started_on"
+    t.date "ended_on"
+    t.bigint "approved_by_id"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["add_on_id", "identifier"], name: "index_user_add_ons_on_identifier_while_held", unique: true, where: "(((status)::text = ANY ((ARRAY['pending'::character varying, 'active'::character varying])::text[])) AND (identifier IS NOT NULL))"
+    t.index ["add_on_id"], name: "index_user_add_ons_on_add_on_id"
+    t.index ["add_on_unit_id"], name: "index_user_add_ons_on_add_on_unit_id"
+    t.index ["add_on_unit_id"], name: "index_user_add_ons_on_unit_while_held", unique: true, where: "(((status)::text = ANY ((ARRAY['pending'::character varying, 'active'::character varying])::text[])) AND (add_on_unit_id IS NOT NULL))"
+    t.index ["approved_by_id"], name: "index_user_add_ons_on_approved_by_id"
+    t.index ["membership_plan_id"], name: "index_user_add_ons_on_membership_plan_id"
+    t.index ["started_on"], name: "index_user_add_ons_on_started_on"
+    t.index ["status"], name: "index_user_add_ons_on_status"
+    t.index ["user_id"], name: "index_user_add_ons_on_user_id"
+  end
+
   create_table "user_interests", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "interest_id", null: false
@@ -1584,6 +1647,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_140000) do
   add_foreign_key "access_logs", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "add_on_plans", "add_ons"
+  add_foreign_key "add_on_plans", "membership_plans"
+  add_foreign_key "add_on_units", "add_ons"
   add_foreign_key "ai_ollama_profiles", "ai_providers", on_delete: :nullify
   add_foreign_key "announcer_runs", "access_logs", on_delete: :nullify
   add_foreign_key "announcer_runs", "announcers"
@@ -1697,6 +1763,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_140000) do
   add_foreign_key "trainings", "users", column: "paused_by_id", on_delete: :nullify
   add_foreign_key "trainings", "users", column: "trainee_id"
   add_foreign_key "trainings", "users", column: "trainer_id"
+  add_foreign_key "user_add_ons", "add_on_units"
+  add_foreign_key "user_add_ons", "add_ons"
+  add_foreign_key "user_add_ons", "membership_plans"
+  add_foreign_key "user_add_ons", "users"
+  add_foreign_key "user_add_ons", "users", column: "approved_by_id"
   add_foreign_key "user_interests", "interests"
   add_foreign_key "user_interests", "users"
   add_foreign_key "user_links", "users"

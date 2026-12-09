@@ -46,6 +46,12 @@ module SettingsHelper
         desc: 'Membership invitations, status, and linked member accounts.', path: invitations_path },
       { category: 'Membership', title: 'Membership tiers', privilege: :'plans.manage',
         desc: 'Plans, billing frequencies, costs, and member dues settings.', path: membership_plans_path },
+      { category: 'Membership', title: 'Add-on catalog', privilege: :'add_ons.manage',
+        desc: 'Lockers, storage, and other add-ons: how they are identified and paid for.',
+        path: add_ons_path },
+      { category: 'Membership', title: 'Member add-ons', privilege: :'add_ons.assign',
+        desc: 'Add-ons members hold, including requests waiting for approval.',
+        path: user_add_ons_path, attention_count: settings_attention_counts[:add_ons] },
       { category: 'Membership', title: 'Membership settings', privilege: :'membership_settings.manage',
         desc: 'Grace periods, reactivation windows, and manual payment timing.', path: membership_settings_path }
     ]

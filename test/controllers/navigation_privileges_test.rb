@@ -30,7 +30,7 @@ class NavigationPrivilegesTest < ActionDispatch::IntegrationTest
     keys = nav_keys_on(help_path)
 
     %w[members_index authentik sheet slack applications incident_reports onboarding
-       paypal recharge kofi cash payment_events training journal audit
+       paypal recharge kofi cash add_ons payment_events training journal audit
        access_logs parking reports member_map queued_mail mail_log settings sidekiq].each do |key|
       assert_includes keys, key, "an administrator should still see #{key}"
     end
@@ -184,6 +184,24 @@ class NavigationPrivilegesTest < ActionDispatch::IntegrationTest
     assert_includes keys, 'paypal'
     assert_not_includes keys, 'queued_mail'
     assert_not_includes keys, 'members_index'
+  end
+
+  test 'add_ons.assign reveals the add-ons list and the settings hub' do
+    holder('add_ons.assign')
+
+    assert_equal %w[add_ons settings training].sort, nav_keys_on(help_path)
+    assert_collapsed_to_flat_entry 'payments', 'add_ons'
+  end
+
+  test 'add_ons.manage reveals the catalog from settings and nothing in the payments bar' do
+    holder('add_ons.manage')
+
+    assert_equal %w[settings training].sort, nav_keys_on(help_path)
+
+    get settings_path
+    assert_response :success
+    assert_select 'a[href=?]', add_ons_path
+    assert_select 'a[href=?]', user_add_ons_path, count: 0
   end
 
   test 'Key fob manager gets no navigation of its own' do

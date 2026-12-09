@@ -1,0 +1,77 @@
+<%= render "shared/list_page_header", title: @add_on.name, summary: @add_on.category do %>
+  <div class="dropdown">
+    <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">⋯</button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li>
+        <%= button_to "Delete", add_on_path(@add_on), method: :delete, class: "dropdown-item text-danger",
+                      form: { data: { turbo_confirm: "Delete #{@add_on.name}? This only works when nobody holds it." } } %>
+      </li>
+    </ul>
+  </div>
+<% end %>
+
+<div data-controller="add-on-fields">
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <%= render "form", add_on: @add_on, plans: @plans, categories: @categories %>
+    </div>
+  </div>
+
+  <div data-add-on-fields-target="panel" data-modes="inventory">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <div class="h-section-label mb-3">Units</div>
+        <%= form_with url: add_on_units_path(@add_on), method: :post, class: "row g-2 align-items-end mb-3" do %>
+          <div class="col-md-6">
+            <label class="form-label" for="unit_labels">Label or range</label>
+            <input type="text" name="labels" id="unit_labels" class="form-control" placeholder="1-40">
+          </div>
+          <div class="col-md-auto">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Add units</button>
+          </div>
+        <% end %>
+
+        <% if @units.any? %>
+          <table class="table table-compact mb-0 align-middle">
+            <thead>
+              <tr>
+                <th scope="col">Label</th>
+                <th scope="col">State</th>
+                <th scope="col"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @units.each do |unit| %>
+                <tr class="<%= 'text-secondary' unless unit.active? %>">
+                  <td><%= unit.label %></td>
+                  <td>
+                    <% if unit.occupied? %>
+                      <span class="badge text-bg-warning-subtle">In use</span>
+                    <% elsif unit.active? %>
+                      <span class="status-dot status-success" title="Free"></span>
+                    <% else %>
+                      <span class="badge text-bg-secondary-subtle">Inactive</span>
+                    <% end %>
+                  </td>
+                  <td class="text-end">
+                    <% if unit.active? %>
+                      <%= button_to "Deactivate", add_on_unit_path(@add_on, unit), method: :patch,
+                                    params: { add_on_unit: { active: false } },
+                                    class: "btn btn-outline-secondary btn-sm" %>
+                    <% else %>
+                      <%= button_to "Activate", add_on_unit_path(@add_on, unit), method: :patch,
+                                    params: { add_on_unit: { active: true } },
+                                    class: "btn btn-outline-secondary btn-sm" %>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% else %>
+          <p class="text-13 text-secondary mb-0">No units yet. Add a label, or a range such as 1–40.</p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

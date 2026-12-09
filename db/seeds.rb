@@ -43,6 +43,21 @@ Rails.logger.debug { "Seeded #{training_topics.count} training topics." }
 
 # Seed privileges and the starter roles that bundle them
 Privilege.seed_defaults!
+
+[
+  ['Locker', 'Locker', 'Locker number', 'B-12'],
+  ['Storage bin', 'Storage bin', 'Bin number', '14']
+].each do |name, category, label, example|
+  AddOn.find_or_create_by!(name: name) do |add_on|
+    add_on.category = category
+    add_on.approval_mode = 'immediate'
+    add_on.identifier_mode = 'free_text'
+    add_on.identifier_label = label
+    add_on.identifier_example = example
+    add_on.visible = true
+    add_on.display_order = 1
+  end
+end
 Rails.logger.debug { "Seeded #{Privilege.count} privileges." }
 
 Role.seed_defaults!

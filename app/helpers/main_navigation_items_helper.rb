@@ -9,7 +9,7 @@ module MainNavigationItemsHelper
     ai_providers interests member_sources rfid_readers access_controllers
     access_controller_types authentik_webhooks default_settings core_groups membership_settings
     payment_processors reminder_settings roles training_topics audit_log_sources
-    audit_log_alert_rules credential_providers
+    audit_log_alert_rules credential_providers add_ons add_on_units
   ].freeze
 
   private
@@ -38,10 +38,17 @@ module MainNavigationItemsHelper
       { key: 'kofi', label: 'Ko-Fi', path: kofi_payments_path, privilege: :'payments.view' },
       { key: 'cash', label: 'Cash', path: cash_payments_path,
         privilege: %i[payments.view payments.manage_cash] },
+      { key: 'add_ons', label: add_ons_nav_label, path: user_add_ons_path,
+        privilege: :'add_ons.assign', controllers: %w[user_add_ons] },
       :divider,
       { key: 'payment_events', label: 'Payment Events', path: payment_events_path,
         privilege: :'payments.view_events' }
     ]
+  end
+
+  def add_ons_nav_label
+    count = UserAddOn.pending.count
+    count.positive? ? "Add-ons (#{count})" : 'Add-ons'
   end
 
   def building_nav_items

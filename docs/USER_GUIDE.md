@@ -480,3 +480,39 @@ The state dropdown on the member edit form overrides all of that and puts a memb
 ### Emergency access override
 
 Ticking **Emergency active override** on a member gives them access regardless of their dues. It does not apply to banned or deceased members, and it is shown as a banner on their profile so it does not get forgotten.
+
+## Add-ons
+
+Add-ons are things a member holds in addition to membership: a locker, a storage bin, a shelf. They are configured in the catalog, and each one a member holds is a separate row. Ending one keeps the row and marks it ended. Nothing ends on its own when a membership lapses.
+
+### Catalog
+
+Settings → **Add-on catalog** (privilege `add_ons.manage`).
+
+Each add-on has a name, a category, and a description. Category is free text; the form suggests categories already in use.
+
+**Approval.** Immediate add-ons are active as soon as a member adds them. Add-ons that require approval stay pending until someone approves or declines them.
+
+**Identifier.** An add-on can need no identifier, a value the member types (a locker number, with an example shown as the hint), or a unit picked from inventory. Inventory units are added one at a time or as a range such as `1-40`. Deactivate a unit instead of deleting it. A unit that someone holds cannot be given to anyone else until that holding ends.
+
+**Payment.** An add-on with no supplementary plan is free. Tick one or more supplementary plans to offer ways to pay. The price is the plan's price, so two plans can cost different amounts. The plan a member chose is what that holding costs.
+
+The catalog lists how many people currently hold each add-on, and for inventory add-ons how many units are in use.
+
+### Reviewing what members hold
+
+**Add-ons** in the payments navigation, and Settings → **Member add-ons** (privilege `add_ons.assign`). The count next to the name is the number of requests waiting for approval.
+
+The list shows pending and active holdings, pending first. Filter by category, add-on, status, or members who are not active. A warning dot marks a holding whose member is not an active member. Export CSV downloads the filtered list.
+
+Approve or decline a pending request from the list. Approving emails the member and, when they chose a plan, attaches that supplementary plan to their account. Declining emails them and does not attach a plan. The plan stays on the account while any other active add-on still uses it, and comes off when the last one ends.
+
+On a member's profile, the Add-ons card assigns an add-on, edits the identifier or payment option, and ends a holding. Assigning something that would otherwise need approval starts it active.
+
+### Your add-ons
+
+On your own profile, **Your add-ons** lists what you hold and anything still waiting for approval, with the identifier and the cost (or Free).
+
+**Add an add-on** lists the add-ons that are visible. You type an identifier, pick a free unit, or skip that step, depending on how the add-on is set up. If there is more than one way to pay, you choose one; a single option is shown; free add-ons say Free.
+
+After you submit, the page shows a payment link when the plan has one. A request that needs approval says it is waiting, and you can cancel it. You can end an add-on that is already on your account. Staff notes are not shown.

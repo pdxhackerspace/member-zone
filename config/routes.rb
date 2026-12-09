@@ -324,6 +324,24 @@ Rails.application.routes.draw do
       post :mark_dues_received
     end
   end
+  resources :add_ons, except: %i[new show] do
+    resources :units, only: %i[create update], controller: 'add_on_units'
+  end
+  resources :user_add_ons, only: %i[index new create edit update] do
+    collection do
+      get :export
+    end
+    member do
+      post :approve
+      post :decline
+      post :release
+    end
+  end
+  resources :member_add_ons, only: %i[new create show] do
+    member do
+      post :release
+    end
+  end
   resources :rfid_readers, except: [:show] do
     collection do
       patch :update_facility_code

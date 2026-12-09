@@ -3,6 +3,7 @@
 # rubocop:disable-next Metrics/ClassLength -- many small mailer actions; extraction would fragment templates
 class MemberMailer < ApplicationMailer
   include Rails.application.routes.url_helpers
+  include AddOnMailer
 
   UrgentDigestItem = Data.define(:title, :detail, :url)
 
@@ -746,6 +747,7 @@ class MemberMailer < ApplicationMailer
     vars.merge!(CredentialMailVariables.call(extra_args)) if CredentialMailVariables.applicable?(extra_args)
     enforcement = TrainingEnforcementMailVariables
     vars.merge!(enforcement.call(extra_args)) if enforcement.applicable?(extra_args)
+    vars.merge!(AddOnMailVariables.call(extra_args)) if AddOnMailVariables.applicable?(extra_args)
   end
 
   # The reason is typed by whoever paused the training, so the HTML copy is escaped.

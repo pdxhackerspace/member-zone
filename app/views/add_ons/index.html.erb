@@ -1,0 +1,62 @@
+<% summary = capture do %>
+  <span class="text-body"><%= @add_ons.size %></span> in the catalog
+<% end %>
+<%= render "shared/list_page_header", title: "Add-ons", summary: summary do %>
+  <% if can?(:'add_ons.assign') %>
+    <%= link_to "Member add-ons", user_add_ons_path, class: "btn btn-outline-secondary btn-sm" %>
+  <% end %>
+<% end %>
+
+<div class="card shadow-sm border-0 mb-3" data-controller="add-on-fields">
+  <div class="card-body">
+    <div class="h-section-label mb-3">New add-on</div>
+    <%= render "form", add_on: @add_on, plans: @plans, categories: @categories %>
+  </div>
+</div>
+
+<% if @add_ons.any? %>
+  <div class="card shadow-sm border-0">
+    <div class="table-responsive">
+      <table class="table table-compact mb-0 align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Category</th>
+            <th scope="col">Approval</th>
+            <th scope="col">Identifier</th>
+            <th scope="col" class="num">Holders</th>
+            <th scope="col" class="num">Units</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @add_ons.each do |add_on| %>
+            <% holders = @holder_counts[add_on.id].to_i %>
+            <tr>
+              <td>
+                <%= link_to add_on.name, edit_add_on_path(add_on), class: "fw-medium text-decoration-none" %>
+                <% unless add_on.visible? %>
+                  <span class="badge text-bg-secondary-subtle ms-1">Hidden</span>
+                <% end %>
+              </td>
+              <td><%= add_on.category %></td>
+              <td class="<%= 'text-secondary' if add_on.immediate? %>">
+                <%= add_on.requires_approval? ? "Needs approval" : "Immediate" %>
+              </td>
+              <td class="text-secondary"><%= add_on.identifier_mode.humanize %></td>
+              <td class="num <%= 'text-secondary' if holders.zero? %>"><%= holders %></td>
+              <td class="num">
+                <% if add_on.identifier_inventory? %>
+                  <%= @unit_used[add_on.id].to_i %><span class="text-secondary">/<%= @unit_totals[add_on.id].to_i %></span>
+                <% else %>
+                  <span class="text-secondary">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% else %>
+  <%= render "shared/list_empty", message: "No add-ons yet. Add one above to get started.", icon: "box" %>
+<% end %>
