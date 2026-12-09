@@ -25,7 +25,7 @@ class MemberAddOnsController < AuthenticatedController
 
   def release
     cancelling = @user_add_on.pending?
-    result = AddOns::Release.call(@user_add_on)
+    result = AddOns::Release.call(@user_add_on, by: current_user)
     if result.errors.empty?
       redirect_to user_path(current_user), notice: cancelling ? 'Request cancelled.' : 'Add-on ended.'
     else

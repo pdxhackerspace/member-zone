@@ -15,8 +15,11 @@ module AddOns
         return @user_add_on
       end
 
-      @user_add_on.update!(status: 'declined', approved_by: @by)
-      Notifier.declined(@user_add_on)
+      before = Activity.snapshot(@user_add_on)
+      UserAddOn.transaction do
+        @user_add_on.update!(status: 'declined', approved_by: @by)
+        Activity.new(@user_add_on, @by).declined(before)
+      end
       @user_add_on
     end
   end

@@ -1,6 +1,6 @@
 module AddOns
-  # Pending requests mail staff. Approval and decline mail the member. Both go through
-  # QueuedMail, so Notifications::DeliveryGate applies the same way it does for every other email.
+  # Pending requests mail staff. Adding, changing, removing, approving, and declining mail
+  # the member. QueuedMail applies Notifications::DeliveryGate, including an add-on opt-out.
   module Notifier
     module_function
 
@@ -18,11 +18,33 @@ module AddOns
       enqueue(:add_on_declined, user_add_on.user, user_add_on, staff: false)
     end
 
-    def enqueue(action, recipient, user_add_on, staff:)
-      QueuedMail.enqueue(action, recipient, **AddOnMailVariables.from(user_add_on, staff: staff))
+    def added(user_add_on)
+      enqueue(:add_on_added, user_add_on.user, user_add_on, staff: false)
+    end
+
+    def changed(user_add_on, lines)
+      enqueue(:add_on_changed, user_add_on.user, user_add_on, staff: false, **change_variables(lines))
+    end
+
+    def removed(user_add_on)
+      enqueue(:add_on_removed, user_add_on.user, user_add_on, staff: false)
+    end
+
+    def enqueue(action, recipient, user_add_on, staff:, **extra)
+      variables = AddOnMailVariables.from(user_add_on, staff: staff).merge(extra)
+      QueuedMail.enqueue(action, recipient, **variables)
     rescue StandardError => e
       Rails.logger.error("[AddOns::Notifier] could not queue #{action}: #{e.class}")
       nil
+    end
+
+    def change_variables(lines)
+      { add_on_changes: lines.join("\n"), add_on_changes_html: change_list_html(lines) }
+    end
+
+    def change_list_html(lines)
+      items = lines.map { |line| "<li>#{ERB::Util.html_escape(line)}</li>" }
+      "<ul>#{items.join}</ul>"
     end
 
     def staff_recipients

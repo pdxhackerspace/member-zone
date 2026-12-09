@@ -1,0 +1,5 @@
+<h1>Add-on added</h1>
+<p>Hello <%= @user.display_name %>,</p>
+<p><strong><%= @add_on_name %></strong><% if @add_on_identifier.present? %> (<%= @add_on_identifier %>)<% end %> is on your account.</p>
+<p>Cost: <%= @add_on_cost %></p>
+<p><a href="<%= @add_ons_url %>">View your add-on</a></p>

@@ -509,7 +509,7 @@ The list shows pending and active holdings, pending first. Filter by category, a
 
 Approve or decline a pending request from the list. Approving emails the member and, when they chose a plan, attaches that supplementary plan to their account. Declining emails them and does not attach a plan. The plan stays on the account while any other active add-on still uses it, and comes off when the last one ends.
 
-On a member's profile, the Add-ons card assigns an add-on, edits the identifier or payment option, and ends a holding. Assigning something that would otherwise need approval starts it active.
+On a member's profile, the Add-ons card assigns an add-on, edits the identifier or payment option, and ends a holding. Assigning something that would otherwise need approval starts it active. Adding one, changing it, or removing it emails the member and writes a journal entry that names the add-on, the identifier, the cost, and each field that changed. Staff notes are in the journal and not in the email. Members can turn the emails off under Notifications.
 
 ### Your add-ons
 
@@ -517,4 +517,4 @@ On your own profile, **Your add-ons** lists what you hold and anything still wai
 
 **Add an add-on** lists the add-ons that are enabled. You type an identifier, pick a free unit, or skip that step, depending on how the add-on is set up. If there is more than one way to pay, you choose one; a single option is shown; otherwise the page says Free or TBD. A locker number someone else already holds, in any capitalization, is refused.
 
-After you submit, the page shows a payment link when the plan has one. A request that needs approval says it is waiting, and you can cancel it. You can end an add-on that is already on your account. Staff notes are not shown.
+After you submit, the page shows a payment link when the plan has one. A request that needs approval says it is waiting, and you can cancel it. You can end an add-on that is already on your account. You get an email when an add-on is added, when it changes, and when it is removed, and again when a request is approved or declined. Turn those off under Notifications. Staff notes are not shown.
