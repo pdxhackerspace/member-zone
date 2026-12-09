@@ -1,0 +1,9 @@
+Add-on request
+
+Hello <%= @user.display_name %>,
+
+<%= @add_on_member_name %> requested <%= @add_on_name %><% if @add_on_identifier.present? %> (<%= @add_on_identifier %>)<% end %>.
+
+Cost: <%= @add_on_cost %>
+
+Review add-ons: <%= @add_ons_url %>

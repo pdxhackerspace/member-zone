@@ -8,6 +8,7 @@ class MailRecipientGuard
     staff_application_nag
     admin_dashboard_urgent_digest
     blocked_recipient_delivery_attempt
+    add_on_requested
   ].freeze
 
   SKIP_MAILER_CLASSES = %w[QueuedMailMailer EmailTemplateMailer].freeze

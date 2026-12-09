@@ -1,0 +1,38 @@
+locker:
+  name: Locker
+  category: Locker
+  description: A locker in the shop
+  approval_mode: immediate
+  identifier_mode: free_text
+  identifier_label: Locker number
+  identifier_example: B-12
+  visible: true
+  display_order: 1
+
+storage_bin:
+  name: Storage bin
+  category: Storage bin
+  description: A bin on the storage rack
+  approval_mode: requires_approval
+  identifier_mode: free_text
+  identifier_label: Bin number
+  identifier_example: "14"
+  visible: true
+  display_order: 2
+
+shelf:
+  name: Shelf
+  category: Storage
+  approval_mode: immediate
+  identifier_mode: none
+  visible: true
+  display_order: 3
+
+cabinet:
+  name: Cabinet
+  category: Storage
+  approval_mode: requires_approval
+  identifier_mode: inventory
+  identifier_label: Cabinet
+  visible: false
+  display_order: 4
