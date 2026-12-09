@@ -44,7 +44,8 @@
   <div class="col-md-4 d-flex align-items-end">
     <div class="form-check mb-2">
       <%= f.check_box :visible, class: "form-check-input" %>
-      <%= f.label :visible, "Visible to members", class: "form-check-label" %>
+      <%= f.label :visible, "Enabled", class: "form-check-label",
+                  title: "Members can add an enabled add-on. Disabling it leaves the ones already chosen." %>
     </div>
   </div>
 
@@ -70,7 +71,13 @@
 
   <div class="col-12">
     <div class="h-section-label mb-2">Payment options</div>
-    <p class="text-12 text-secondary">Leave these unchecked and the add-on is free. Each checked plan is one way to pay.</p>
+    <div class="mb-3">
+      <%= f.label :cost_mode, "Cost", class: "form-label" %>
+      <%= f.select :cost_mode, [["To be determined", "tbd"], ["Free", "free"]], {}, class: "form-select" %>
+      <div class="form-text">
+        Used when no plan is checked. A checked plan is what members pay, and it can differ by method.
+      </div>
+    </div>
     <%= hidden_field_tag "add_on[membership_plan_ids][]", "" %>
     <% if plans.any? %>
       <% plans.each do |plan| %>
@@ -82,7 +89,7 @@
         </div>
       <% end %>
     <% else %>
-      <p class="text-13 text-secondary mb-0">No supplementary plans yet. This add-on will be free.</p>
+      <p class="text-13 text-secondary mb-0">No supplementary plans yet. The cost above applies until one is attached.</p>
     <% end %>
   </div>
 

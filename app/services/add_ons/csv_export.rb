@@ -18,7 +18,7 @@ module AddOns
         row.add_on.name,
         row.add_on.category,
         row.display_identifier,
-        row.membership_plan&.name || 'Free',
+        row.membership_plan&.name,
         row.cost_label,
         row.status.humanize,
         row.started_on,

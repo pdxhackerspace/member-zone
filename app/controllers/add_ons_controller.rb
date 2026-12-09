@@ -59,7 +59,7 @@ class AddOnsController < AuthenticatedController
 
   def add_on_params
     params.expect(add_on: [:name, :description, :category, :approval_mode, :identifier_mode,
-                           :identifier_label, :identifier_example, :visible, :display_order,
+                           :identifier_label, :identifier_example, :visible, :cost_mode, :display_order,
                            { membership_plan_ids: [] }])
   end
 end

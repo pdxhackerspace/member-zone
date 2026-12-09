@@ -69,7 +69,7 @@
                   <div><%= holding.membership_plan.name %></div>
                   <%= list_money_tag(holding.membership_plan.cost) %>
                 <% else %>
-                  <span class="text-secondary">Free</span>
+                  <span class="text-secondary"><%= holding.cost_label %></span>
                 <% end %>
               </td>
               <td><%= add_on_status_tag(holding) %></td>

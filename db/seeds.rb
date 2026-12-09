@@ -55,6 +55,7 @@ Privilege.seed_defaults!
     add_on.identifier_label = label
     add_on.identifier_example = example
     add_on.visible = true
+    add_on.cost_mode = 'tbd'
     add_on.display_order = 1
   end
 end

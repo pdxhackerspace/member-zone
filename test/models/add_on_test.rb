@@ -1,9 +1,18 @@
 require 'test_helper'
 
 class AddOnTest < ActiveSupport::TestCase
-  test 'a locker is free until a plan is attached' do
-    assert_predicate add_ons(:locker), :free?
-    assert_not add_ons(:shelf).free?
+  test 'an add-on with no plan is TBD until it is marked free or priced' do
+    locker = add_ons(:locker)
+
+    assert_predicate locker, :cost_tbd?
+    assert_not locker.free?
+    assert_equal 'TBD', locker.price_summary
+    assert_equal '$25.00 / Monthly', add_ons(:shelf).price_summary
+
+    locker.update!(cost_mode: 'free')
+
+    assert_predicate locker, :free?
+    assert_equal 'Free', locker.price_summary
   end
 
   test 'identifier label is required unless the add-on has no identifier' do
@@ -52,9 +61,12 @@ class AddOnTest < ActiveSupport::TestCase
     assert_includes add_on.errors[:identifier_mode], 'cannot change while members hold this add-on'
   end
 
-  test 'price summary is Free or the plan prices' do
-    assert_equal 'Free', add_ons(:locker).price_summary
-    assert_equal '$25.00 / Monthly', add_ons(:shelf).price_summary
+  test 'a unit label cannot repeat in another case' do
+    AddOnUnit.create!(add_on: add_ons(:cabinet), label: 'A-1')
+    duplicate = AddOnUnit.new(add_on: add_ons(:cabinet), label: 'a-1')
+
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors[:label], 'has already been taken'
   end
 
   test 'available units omit ones already held and inactive ones' do

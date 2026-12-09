@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -137,8 +137,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index "add_on_id, lower((label)::text)", name: "index_add_on_units_on_lower_label", unique: true
     t.index ["active"], name: "index_add_on_units_on_active"
-    t.index ["add_on_id", "label"], name: "index_add_on_units_on_add_on_id_and_label", unique: true
     t.index ["add_on_id"], name: "index_add_on_units_on_add_on_id"
   end
 
@@ -154,6 +154,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.integer "display_order", default: 1, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "cost_mode", default: "tbd", null: false
     t.index ["category"], name: "index_add_ons_on_category"
     t.index ["display_order"], name: "index_add_ons_on_display_order"
     t.index ["name"], name: "index_add_ons_on_name", unique: true
@@ -1512,10 +1513,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["add_on_id", "identifier"], name: "index_user_add_ons_on_identifier_while_held", unique: true, where: "(((status)::text = ANY ((ARRAY['pending'::character varying, 'active'::character varying])::text[])) AND (identifier IS NOT NULL))"
+    t.index "add_on_id, lower((identifier)::text)", name: "index_user_add_ons_on_identifier_while_held", unique: true, where: "(((status)::text = ANY ((ARRAY['pending'::character varying, 'active'::character varying])::text[])) AND (identifier IS NOT NULL))"
     t.index ["add_on_id"], name: "index_user_add_ons_on_add_on_id"
     t.index ["add_on_unit_id"], name: "index_user_add_ons_on_add_on_unit_id"
-    t.index ["add_on_unit_id"], name: "index_user_add_ons_on_unit_while_held", unique: true, where: "(((status)::text = ANY ((ARRAY['pending'::character varying, 'active'::character varying])::text[])) AND (add_on_unit_id IS NOT NULL))"
+    t.index ["add_on_unit_id"], name: "index_user_add_ons_on_unit_while_held", unique: true, where: "(((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('active'::character varying)::text])) AND (add_on_unit_id IS NOT NULL))"
     t.index ["approved_by_id"], name: "index_user_add_ons_on_approved_by_id"
     t.index ["membership_plan_id"], name: "index_user_add_ons_on_membership_plan_id"
     t.index ["started_on"], name: "index_user_add_ons_on_started_on"
