@@ -38,7 +38,8 @@ module AddOns
     end
 
     def save_unit!(label)
-      unit = @add_on.add_on_units.find_or_initialize_by(label: label)
+      unit = @add_on.add_on_units.where('LOWER(label) = ?', label.downcase).first
+      unit ||= @add_on.add_on_units.build(label: label)
       unit.active = true
       unit.save!
     end

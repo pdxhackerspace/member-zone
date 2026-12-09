@@ -493,9 +493,11 @@ Each add-on has a name, a category, and a description. Category is free text; th
 
 **Approval.** Immediate add-ons are active as soon as a member adds them. Add-ons that require approval stay pending until someone approves or declines them.
 
-**Identifier.** An add-on can need no identifier, a value the member types (a locker number, with an example shown as the hint), or a unit picked from inventory. Inventory units are added one at a time or as a range such as `1-40`. Deactivate a unit instead of deleting it. A unit that someone holds cannot be given to anyone else until that holding ends.
+**Enabled.** An enabled add-on is one members can add. Disable it to stop new requests. Anyone who already has it still sees it on their account, and it stays on the member add-ons list. Staff can still assign a disabled add-on.
 
-**Payment.** An add-on with no supplementary plan is free. Tick one or more supplementary plans to offer ways to pay. The price is the plan's price, so two plans can cost different amounts. The plan a member chose is what that holding costs.
+**Identifier.** An add-on can need no identifier, a value the member types (a locker number, with an example shown as the hint), or a unit picked from inventory. Inventory units are added one at a time or as a range such as `1-40`. Deactivate a unit instead of deleting it. A unit that someone holds cannot be given to anyone else until that holding ends. Labels and typed identifiers are compared without regard to case, so `b-12` is the same locker as `B-12`. Asking for one that is already in use is refused.
+
+**Payment.** Cost starts as **TBD** until you mark the add-on free or attach a supplementary plan. Tick one or more supplementary plans to offer ways to pay. The price is the plan's price, so two plans can cost different amounts. The plan a member chose is what that holding costs. A holding with no plan stays TBD even after plans are added later.
 
 The catalog lists how many people currently hold each add-on, and for inventory add-ons how many units are in use.
 
@@ -511,8 +513,8 @@ On a member's profile, the Add-ons card assigns an add-on, edits the identifier 
 
 ### Your add-ons
 
-On your own profile, **Your add-ons** lists what you hold and anything still waiting for approval, with the identifier and the cost (or Free).
+On your own profile, **Your add-ons** lists what you hold and anything still waiting for approval, with the identifier and the cost (Free, TBD, or a price). An add-on that has been disabled still shows here when it is already on your account.
 
-**Add an add-on** lists the add-ons that are visible. You type an identifier, pick a free unit, or skip that step, depending on how the add-on is set up. If there is more than one way to pay, you choose one; a single option is shown; free add-ons say Free.
+**Add an add-on** lists the add-ons that are enabled. You type an identifier, pick a free unit, or skip that step, depending on how the add-on is set up. If there is more than one way to pay, you choose one; a single option is shown; otherwise the page says Free or TBD. A locker number someone else already holds, in any capitalization, is refused.
 
 After you submit, the page shows a payment link when the plan has one. A request that needs approval says it is waiting, and you can cancel it. You can end an add-on that is already on your account. Staff notes are not shown.

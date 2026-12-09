@@ -10,6 +10,7 @@ class AddOn < ApplicationRecord
   enum :approval_mode, { immediate: 'immediate', requires_approval: 'requires_approval' }, validate: true
   enum :identifier_mode, { none: 'none', free_text: 'free_text', inventory: 'inventory' },
        prefix: :identifier, validate: true
+  enum :cost_mode, { tbd: 'tbd', free: 'free' }, prefix: :cost, default: 'tbd', validate: true
 
   validates :name, presence: true, uniqueness: true
   validates :category, presence: true
@@ -19,16 +20,23 @@ class AddOn < ApplicationRecord
   validate :identifier_mode_locked_while_held, on: :update
 
   scope :ordered, -> { order(:display_order, :name) }
+  # Enabled add-ons are the ones members can newly choose. Existing holdings stay either way.
   scope :visible, -> { where(visible: true) }
 
+  # A checked plan is the price. With none, the add-on is free only when someone said so.
+  def priced?
+    add_on_plans.any? { |plan| !plan.marked_for_destruction? }
+  end
+
   def free?
-    add_on_plans.none?
+    cost_free? && !priced?
   end
 
   def price_summary
+    return plan_prices if priced?
     return 'Free' if free?
 
-    membership_plans.ordered.map { |plan| plan_price(plan) }.uniq.join(' or ')
+    'TBD'
   end
 
   def available_units
@@ -58,6 +66,10 @@ class AddOn < ApplicationRecord
   end
 
   private
+
+  def plan_prices
+    membership_plans.ordered.map { |plan| plan_price(plan) }.uniq.join(' or ')
+  end
 
   def plan_price(plan)
     "$#{format('%.2f', plan.cost)} / #{plan.billing_label}"

@@ -28,7 +28,7 @@
 <div class="mb-3">
   <div class="form-label">Payment</div>
   <% if plans.none? %>
-    <div class="text-13 text-secondary">Free</div>
+    <div class="text-13 text-secondary"><%= add_on.price_summary %></div>
   <% elsif plans.one? %>
     <%= hidden_field_tag "user_add_on[membership_plan_id]", plans.first.id %>
     <div class="text-13"><%= plans.first.name %> · <%= number_to_currency(plans.first.cost) %> / <%= plans.first.billing_label %></div>

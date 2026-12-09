@@ -88,7 +88,7 @@ class EmailTemplate < ApplicationRecord
     '{{add_on_name}}' => 'Name of the add-on (add-on emails only)',
     '{{add_on_identifier}}' => 'Locker number, unit label, or other identifier (add-on emails only)',
     '{{add_on_member_name}}' => 'Member who requested or holds the add-on (add-on emails only)',
-    '{{add_on_cost}}' => 'Price of the chosen payment option, or Free (add-on emails only)',
+    '{{add_on_cost}}' => 'Price of the chosen payment option, or Free or TBD (add-on emails only)',
     '{{add_ons_url}}' => 'Link to review the add-on (add-on emails only)'
   }.freeze
 
