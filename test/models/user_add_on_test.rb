@@ -67,8 +67,16 @@ class UserAddOnTest < ActiveSupport::TestCase
   test 'display identifier prefers the unit label' do
     assert_equal 'B-12', user_add_ons(:locker_active).display_identifier
     assert_equal '1', user_add_ons(:cabinet_held).display_identifier
-    assert_equal 'Free', user_add_ons(:locker_active).cost_label
+    assert_equal 'TBD', user_add_ons(:locker_active).cost_label
     assert_equal '$25.00 / Monthly', user_add_ons(:shelf_active).cost_label
+  end
+
+  test 'an identifier already in use is refused regardless of case' do
+    holding = UserAddOn.new(user: users(:two), add_on: add_ons(:locker), identifier: 'b-12', status: 'active')
+
+    assert_not holding.valid?
+    assert_includes holding.errors[:identifier], 'is already in use'
+    assert_raises(ActiveRecord::RecordNotUnique) { holding.save!(validate: false) }
   end
 
   test 'two open holdings cannot share an identifier' do

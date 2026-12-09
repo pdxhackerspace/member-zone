@@ -22,6 +22,7 @@
           <tr>
             <th scope="col">Name</th>
             <th scope="col">Category</th>
+            <th scope="col">Cost</th>
             <th scope="col">Approval</th>
             <th scope="col">Identifier</th>
             <th scope="col" class="num">Holders</th>
@@ -35,10 +36,11 @@
               <td>
                 <%= link_to add_on.name, edit_add_on_path(add_on), class: "fw-medium text-decoration-none" %>
                 <% unless add_on.visible? %>
-                  <span class="badge text-bg-secondary-subtle ms-1">Hidden</span>
+                  <span class="badge text-bg-secondary-subtle ms-1">Disabled</span>
                 <% end %>
               </td>
               <td><%= add_on.category %></td>
+              <td class="<%= 'text-secondary' unless add_on.priced? %>"><%= add_on.price_summary %></td>
               <td class="<%= 'text-secondary' if add_on.immediate? %>">
                 <%= add_on.requires_approval? ? "Needs approval" : "Immediate" %>
               </td>

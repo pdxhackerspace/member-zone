@@ -16,6 +16,8 @@ class AddOnsControllerTest < ActionDispatch::IntegrationTest
     get add_ons_path
     assert_response :success
     assert_select 'a', text: 'Locker'
+    assert_select '.badge', text: 'Disabled'
+    assert_select 'td', text: 'TBD'
 
     assert_difference -> { AddOn.count }, 1 do
       post add_ons_path, params: { add_on: catalog_params }
@@ -27,7 +29,12 @@ class AddOnsControllerTest < ActionDispatch::IntegrationTest
 
     patch add_on_path(add_on), params: { add_on: { name: 'Shop cage', membership_plan_ids: [''] } }
     assert_redirected_to edit_add_on_path(add_on)
+    assert_predicate add_on.reload, :cost_tbd?
+    assert_equal 'TBD', add_on.price_summary
+
+    patch add_on_path(add_on), params: { add_on: { cost_mode: 'free', visible: '0' } }
     assert_predicate add_on.reload, :free?
+    assert_not add_on.visible?
 
     assert_difference -> { AddOnUnit.count }, 3 do
       post add_on_units_path(add_on), params: { labels: '1-3' }

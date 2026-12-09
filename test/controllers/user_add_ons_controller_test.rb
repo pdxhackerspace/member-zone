@@ -18,6 +18,7 @@ class UserAddOnsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select 'tbody tr', count: UserAddOn.holding.count
     assert_select 'tbody tr:first-child', text: /Storage bin/
+    assert_select 'a', text: 'Cabinet'
     assert_select 'button', text: 'Approve'
   end
 
@@ -96,6 +97,15 @@ class UserAddOnsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test 'staff can still assign a disabled add-on' do
+    sign_in_as_admin
+
+    get new_user_add_on_path(user_id: users(:one).id)
+
+    assert_select '.action-card-title', text: 'Cabinet'
+    assert_select '.action-card-desc', text: 'Storage · TBD'
+  end
+
   test 'the member profile shows the add-ons card to staff' do
     sign_in_as_admin
 
@@ -103,5 +113,6 @@ class UserAddOnsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select 'a', text: 'Assign'
+    assert_includes response.body, 'Cabinet'
   end
 end

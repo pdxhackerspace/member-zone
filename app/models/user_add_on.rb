@@ -13,7 +13,9 @@ class UserAddOn < ApplicationRecord
   validates :add_on_unit_id, uniqueness: { conditions: -> { holding } }, allow_nil: true, if: :holding?
   validates :identifier, uniqueness: {
     scope: :add_on_id,
+    case_sensitive: false,
     conditions: -> { holding.where.not(identifier: nil) },
+    message: 'is already in use',
     allow_nil: true
   }, if: :holding?
   validate :payment_option_matches_add_on
@@ -33,9 +35,13 @@ class UserAddOn < ApplicationRecord
   end
 
   def cost_label
-    return 'Free' unless membership_plan
-
-    "$#{format('%.2f', membership_plan.cost)} / #{membership_plan.billing_label}"
+    if membership_plan
+      "$#{format('%.2f', membership_plan.cost)} / #{membership_plan.billing_label}"
+    elsif add_on.free?
+      'Free'
+    else
+      'TBD'
+    end
   end
 
   private
@@ -47,7 +53,7 @@ class UserAddOn < ApplicationRecord
   def payment_option_matches_add_on
     return if add_on.nil?
 
-    if add_on.free?
+    unless add_on.priced?
       errors.add(:membership_plan, 'is not a payment option for this add-on') if membership_plan_id.present?
       return
     end

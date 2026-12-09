@@ -109,6 +109,17 @@ module AddOns
       assert_predicate add_on_units(:cabinet_retired).reload, :active?
     end
 
+    test 'adding a unit label matches an existing one regardless of case' do
+      add_on = add_ons(:cabinet)
+      AddOnUnit.create!(add_on: add_on, label: 'A-1', active: false)
+
+      assert UnitRange.call(add_on, 'a-1')
+
+      unit = add_on.add_on_units.where('LOWER(label) = ?', 'a-1').sole
+      assert_equal 'A-1', unit.label
+      assert_predicate unit, :active?
+    end
+
     test 'a backwards range is refused' do
       assert_not UnitRange.call(add_ons(:cabinet), '8-1')
       assert_includes add_ons(:cabinet).errors.full_messages, 'That range is empty.'
