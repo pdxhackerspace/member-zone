@@ -118,7 +118,7 @@ GEM
     dotenv-rails (3.2.0)
       dotenv (= 3.2.0)
       railties (>= 6.1)
-    drb (2.2.3)
+    drb (2.3.0)
     erb (6.0.7)
     erubi (1.13.1)
     et-orbi (1.4.2)
@@ -261,9 +261,10 @@ GEM
     omniauth-rails_csrf_protection (2.0.1)
       actionpack (>= 4.2)
       omniauth (~> 2.0)
-    omniauth_openid_connect (0.8.0)
+    omniauth_openid_connect (0.8.2)
       omniauth (>= 1.9, < 3)
       openid_connect (~> 2.2)
+      ostruct (~> 0.6.3)
     openid_connect (2.5.0)
       activemodel
       attr_required (>= 1.0.0)
@@ -277,6 +278,7 @@ GEM
       validate_url
       webfinger (~> 2.0)
     os (1.1.4)
+    ostruct (0.6.3)
     pagy (43.8.8)
       json
       uri
@@ -531,7 +533,7 @@ DEPENDENCIES
   net-ssh (~> 7.3)
   omniauth (~> 2.3)
   omniauth-rails_csrf_protection
-  omniauth_openid_connect (~> 0.8.0)
+  omniauth_openid_connect (~> 0.8.2)
   pagy (~> 43.8)
   pg (~> 1.7)
   prawn (~> 2.5)
