@@ -1,0 +1,96 @@
+<% summary = capture do %>
+  <span class="text-body"><%= @pagy.count %></span>
+  <%= "holding".pluralize(@pagy.count) %>
+  <% if @directory.status == "open" %>
+    · pending and active
+  <% end %>
+<% end %>
+<%= render "shared/list_page_header", title: "Add-ons", summary: summary do %>
+  <%= link_to "Export CSV", export_user_add_ons_path(request.query_parameters), class: "btn btn-outline-secondary btn-sm" %>
+  <% if can?(:'add_ons.manage') %>
+    <%= link_to "Manage catalog", add_ons_path, class: "btn btn-outline-secondary btn-sm" %>
+  <% end %>
+<% end %>
+
+<% if @directory.narrowed? %>
+  <%= render "shared/list_filter_banner", label: @directory.banner_label, shown: @pagy.count,
+             clear_path: user_add_ons_path %>
+<% end %>
+
+<%= render "shared/list_filter_chip_row", label: "Status", chips: [
+      add_on_status_chip(@directory, "Pending and active", "open", @directory.open_count),
+      add_on_status_chip(@directory, "Pending", "pending", @directory.status_counts["pending"].to_i),
+      add_on_status_chip(@directory, "Active", "active", @directory.status_counts["active"].to_i),
+      add_on_status_chip(@directory, "Ended", "ended", @directory.status_counts["ended"].to_i),
+      add_on_status_chip(@directory, "Declined", "declined", @directory.status_counts["declined"].to_i),
+      add_on_status_chip(@directory, "All", "all", @directory.all_count)
+    ] %>
+
+<%= render "shared/list_filter_chip_row", label: "Category", chips: add_on_category_chips(@directory) %>
+<%= render "shared/list_filter_chip_row", label: "Add-on", chips: add_on_choice_chips(@directory, @add_on_choices) %>
+
+<%= render "shared/list_filter_chip_row", label: "Membership", chips: [
+      { label: "Not an active member", count: @directory.inactive_count,
+        path: list_filter_path(:user_add_ons_path, :membership, "inactive"),
+        active: @directory.inactive_members?,
+        variant: (@directory.inactive_count.positive? ? "warning" : nil) }
+    ] %>
+
+<% if @user_add_ons.any? %>
+  <div class="card shadow-sm border-0">
+    <div class="table-responsive">
+      <table class="table table-compact mb-0 align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Member</th>
+            <th scope="col">Add-on</th>
+            <th scope="col">Category</th>
+            <th scope="col">Identifier</th>
+            <th scope="col">Plan</th>
+            <th scope="col">Status</th>
+            <th scope="col">Since</th>
+            <th scope="col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @user_add_ons.each do |holding| %>
+            <tr class="<%= "row-attention" if holding.pending? %>">
+              <td>
+                <%= link_to holding.user.display_name, user_path(holding.user), class: "text-decoration-none" %>
+                <% unless holding.user.active? %>
+                  <span class="status-dot status-warning ms-1" title="Not an active member"></span>
+                <% end %>
+              </td>
+              <td><%= link_to holding.add_on.name, edit_user_add_on_path(holding), class: "text-decoration-none" %></td>
+              <td class="text-secondary"><%= holding.add_on.category %></td>
+              <td><%= holding.display_identifier.presence || tag.span("—", class: "text-secondary") %></td>
+              <td>
+                <% if holding.membership_plan %>
+                  <div><%= holding.membership_plan.name %></div>
+                  <%= list_money_tag(holding.membership_plan.cost) %>
+                <% else %>
+                  <span class="text-secondary">Free</span>
+                <% end %>
+              </td>
+              <td><%= add_on_status_tag(holding) %></td>
+              <td><%= list_time_tag(holding.started_on || holding.created_at) %></td>
+              <td class="text-end text-nowrap">
+                <% if holding.pending? %>
+                  <%= button_to "Approve", approve_user_add_on_path(holding), method: :post,
+                                class: "btn btn-outline-secondary btn-sm", form: { class: "d-inline" } %>
+                  <%= button_to "Decline", decline_user_add_on_path(holding), method: :post,
+                                class: "btn btn-outline-secondary btn-sm", form: { class: "d-inline" } %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <%= render "shared/pagination", pagy: @pagy %>
+<% else %>
+  <%= render "shared/list_empty",
+             message: (@directory.narrowed? ? "Nothing matches these filters." : "No add-ons yet."),
+             icon: "box" %>
+<% end %>

@@ -1,0 +1,55 @@
+<%# locals: user, manage (false for the member's own view) %>
+<% manage = local_assigns[:manage] %>
+<% holdings = user.user_add_ons.holding.includes(:add_on, :membership_plan, :add_on_unit).order(:created_at) %>
+
+<div class="sidebar-card mb-2">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <div class="h-section-label mb-0"><%= manage ? "Add-ons" : "Your add-ons" %></div>
+    <% if manage && can?(:'add_ons.assign') %>
+      <%= link_to "Assign", new_user_add_on_path(user_id: user.id), class: "text-12 text-info-emphasis text-decoration-none" %>
+    <% elsif !manage %>
+      <%= link_to "Add an add-on", new_member_add_on_path, class: "text-12 text-info-emphasis text-decoration-none" %>
+    <% end %>
+  </div>
+
+  <% if holdings.any? %>
+    <div class="d-flex flex-column gap-2">
+      <% holdings.each do |holding| %>
+        <div>
+          <div class="text-13">
+            <%= holding.add_on.name %>
+            <% if holding.display_identifier.present? %>
+              <span class="text-secondary"><%= holding.display_identifier %></span>
+            <% end %>
+          </div>
+          <div class="text-12 text-secondary">
+            <%= holding.cost_label %>
+            <% if holding.pending? %>
+              · <span class="badge text-bg-warning-subtle">Waiting for approval</span>
+            <% end %>
+          </div>
+          <div class="mt-1">
+            <% if manage && can?(:'add_ons.assign') %>
+              <%= link_to "Edit", edit_user_add_on_path(holding), class: "text-12 text-decoration-none me-2" %>
+              <%= button_to "End", release_user_add_on_path(holding), method: :post,
+                            class: "btn btn-link btn-sm p-0 text-12 text-decoration-none",
+                            form: { class: "d-inline", data: { turbo_confirm: "End this add-on?" } } %>
+            <% elsif !manage && holding.pending? %>
+              <%= button_to "Cancel request", release_member_add_on_path(holding), method: :post,
+                            class: "btn btn-link btn-sm p-0 text-12 text-decoration-none",
+                            form: { class: "d-inline", data: { turbo_confirm: "Cancel this request?" } } %>
+            <% elsif !manage && holding.active? %>
+              <%= button_to "End", release_member_add_on_path(holding), method: :post,
+                            class: "btn btn-link btn-sm p-0 text-12 text-decoration-none",
+                            form: { class: "d-inline", data: { turbo_confirm: "End this add-on?" } } %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="text-12 text-secondary">
+      <%= manage ? "No add-ons on this account." : "You don't have any add-ons yet." %>
+    </div>
+  <% end %>
+</div>

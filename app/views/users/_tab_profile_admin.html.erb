@@ -435,6 +435,10 @@
   <div class="col-lg-4">
     <%= render 'users/member_membership_card', user: user %>
 
+    <% if can?(:'add_ons.assign') %>
+      <%= render 'users/member_add_ons_card', user: user, manage: true %>
+    <% end %>
+
     <%= render 'users/member_training_card', user: user, show_request_link: false %>
 
     <%= render 'users/member_resources_card', user: user %>

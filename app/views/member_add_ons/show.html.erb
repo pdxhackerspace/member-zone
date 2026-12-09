@@ -1,0 +1,41 @@
+<div class="mb-3">
+  <%= link_to "‹ Your dashboard", user_path(current_user), class: "text-info-emphasis text-decoration-none text-13" %>
+</div>
+
+<% if @user_add_on.pending? %>
+  <div class="status-panel status-attention mb-3">
+    <span class="status-icon">●</span>
+    <div>
+      <div class="status-headline">Waiting for approval</div>
+      <div class="status-detail">
+        Your request for <%= @user_add_on.add_on.name %>
+        <% if @user_add_on.display_identifier.present? %>
+          (<%= @user_add_on.display_identifier %>)
+        <% end %>
+        is with the staff. We'll email you when it's decided.
+      </div>
+    </div>
+  </div>
+<% else %>
+  <div class="status-panel status-clear mb-3">
+    <span class="status-icon">●</span>
+    <div>
+      <div class="status-headline"><%= @user_add_on.add_on.name %> is on your account</div>
+      <div class="status-detail">
+        <% if @user_add_on.display_identifier.present? %>
+          <%= @user_add_on.add_on.identifier_label %>: <%= @user_add_on.display_identifier %>.
+        <% end %>
+        <%= @user_add_on.cost_label %>.
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<% if @user_add_on.membership_plan&.has_payment_link? %>
+  <p class="text-13 mb-3">Use this link to pay for <%= @user_add_on.membership_plan.name %>.</p>
+  <%= link_to "Pay #{number_to_currency(@user_add_on.membership_plan.cost)}",
+              @user_add_on.membership_plan.payment_link,
+              class: "btn btn-primary btn-sm", target: "_blank", rel: "noopener" %>
+<% end %>
+
+<%= link_to "Back to your dashboard", user_path(current_user), class: "btn btn-outline-secondary btn-sm" %>

@@ -1,0 +1,95 @@
+<%= form_with model: add_on, class: "row g-3" do |f| %>
+  <% if add_on.errors.any? %>
+    <div class="col-12">
+      <div class="alert alert-danger mb-0"><%= add_on.errors.full_messages.to_sentence %></div>
+    </div>
+  <% end %>
+
+  <div class="col-md-6">
+    <%= f.label :name, class: "form-label" %>
+    <%= f.text_field :name, class: "form-control", required: true %>
+  </div>
+  <div class="col-md-4">
+    <%= f.label :category, class: "form-label" %>
+    <%= f.text_field :category, class: "form-control", list: "add-on-categories", required: true %>
+    <datalist id="add-on-categories">
+      <% categories.each do |category| %>
+        <option value="<%= category %>"></option>
+      <% end %>
+    </datalist>
+  </div>
+  <div class="col-md-2">
+    <%= f.label :display_order, "Order", class: "form-label" %>
+    <%= f.number_field :display_order, class: "form-control", min: 1, required: true %>
+  </div>
+
+  <div class="col-12">
+    <%= f.label :description, class: "form-label" %>
+    <%= f.text_area :description, class: "form-control", rows: 2 %>
+  </div>
+
+  <div class="col-md-4">
+    <%= f.label :approval_mode, "Approval", class: "form-label" %>
+    <%= f.select :approval_mode, [["Available immediately", "immediate"], ["Needs approval", "requires_approval"]],
+                 {}, class: "form-select" %>
+  </div>
+  <div class="col-md-4">
+    <%= f.label :identifier_mode, "Identifier", class: "form-label" %>
+    <%= f.select :identifier_mode,
+                 [["None", "none"], ["Free text", "free_text"], ["Inventory", "inventory"]],
+                 {},
+                 class: "form-select",
+                 data: { add_on_fields_target: "mode", action: "change->add-on-fields#toggle" } %>
+  </div>
+  <div class="col-md-4 d-flex align-items-end">
+    <div class="form-check mb-2">
+      <%= f.check_box :visible, class: "form-check-input" %>
+      <%= f.label :visible, "Visible to members", class: "form-check-label" %>
+    </div>
+  </div>
+
+  <div class="col-md-6" data-add-on-fields-target="panel" data-modes="free_text inventory">
+    <%= f.label :identifier_label, "Identifier label", class: "form-label" %>
+    <%= f.text_field :identifier_label, class: "form-control", placeholder: "Locker number",
+                     data: { required_when_shown: true } %>
+  </div>
+  <div class="col-md-6" data-add-on-fields-target="panel" data-modes="free_text">
+    <%= f.label :identifier_example, "Example", class: "form-label" %>
+    <%= f.text_field :identifier_example, class: "form-control", placeholder: "B-12" %>
+    <div class="form-text">Shown as the placeholder when a member types their own identifier.</div>
+  </div>
+  <div class="col-12" data-add-on-fields-target="panel" data-modes="inventory">
+    <p class="text-13 text-secondary mb-0">
+      <% if add_on.persisted? %>
+        Units are listed below the form. Members choose a free one.
+      <% else %>
+        Save the add-on, then add the units members can choose from.
+      <% end %>
+    </p>
+  </div>
+
+  <div class="col-12">
+    <div class="h-section-label mb-2">Payment options</div>
+    <p class="text-12 text-secondary">Leave these unchecked and the add-on is free. Each checked plan is one way to pay.</p>
+    <%= hidden_field_tag "add_on[membership_plan_ids][]", "" %>
+    <% if plans.any? %>
+      <% plans.each do |plan| %>
+        <div class="form-check">
+          <%= check_box_tag "add_on[membership_plan_ids][]", plan.id, add_on.membership_plan_ids.include?(plan.id),
+                            id: "add_on_plan_#{plan.id}", class: "form-check-input" %>
+          <%= label_tag "add_on_plan_#{plan.id}", "#{plan.name} · $#{format('%.2f', plan.cost)} / #{plan.billing_label}",
+                        class: "form-check-label" %>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="text-13 text-secondary mb-0">No supplementary plans yet. This add-on will be free.</p>
+    <% end %>
+  </div>
+
+  <div class="col-12">
+    <%= f.submit((add_on.persisted? ? 'Save add-on' : 'Create add-on'), class: 'btn btn-primary btn-sm') %>
+    <% if add_on.persisted? %>
+      <%= link_to "Back", add_ons_path, class: "btn btn-outline-secondary btn-sm ms-2" %>
+    <% end %>
+  </div>
+<% end %>

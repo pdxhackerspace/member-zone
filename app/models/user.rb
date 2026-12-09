@@ -11,6 +11,9 @@ class User < ApplicationRecord
   belongs_to :membership_plan, optional: true # Primary plan
   has_many :user_supplementary_plans, dependent: :destroy
   has_many :supplementary_plans, through: :user_supplementary_plans, source: :membership_plan
+  has_many :user_add_ons, dependent: :restrict_with_error
+  has_many :approved_user_add_ons, class_name: 'UserAddOn', foreign_key: :approved_by_id,
+                                   dependent: :nullify, inverse_of: :approved_by
   has_one :sheet_entry, dependent: :nullify
   has_one :slack_user, dependent: :nullify
   has_one :authentik_user, dependent: :nullify

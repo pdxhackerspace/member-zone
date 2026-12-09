@@ -1,0 +1,54 @@
+<%# locals: add_on, user_add_on, manage (optional) %>
+<% plans = add_on.membership_plans.ordered %>
+<% if user_add_on.errors.any? %>
+  <div class="alert alert-danger"><%= user_add_on.errors.full_messages.to_sentence %></div>
+<% end %>
+
+<%= hidden_field_tag "user_add_on[add_on_id]", add_on.id %>
+
+<% if add_on.identifier_free_text? %>
+  <div class="mb-3">
+    <label class="form-label" for="user_add_on_identifier"><%= add_on.identifier_label %></label>
+    <%= text_field_tag "user_add_on[identifier]", user_add_on.identifier, id: "user_add_on_identifier",
+                       class: "form-control", required: true, placeholder: add_on.identifier_example %>
+    <% if add_on.identifier_example.present? %>
+      <div class="form-text">For example, <%= add_on.identifier_example %>.</div>
+    <% end %>
+  </div>
+<% elsif add_on.identifier_inventory? %>
+  <div class="mb-3">
+    <label class="form-label" for="user_add_on_unit"><%= add_on.identifier_label %></label>
+    <%= select_tag "user_add_on[add_on_unit_id]",
+                   options_from_collection_for_select(add_on.selectable_units(user_add_on), :id, :label,
+                                                      user_add_on.add_on_unit_id),
+                   include_blank: "Choose one", id: "user_add_on_unit", class: "form-select", required: true %>
+  </div>
+<% end %>
+
+<div class="mb-3">
+  <div class="form-label">Payment</div>
+  <% if plans.none? %>
+    <div class="text-13 text-secondary">Free</div>
+  <% elsif plans.one? %>
+    <%= hidden_field_tag "user_add_on[membership_plan_id]", plans.first.id %>
+    <div class="text-13"><%= plans.first.name %> · <%= number_to_currency(plans.first.cost) %> / <%= plans.first.billing_label %></div>
+  <% else %>
+    <% plans.each do |plan| %>
+      <div class="form-check">
+        <%= radio_button_tag "user_add_on[membership_plan_id]", plan.id, user_add_on.membership_plan_id == plan.id,
+                             class: "form-check-input", required: true, id: "user_add_on_plan_#{plan.id}" %>
+        <%= label_tag "user_add_on_plan_#{plan.id}",
+                      "#{plan.name} · #{number_to_currency(plan.cost)} / #{plan.billing_label}",
+                      class: "form-check-label" %>
+      </div>
+    <% end %>
+  <% end %>
+</div>
+
+<% if local_assigns[:manage] %>
+  <div class="mb-3">
+    <label class="form-label" for="user_add_on_notes">Notes</label>
+    <%= text_area_tag "user_add_on[notes]", user_add_on.notes, id: "user_add_on_notes", class: "form-control", rows: 2 %>
+    <div class="form-text">Only staff see these.</div>
+  </div>
+<% end %>

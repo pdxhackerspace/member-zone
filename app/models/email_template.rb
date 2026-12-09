@@ -84,7 +84,12 @@ class EmailTemplate < ApplicationRecord
                           '(parking arrival reminder only)',
     '{{notice_count}}' => 'How many open notices the arrival reminder lists (parking arrival reminder only)',
     '{{pause_reason}}' => 'Why the training was paused, as plain text (training paused only)',
-    '{{pause_reason_html}}' => 'Why the training was paused, escaped for HTML bodies (training paused only)'
+    '{{pause_reason_html}}' => 'Why the training was paused, escaped for HTML bodies (training paused only)',
+    '{{add_on_name}}' => 'Name of the add-on (add-on emails only)',
+    '{{add_on_identifier}}' => 'Locker number, unit label, or other identifier (add-on emails only)',
+    '{{add_on_member_name}}' => 'Member who requested or holds the add-on (add-on emails only)',
+    '{{add_on_cost}}' => 'Price of the chosen payment option, or Free (add-on emails only)',
+    '{{add_ons_url}}' => 'Link to review the add-on (add-on emails only)'
   }.freeze
 
   TEMPLATE_EDITOR_VARIABLES = {
@@ -139,6 +144,18 @@ class EmailTemplate < ApplicationRecord
     'training_resources_updated' => %w[
       {{member_name}} {{organization_name}} {{date}} {{update_count}} {{updated_topics}}
       {{resource_updates_html}} {{resource_updates_text}} {{profile_url}}
+    ],
+    'add_on_requested' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_approved' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_declined' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
     ]
   }.freeze
 
@@ -1101,6 +1118,72 @@ class EmailTemplate < ApplicationRecord
 
         Best regards,
         The {{organization_name}} Team
+      TEXT
+    },
+    'add_on_requested' => {
+      name: 'Admin: Add-on Requested',
+      description: 'Sent to staff when a member requests an add-on that needs approval',
+      subject: '{{organization_name}}: {{add_on_member_name}} requested {{add_on_name}}',
+      body_html: <<~HTML,
+        <h1>Add-on request</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_member_name}}</strong> requested <strong>{{add_on_name}}</strong> ({{add_on_identifier}}).</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">Review add-ons</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on request
+
+        Hello {{member_name}},
+
+        {{add_on_member_name}} requested {{add_on_name}} ({{add_on_identifier}}).
+
+        Cost: {{add_on_cost}}
+
+        Review add-ons: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_approved' => {
+      name: 'Add-on Approved',
+      description: 'Sent when a member add-on request is approved',
+      subject: '{{organization_name}}: Your {{add_on_name}} was approved',
+      body_html: <<~HTML,
+        <h1>Add-on approved</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Your request for <strong>{{add_on_name}}</strong> ({{add_on_identifier}}) was approved.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">View your add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on approved
+
+        Hello {{member_name}},
+
+        Your request for {{add_on_name}} ({{add_on_identifier}}) was approved.
+
+        Cost: {{add_on_cost}}
+
+        View your add-on: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_declined' => {
+      name: 'Add-on Declined',
+      description: 'Sent when a member add-on request is declined',
+      subject: '{{organization_name}}: Your {{add_on_name}} request was declined',
+      body_html: <<~HTML,
+        <h1>Add-on declined</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Your request for <strong>{{add_on_name}}</strong> ({{add_on_identifier}}) was declined.</p>
+        <p><a href="{{add_ons_url}}">View your add-ons</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on declined
+
+        Hello {{member_name}},
+
+        Your request for {{add_on_name}} ({{add_on_identifier}}) was declined.
+
+        View your add-ons: {{add_ons_url}}
       TEXT
     },
     'blocked_recipient_delivery_attempt' => {

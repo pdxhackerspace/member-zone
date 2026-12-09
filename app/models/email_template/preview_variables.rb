@@ -14,14 +14,14 @@ class EmailTemplate
         .merge(applications)
         .merge(invitations)
         .merge(training).merge(TrainingResourcePreviewVariables.all)
-        .merge(slack)
-        .merge(lapsed_access)
+        .merge(slack).merge(lapsed_access)
         .merge(parking)
         .merge(admin_dashboard)
         .merge(blocked_recipient)
         .merge(AuditLogPreviewVariables.all)
         .merge(CredentialPreviewVariables.all)
         .merge(ParkingPermitDevicePreviewVariables.all).merge(ApiTokenPreviewVariables.all)
+        .merge(AddOnPreviewVariables.all)
     end
 
     def member

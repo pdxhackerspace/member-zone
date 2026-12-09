@@ -1,0 +1,78 @@
+class AddOn < ApplicationRecord
+  APPROVAL_MODES = %w[immediate requires_approval].freeze
+  IDENTIFIER_MODES = %w[none free_text inventory].freeze
+
+  has_many :add_on_plans, dependent: :destroy, autosave: true
+  has_many :membership_plans, through: :add_on_plans
+  has_many :add_on_units, dependent: :destroy
+  has_many :user_add_ons, dependent: :restrict_with_error
+
+  enum :approval_mode, { immediate: 'immediate', requires_approval: 'requires_approval' }, validate: true
+  enum :identifier_mode, { none: 'none', free_text: 'free_text', inventory: 'inventory' },
+       prefix: :identifier, validate: true
+
+  validates :name, presence: true, uniqueness: true
+  validates :category, presence: true
+  validates :identifier_label, presence: true, unless: :identifier_none?
+  validates :display_order, numericality: { only_integer: true, greater_than_or_equal_to: 1 }
+  validate :supplementary_plans_only
+  validate :identifier_mode_locked_while_held, on: :update
+
+  scope :ordered, -> { order(:display_order, :name) }
+  scope :visible, -> { where(visible: true) }
+
+  def free?
+    add_on_plans.none?
+  end
+
+  def price_summary
+    return 'Free' if free?
+
+    membership_plans.ordered.map { |plan| plan_price(plan) }.uniq.join(' or ')
+  end
+
+  def available_units
+    held = UserAddOn.holding.where.not(add_on_unit_id: nil).select(:add_on_unit_id)
+    add_on_units.active.where.not(id: held).ordered
+  end
+
+  # The unit already on a holding stays choosable, even though it is no longer free.
+  def selectable_units(user_add_on = nil)
+    units = available_units.to_a
+    current = user_add_on&.add_on_unit
+    units.unshift(current) if current && units.exclude?(current)
+    units
+  end
+
+  def holder_count
+    user_add_ons.holding.count
+  end
+
+  # Checked plans arrive with a blank hidden field. Build the joins here so an invalid
+  # plan is a validation error on save, rather than the association writer raising.
+  def membership_plan_ids=(ids)
+    wanted = Array(ids).compact_blank.map(&:to_i).uniq
+    add_on_plans.each { |join| join.mark_for_destruction unless wanted.include?(join.membership_plan_id) }
+    kept = add_on_plans.reject(&:marked_for_destruction?).map(&:membership_plan_id)
+    (wanted - kept).each { |plan_id| add_on_plans.build(membership_plan_id: plan_id) }
+  end
+
+  private
+
+  def plan_price(plan)
+    "$#{format('%.2f', plan.cost)} / #{plan.billing_label}"
+  end
+
+  def supplementary_plans_only
+    chosen = add_on_plans.reject(&:marked_for_destruction?).filter_map(&:membership_plan)
+    return if chosen.all?(&:supplementary?)
+
+    errors.add(:membership_plans, 'must be supplementary plans')
+  end
+
+  def identifier_mode_locked_while_held
+    return unless identifier_mode_changed? && user_add_ons.holding.exists?
+
+    errors.add(:identifier_mode, 'cannot change while members hold this add-on')
+  end
+end

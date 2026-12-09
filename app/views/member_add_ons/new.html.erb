@@ -1,0 +1,41 @@
+<div class="mb-3">
+  <%= link_to "‹ Your dashboard", user_path(current_user), class: "text-info-emphasis text-decoration-none text-13" %>
+  <h1 class="h-page-title mb-0 mt-2">Add an add-on</h1>
+  <div class="text-13 text-secondary mt-1">Lockers, storage, and anything else you can add to your account.</div>
+</div>
+
+<% if @add_on %>
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <div class="h-section-label mb-1"><%= @add_on.name %></div>
+      <% if @add_on.description.present? %>
+        <p class="text-13 text-secondary"><%= @add_on.description %></p>
+      <% end %>
+      <%= form_with url: member_add_ons_path, method: :post do %>
+        <%= render "user_add_ons/request_fields", add_on: @add_on, user_add_on: @user_add_on %>
+        <%= submit_tag((@add_on.requires_approval? ? 'Request' : 'Add to your account'),
+                       class: 'btn btn-primary btn-sm') %>
+        <%= link_to "Back", new_member_add_on_path, class: "btn btn-outline-secondary btn-sm" %>
+      <% end %>
+    </div>
+  </div>
+<% elsif @add_ons.any? %>
+  <div class="row g-2">
+    <% @add_ons.each do |add_on| %>
+      <div class="col-md-6">
+        <%= link_to new_member_add_on_path(add_on_id: add_on.id), class: "action-card" do %>
+          <div class="action-card-title"><%= add_on.name %></div>
+          <div class="action-card-desc"><%= add_on.price_summary %></div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <div class="status-panel status-clear">
+    <span class="status-icon">●</span>
+    <div>
+      <div class="status-headline">Nothing to add right now</div>
+      <div class="status-detail">When an add-on is available, it will show up here.</div>
+    </div>
+  </div>
+<% end %>
