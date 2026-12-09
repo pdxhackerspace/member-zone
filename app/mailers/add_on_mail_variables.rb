@@ -1,6 +1,9 @@
 # Values the add-on emails substitute. Names, labels and prices only.
 module AddOnMailVariables
-  KEYS = %i[add_on_name add_on_identifier add_on_member_name add_on_cost add_ons_url].freeze
+  KEYS = %i[
+    add_on_name add_on_identifier add_on_member_name add_on_cost add_ons_url
+    add_on_changes add_on_changes_html
+  ].freeze
 
   module_function
 

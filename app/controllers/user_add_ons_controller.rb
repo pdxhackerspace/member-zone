@@ -36,7 +36,7 @@ class UserAddOnsController < AuthenticatedController
   end
 
   def update
-    result = AddOns::Update.call(@user_add_on, update_fields)
+    result = AddOns::Update.call(@user_add_on, update_fields, by: current_user)
     if result.errors.empty?
       redirect_to user_path(@user_add_on.user), notice: 'Add-on updated.'
     else
@@ -53,7 +53,7 @@ class UserAddOnsController < AuthenticatedController
   end
 
   def release
-    finish(AddOns::Release.call(@user_add_on), 'Add-on ended.')
+    finish(AddOns::Release.call(@user_add_on, by: current_user), 'Add-on ended.')
   end
 
   private

@@ -41,7 +41,8 @@ module QueuedMailMailerArgs
     end
 
     def generic_mailer_args(action, user, extra_args)
-      actions = %w[add_on_requested add_on_approved add_on_declined]
+      actions = %w[add_on_requested add_on_added add_on_changed add_on_removed
+                   add_on_approved add_on_declined]
       return [user, extra_args.slice(*AddOnMailVariables::KEYS)] if actions.include?(action.to_s)
 
       [user]

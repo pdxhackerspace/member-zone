@@ -89,6 +89,8 @@ class EmailTemplate < ApplicationRecord
     '{{add_on_identifier}}' => 'Locker number, unit label, or other identifier (add-on emails only)',
     '{{add_on_member_name}}' => 'Member who requested or holds the add-on (add-on emails only)',
     '{{add_on_cost}}' => 'Price of the chosen payment option, or Free or TBD (add-on emails only)',
+    '{{add_on_changes}}' => 'What changed, one line per field (add-on changed emails only)',
+    '{{add_on_changes_html}}' => 'HTML list of what changed (add-on changed emails only)',
     '{{add_ons_url}}' => 'Link to review the add-on (add-on emails only)'
   }.freeze
 
@@ -154,6 +156,18 @@ class EmailTemplate < ApplicationRecord
       {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
     ],
     'add_on_declined' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_added' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_changed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_on_changes}} {{add_on_changes_html}} {{add_ons_url}}
+    ],
+    'add_on_removed' => %w[
       {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
       {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
     ]
@@ -1182,6 +1196,78 @@ class EmailTemplate < ApplicationRecord
         Hello {{member_name}},
 
         Your request for {{add_on_name}} ({{add_on_identifier}}) was declined.
+
+        View your add-ons: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_added' => {
+      name: 'Add-on Added',
+      description: 'Sent when an add-on is added to a member account',
+      subject: '{{organization_name}}: {{add_on_name}} is on your account',
+      body_html: <<~HTML,
+        <h1>Add-on added</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_name}}</strong> ({{add_on_identifier}}) is on your account.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">View your add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on added
+
+        Hello {{member_name}},
+
+        {{add_on_name}} ({{add_on_identifier}}) is on your account.
+
+        Cost: {{add_on_cost}}
+
+        View your add-on: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_changed' => {
+      name: 'Add-on Changed',
+      description: 'Sent when an add-on on a member account changes',
+      subject: '{{organization_name}}: Your {{add_on_name}} was changed',
+      body_html: <<~HTML,
+        <h1>Add-on changed</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_name}}</strong> ({{add_on_identifier}}) on your account was changed.</p>
+        {{add_on_changes_html}}
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">View your add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on changed
+
+        Hello {{member_name}},
+
+        {{add_on_name}} ({{add_on_identifier}}) on your account was changed.
+
+        {{add_on_changes}}
+
+        Cost: {{add_on_cost}}
+
+        View your add-on: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_removed' => {
+      name: 'Add-on Removed',
+      description: 'Sent when an add-on is removed from a member account',
+      subject: '{{organization_name}}: {{add_on_name}} was removed from your account',
+      body_html: <<~HTML,
+        <h1>Add-on removed</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_name}}</strong> ({{add_on_identifier}}) is no longer on your account.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">View your add-ons</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on removed
+
+        Hello {{member_name}},
+
+        {{add_on_name}} ({{add_on_identifier}}) is no longer on your account.
+
+        Cost: {{add_on_cost}}
 
         View your add-ons: {{add_ons_url}}
       TEXT
