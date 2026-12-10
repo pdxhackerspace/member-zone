@@ -1,4 +1,4 @@
-<div class="border-top pt-3 mt-3 agreement-removable">
+<div class="border-top pt-3 mt-3 agreement-item">
   <div class="d-flex justify-content-between align-items-center mb-2">
     <span class="text-12 text-secondary">Item</span>
     <div class="d-flex gap-1">
@@ -6,7 +6,7 @@
                      class: "btn btn-outline-secondary btn-sm" %>
       <%= button_tag "Down", name: "move", value: "item:#{section_index}:#{item_index}:down",
                      class: "btn btn-outline-secondary btn-sm" %>
-      <%= f.check_box :_destroy, class: "btn-check" %>
+      <%= f.check_box :_destroy, class: "btn-check agreement-item-destroy" %>
       <%= f.label :_destroy, "Remove", class: "btn btn-sm btn-outline-danger", title: "Remove this item" %>
     </div>
   </div>
