@@ -11,20 +11,10 @@
       </div>
       <%= submit_tag 'Sync Slack users', class: 'btn btn-primary btn-sm', data: { turbo: false } %>
     <% end %>
-    <div class="dropdown">
-      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-              aria-expanded="false" aria-label="More actions">&hellip;</button>
-      <ul class="dropdown-menu dropdown-menu-end">
-        <li>
-          <button type="button" class="dropdown-item" data-bs-toggle="modal"
-                  data-bs-target="#importSlackMembersModal">Import members</button>
-        </li>
-        <li>
-          <button type="button" class="dropdown-item" data-bs-toggle="modal"
-                  data-bs-target="#importSlackAnalyticsModal">Import analytics</button>
-        </li>
-      </ul>
-    </div>
+    <%= action_menu do |menu| %>
+      <% menu.modal 'Import members', '#importSlackMembersModal' %>
+      <% menu.modal 'Import analytics', '#importSlackAnalyticsModal' %>
+    <% end %>
   <% else %>
     <button class="btn btn-outline-secondary btn-sm" disabled title="Slack source is disabled">
       Sync Slack users
@@ -150,24 +140,15 @@
                         data-bs-toggle="modal" data-bs-target="#slackLinkUserModal"
                         data-slack-user-id="<%= slack_user.id %>"
                         data-slack-user-name="<%= slack_user.display_name %>">Link member…</button>
-                <div class="dropdown">
-                  <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown"
-                          aria-expanded="false" aria-label="More actions">&hellip;</button>
-                  <ul class="dropdown-menu dropdown-menu-end">
-                    <li>
-                      <%= button_to "Don't link", toggle_dont_link_slack_user_path(slack_user, from_index: 'true',
-                                                                                   **@list_params),
-                                    method: :post, class: 'dropdown-item', data: { turbo: false } %>
-                    </li>
-                    <li>
-                      <%= button_to 'Create member', create_member_slack_user_path(slack_user, from_index: 'true',
-                                                                                   **@list_params),
-                                    method: :post, class: 'dropdown-item',
-                                    data: { turbo: false,
-                                            turbo_confirm: "Create a new member from '#{slack_user.display_name}'?" } %>
-                    </li>
-                  </ul>
-                </div>
+                <%= action_menu(inline_up_to: 1, fixed: true) do |menu| %>
+                  <% menu.button "Don't link",
+                                 toggle_dont_link_slack_user_path(slack_user, from_index: 'true', **@list_params),
+                                 method: :post, turbo: false %>
+                  <% menu.button 'Create member',
+                                 create_member_slack_user_path(slack_user, from_index: 'true', **@list_params),
+                                 method: :post, turbo: false,
+                                 confirm: "Create a new member from '#{slack_user.display_name}'?" %>
+                <% end %>
               </div>
             <% end %>
           </td>

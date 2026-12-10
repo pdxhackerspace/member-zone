@@ -1,4 +1,4 @@
-<div class="card shadow-sm border-0 mb-3">
+<div class="card shadow-sm border-0 mb-3 agreement-removable">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
       <div class="flex-grow-1">
@@ -14,18 +14,8 @@
                        class: "btn btn-outline-secondary btn-sm" %>
         <%= button_tag "Down", name: "move", value: "section:#{section_index}:down",
                        class: "btn btn-outline-secondary btn-sm" %>
-        <div class="dropdown">
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-                  aria-expanded="false" aria-label="Section actions">&hellip;</button>
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li>
-              <label class="dropdown-item">
-                <%= f.check_box :_destroy, class: "form-check-input me-2" %>
-                Remove section
-              </label>
-            </li>
-          </ul>
-        </div>
+        <%= f.check_box :_destroy, class: "btn-check" %>
+        <%= f.label :_destroy, "Remove", class: "btn btn-sm btn-outline-danger", title: "Remove this section" %>
       </div>
     </div>
 

@@ -1257,3 +1257,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     padding: 10px 14px;
   }
 }
+
+/* An agreement section or item checked for removal stays in the form until save. Click Remove again to undo. */
+.agreement-removable:has(.btn-check:checked) {
+  opacity: 0.55;
+}

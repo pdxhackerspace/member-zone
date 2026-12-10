@@ -7,17 +7,10 @@
     <button type="submit" form="agreement-form" class="btn btn-primary btn-sm">Save</button>
     <%= link_to "Back", training_topic_agreement_path(@topic), class: "btn btn-outline-secondary btn-sm" %>
     <% if access.manage?(@topic) %>
-      <div class="dropdown">
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-                aria-expanded="false" aria-label="More actions">&hellip;</button>
-        <ul class="dropdown-menu dropdown-menu-end">
-          <li>
-            <%= button_to "Delete agreement", training_topic_agreement_path(@topic), method: :delete,
-                          class: "dropdown-item text-danger",
-                          form: { data: { turbo_confirm: "Delete this agreement?" } } %>
-          </li>
-        </ul>
-      </div>
+      <%= action_menu(html: { class: "ms-2" }) do |menu| %>
+        <% menu.button "Delete agreement", training_topic_agreement_path(@topic), method: :delete,
+                       danger: true, confirm: "Delete this agreement?" %>
+      <% end %>
     <% end %>
   </div>
 </div>

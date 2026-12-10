@@ -8,21 +8,13 @@
 <%= render layout: 'shared/list_page_header',
            locals: { title: 'Core groups and Authentik naming', summary: summary } do %>
   <%= link_to 'New core group', new_default_settings_core_group_path, class: 'btn btn-primary btn-sm' %>
-  <div class="dropdown">
-    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-            aria-expanded="false" aria-label="More actions">&hellip;</button>
-    <ul class="dropdown-menu dropdown-menu-end">
-      <li><%= link_to 'Edit naming', edit_default_settings_path, class: 'dropdown-item' %></li>
-      <li><%= link_to 'Login branding', branding_default_settings_path, class: 'dropdown-item' %></li>
-      <li>
-        <%= button_to 'Provision core groups', provision_core_groups_default_settings_path, method: :post,
-                      class: 'dropdown-item',
-                      form: { class: 'd-block' },
-                      data: { turbo: false,
-                              turbo_confirm: 'This will create any missing core Authentik groups (active, admins, unbanned, all, trained-on, can-train) and sync them. Continue?' } %>
-      </li>
-    </ul>
-  </div>
+  <%= action_menu do |menu| %>
+    <% menu.item 'Edit naming', edit_default_settings_path %>
+    <% menu.item 'Login branding', branding_default_settings_path %>
+    <% menu.button 'Provision core groups', provision_core_groups_default_settings_path, method: :post,
+                   turbo: false,
+                   confirm: 'This will create any missing core Authentik groups (active, admins, unbanned, all, trained-on, can-train) and sync them. Continue?' %>
+  <% end %>
 <% end %>
 
 <h2 class="h-section-label mb-2">Custom</h2>
