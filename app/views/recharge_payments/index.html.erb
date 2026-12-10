@@ -4,24 +4,12 @@
     <%= button_to 'Sync now', sync_recharge_payments_path, method: :post,
                   class: 'btn btn-primary btn-sm', data: { turbo: false } %>
   <% end %>
-  <% if can?(:'payments.import_export') || current_user_admin? %>
-    <div class="dropdown">
-      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-              aria-expanded="false" aria-label="More actions">&hellip;</button>
-      <ul class="dropdown-menu dropdown-menu-end">
-        <% if can?(:'payments.import_export') %>
-          <li><%= link_to 'Export JSON', export_recharge_payments_path, class: 'dropdown-item', data: { turbo: false } %></li>
-          <li>
-            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#importModal">
-              Import JSON
-            </button>
-          </li>
-        <% end %>
-        <% if current_user_admin? %>
-          <li><%= link_to 'Test', test_recharge_payments_path, class: 'dropdown-item' %></li>
-        <% end %>
-      </ul>
-    </div>
+  <%= action_menu do |menu| %>
+    <% if can?(:'payments.import_export') %>
+      <% menu.item 'Export JSON', export_recharge_payments_path, turbo: false %>
+      <% menu.modal 'Import JSON', '#importModal' %>
+    <% end %>
+    <% menu.item 'Test', test_recharge_payments_path if current_user_admin? %>
   <% end %>
 <% end %>
 

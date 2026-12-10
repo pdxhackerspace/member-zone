@@ -24,17 +24,9 @@
     <%= link_to 'Mail log', mail_log_path, class: 'btn btn-outline-secondary btn-sm' %>
   <% end %>
   <% if bulk_actions %>
-    <div class="dropdown">
-      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-              aria-expanded="false" aria-label="More actions">&hellip;</button>
-      <ul class="dropdown-menu dropdown-menu-end">
-        <li>
-          <%= button_to 'Reject all pending', reject_all_queued_mails_path, method: :post,
-                        class: 'dropdown-item text-danger',
-                        data: { turbo_confirm: "This will reject all #{@pending_count} pending message#{'s' if @pending_count != 1}. Continue?" } %>
-        </li>
-      </ul>
-    </div>
+    <%= button_to 'Reject all pending', reject_all_queued_mails_path, method: :post,
+                  class: 'btn btn-outline-danger btn-sm ms-2',
+                  data: { turbo_confirm: "This will reject all #{@pending_count} pending message#{'s' if @pending_count != 1}. Continue?" } %>
   <% end %>
 <% end %>
 
@@ -80,20 +72,12 @@
                           class: 'btn btn-sm btn-outline-secondary',
                           data: { turbo_confirm: "Retry sending this email to #{qm.to}?" } %>
           <% elsif qm.pending? && can?(:'queued_mail.approve') %>
-            <div class="d-inline-flex gap-1">
+            <div class="d-inline-flex gap-1 align-items-center">
               <%= queued_mail_send_button 'Approve and send', approve_queued_mail_path(qm),
                                           confirm: "This will send this email to #{qm.to}. Continue?" %>
-              <div class="dropdown">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown"
-                        aria-expanded="false" aria-label="More actions">&hellip;</button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                  <li>
-                    <%= button_to 'Reject', reject_queued_mail_path(qm), method: :post,
-                                  class: 'dropdown-item text-danger',
-                                  data: { turbo_confirm: 'Reject this email?' } %>
-                  </li>
-                </ul>
-              </div>
+              <%= button_to 'Reject', reject_queued_mail_path(qm), method: :post,
+                            class: 'btn btn-sm btn-outline-danger ms-2',
+                            data: { turbo_confirm: 'Reject this email?' } %>
             </div>
           <% end %>
         </td>

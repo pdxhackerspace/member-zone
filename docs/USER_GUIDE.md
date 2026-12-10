@@ -219,7 +219,7 @@ Open **Settings → Core groups and Authentik naming**. **New core group** asks 
 
 To use a core group from an application, edit that application's group, choose **Sync with group**, and pick the core group. The application group copies the core group's members into its own Authentik group, the same way it already copies another application group. A core group that an application still uses cannot be deleted; the page names the groups that use it.
 
-The same settings page lists the built-in groups and the Authentik prefixes. **Edit naming**, **Login branding**, and **Provision core groups** are in the **⋯** menu. Provision creates any missing built-in groups and syncs them to Authentik.
+The same settings page lists the built-in groups and the Authentik prefixes. **Edit naming**, **Login branding**, and **Provision core groups** sit beside **New core group** on a wide screen, and fold into the **⋯** menu on a narrow one. Provision creates any missing built-in groups and syncs them to Authentik.
 
 ## List pages
 
@@ -376,7 +376,7 @@ Replying does not remove it. The request stays there for every trainer of the to
 
 Each topic's page in the training catalog ends with **Resources**, after Trainers and Trained members: the topic's links and the documents you are allowed to open. Trained members are listed only when the topic allows it, or when you are an administrator or trained in the topic's parent — see [Trained members and contacting them](#trained-members-and-contacting-them).
 
-People who hold *Edit topic resource links* for a topic (Area leads and curators get it through their role, and it reaches that topic's subtopics) can add, edit, and remove links right there. **Edit** opens the link in place, and **Remove link** is under the ⋯ menu. People who can manage the topic's documents (trainers for it, or holders of *Manage topic documents*) get **Add document** and an **Edit** button on each document. Changes bring you back to the topic page.
+People who hold *Edit topic resource links* for a topic (Area leads and curators get it through their role, and it reaches that topic's subtopics) can add, edit, and remove links right there. **Edit** opens the link in place, and **Remove** sits beside it. People who can manage the topic's documents (trainers for it, or holders of *Manage topic documents*) get **Add document** and an **Edit** button on each document. Changes bring you back to the topic page.
 
 When training resource updates are enabled, each link also says when its page was last checked, when the contents last changed, or that the page can't be read. Members who cannot edit the links do not see that.
 

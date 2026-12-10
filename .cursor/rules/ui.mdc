@@ -23,8 +23,19 @@ Apply these rules to any HTML/template/CSS Cursor writes for this project. The s
 
 - `btn-primary` — single most-used action per region only.
 - `btn-outline-secondary` — everything else.
-- `btn-danger` / `btn-outline-danger` — only for genuinely destructive actions (Delete, Ban, Remove). Destructive buttons go in a `⋯` kebab menu, never bare on the page.
+- `btn-danger` / `btn-outline-danger` — only for genuinely destructive actions (Delete, Ban, Remove).
 - Never use `btn-success` / `btn-warning` / `btn-info` as button color labels for categories. Use semantic meaning only.
+
+## Overflow menus
+
+A `⋯` menu exists to save room when a region has more actions than fit. Build it with `action_menu`, never by hand. It costs a click and hides what the action is, so:
+
+1. **Never put exactly one item under `⋯`** — at any width. A one-item menu is a button; render the button.
+2. **On desktop widths (`md` and up), two or three secondary actions are inline.** `⋯` is for the fourth action onward, or for a region that is genuinely cramped (a table row passes `inline_up_to: 1`).
+3. **Below `md`, the same actions may collapse into `⋯`** — but only if that leaves at least two items in the menu.
+4. **Destructive actions may stand bare**, as `btn-outline-danger btn-sm` with a `turbo_confirm`. The confirm is the safety net, not the menu. They go last in the action row, separated from the other buttons by an `ms-2` gap.
+5. **Navigation is not an action.** Links like "All core groups" belong in the breadcrumb or a Back button, never in an action menu.
+6. **Menus assembled from privileges decide at render time.** If the user's privileges leave only one entry, they get a button, not a menu with one entry.
 
 ## Status indicators
 
@@ -69,8 +80,8 @@ Pick the component from the shape of the filters, not from the page:
 
 Every list page is built from the same parts, in this order, so that learning one teaches the rest:
 
-1. `shared/_list_page_header` — title, a summary line, actions (one `btn-primary` at most, the rest
-   in a `⋯` kebab).
+1. `shared/_list_page_header` — title, a summary line, actions (one `btn-primary` at most; the rest
+   through `action_menu`).
 2. `shared/_list_filter_banner` — only while a filter is on.
 3. The filter components above.
 4. `shared/_list_search` — server-backed inside a turbo frame where the list paginates, client-side
@@ -90,7 +101,7 @@ Row-level presentation goes through `ListPresentationHelper`: `list_money_tag`, 
   pages are made of and it reads as cramped.
 - Headers: 11px uppercase muted with letter-spacing.
 - Whole rows clickable when there's a detail view (no separate Details button).
-- One outline action button max per row. Multiple actions → kebab menu.
+- One outline action button max per row. Further actions go through `action_menu(inline_up_to: 1)`. An approve/reject pair on a pending mail row may be two buttons.
 - Status columns: dot, not pill (see above).
 - Long lists need pagination at >50 rows.
 
@@ -124,7 +135,7 @@ Row-level presentation goes through `ListPresentationHelper`: `list_money_tag`, 
 
 ### Hero pattern
 - Avatar 44-56px (not larger), name, inline status pills, primary contact line.
-- Action buttons in header: 1 primary, 2-3 outline, kebab for destructive/rare.
+- Action buttons in header: 1 primary, then `action_menu` for the rest. One secondary action is a button; two or three are buttons from `md` up and a `⋯` menu below it.
 - Breadcrumb + prev/next navigation in a small row above the hero, not as primary controls.
 
 ### Field grouping

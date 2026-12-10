@@ -257,8 +257,9 @@ end
 
 Keep both forms. The predicate supports the hoist-to-locals pattern already used at
 `training_topics/edit.html.erb:10-15`, which reads better when one key drives several
-regions. `gate` suits single items in list context — kebab `<li>`s, table cells, nav items
-— where a stray `if/end` silently swallows siblings. More than two uses of one key in a
+regions. `gate` suits single items in list context — `action_menu` entries, table cells, nav items
+— where a stray `if/end` silently swallows siblings. An `action_menu` entry takes the gate
+(or a postfix `if`) instead of a hand-written kebab `<li>`. More than two uses of one key in a
 file → hoist to a local.
 
 `grep -rn 'can?\|can_for_any_topic?\|gate ' app/views` is then the complete inventory of

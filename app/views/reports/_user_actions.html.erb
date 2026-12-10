@@ -40,14 +40,12 @@
     <%= action_button.call('sponsored', 'Sponsored', 'btn-outline-secondary') %>
   <% end %>
 
-  <div class="dropdown d-inline">
-    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown"
-            data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="More actions">
-      &hellip;
-    </button>
-    <div class="dropdown-menu dropdown-menu-end p-2">
-      <%= action_button.call('ban', 'Ban', 'btn-outline-danger w-100 mb-1') %>
-      <%= action_button.call('deceased', 'Mark deceased', 'btn-outline-danger w-100') %>
-    </div>
-  </div>
+  <%= action_menu(inline_up_to: 1, fixed: true) do |menu| %>
+    <% menu.button 'Ban', reports_update_user_path, method: :post, danger: true,
+                   params: { user_id: user.id, action_type: 'ban', anchor: anchor },
+                   confirm: confirm_actions['ban'] %>
+    <% menu.button 'Mark deceased', reports_update_user_path, method: :post, danger: true,
+                   params: { user_id: user.id, action_type: 'deceased', anchor: anchor },
+                   confirm: confirm_actions['deceased'] %>
+  <% end %>
 </div>

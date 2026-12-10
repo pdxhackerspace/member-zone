@@ -1,13 +1,8 @@
 <%= render "shared/list_page_header", title: @add_on.name, summary: @add_on.category do %>
-  <div class="dropdown">
-    <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">⋯</button>
-    <ul class="dropdown-menu dropdown-menu-end">
-      <li>
-        <%= button_to "Delete", add_on_path(@add_on), method: :delete, class: "dropdown-item text-danger",
-                      form: { data: { turbo_confirm: "Delete #{@add_on.name}? This only works when nobody holds it." } } %>
-      </li>
-    </ul>
-  </div>
+  <%= action_menu do |menu| %>
+    <% menu.button "Delete", add_on_path(@add_on), method: :delete, danger: true,
+                   confirm: "Delete #{@add_on.name}? This only works when nobody holds it." %>
+  <% end %>
 <% end %>
 
 <div data-controller="add-on-fields">
