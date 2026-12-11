@@ -9,12 +9,15 @@ module ParkingNotices
     end
 
     test 'builds a url whose token resolves to that membership' do
-      fragment = fragment_at(@now)
+      travel_to @now do
+        fragment = ClearLink.for(
+          notice: @notice, user: @member, action: 'parking_permit_expired', now: Time.current
+        )
+        membership = ParkingNoticeMember.find_by_token_for(:email_clearance, token_from(fragment.url))
 
-      membership = ParkingNoticeMember.find_by_token_for(:email_clearance, token_from(fragment.url))
-
-      assert_equal @notice.id, membership.parking_notice_id
-      assert_equal @member.id, membership.user_id
+        assert_equal @notice.id, membership.parking_notice_id
+        assert_equal @member.id, membership.user_id
+      end
     end
 
     test 'the deadline is the minted expiry in the application time zone' do
