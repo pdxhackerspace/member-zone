@@ -95,6 +95,8 @@ Custom core groups — a trusted-admins list, for example — are manual `Applic
 
 `GET /metrics` is a Prometheus endpoint gated by the `METRICS_TOKEN` bearer token (`docs/metrics.md`); unset, it 404s and nothing is recorded. Collectors in `app/services/metrics/` read state at scrape time; `Metrics::Recorder` counts jobs and requests into Redis as they happen. Label values must stay bounded — never a member, an id, or free text.
 
+`GET /rag.json` returns approved interest names and member-offered training topics. Signed-in members can read it. `RAG_TOKEN`, sent as `?token=` or a bearer header, lets a machine client read that list and nothing else (`docs/rag.md`). Unset, the endpoint stays login-only.
+
 ### Background jobs
 
 Sidekiq with sidekiq-cron; recurring jobs are declared inline in `config/initializers/sidekiq.rb`. **Never add `config.active_job.queue_name_prefix`** — it double-prefixes with sidekiq-cron's `active_job: true` and creates ghost queues. Queues are plain (`default`, `mailers`); cron entries use `active_job: true` and no explicit `queue:`.

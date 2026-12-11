@@ -289,6 +289,8 @@ Rails.application.routes.draw do
   end
 
   get "/search", to: "search#index", as: :search
+  # Chatbot vocabulary. Signed-in members, or RAG_TOKEN as ?token= or a bearer header.
+  # The secret is checked only in RagController. See docs/rag.md.
   get "/rag.json", to: "rag#index"
   get "/rag", to: "rag#index", defaults: { format: :json }
 
