@@ -16,16 +16,19 @@ class QueuedMailMailerTest < ActionMailer::TestCase
     mail = queue_marked_reminder(notice, enqueued_at)
     delivered_at = enqueued_at + 3.days
 
-    body = deliver_at(mail, delivered_at)
+    travel_to delivered_at do
+      body = QueuedMailMailer.deliver_queued(mail).deliver_now.html_part.body.decoded
 
-    assert_includes body, '/parking_clear/'
-    assert_not_includes body, ParkingNotices::ClearLink::HTML_MARKER
-    assert_includes body, deadline_text(delivered_at)
+      assert_includes body, '/parking_clear/'
+      assert_not_includes body, ParkingNotices::ClearLink::HTML_MARKER
+      assert_includes body, deadline_text(delivered_at)
+      membership = ParkingNoticeMember.find_by_token_for(:email_clearance, token_from(body))
+
+      assert_equal notice.id, membership.parking_notice_id
+      assert_equal users(:one).id, membership.user_id
+    end
     assert_includes mail.reload.body_html, ParkingNotices::ClearLink::HTML_MARKER
     assert_not_includes mail.body_html, '/parking_clear/'
-    membership = ParkingNoticeMember.find_by_token_for(:email_clearance, token_from(body))
-    assert_equal notice.id, membership.parking_notice_id
-    assert_equal users(:one).id, membership.user_id
   end
 
   test 'mail without clear markers is delivered unchanged' do
@@ -51,12 +54,6 @@ class QueuedMailMailerTest < ActionMailer::TestCase
         body_html: "<p>#{ParkingNotices::ClearLink::HTML_MARKER}</p>",
         body_text: ParkingNotices::ClearLink::TEXT_MARKER
       )
-    end
-  end
-
-  def deliver_at(mail, at)
-    travel_to at do
-      QueuedMailMailer.deliver_queued(mail).deliver_now.html_part.body.decoded
     end
   end
 
