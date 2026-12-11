@@ -89,6 +89,22 @@ class QueuedMailImmediateSendTest < ActiveSupport::TestCase
     assert_match(/placeholder host/, record.last_error)
   end
 
+  test 'an immediate parking email is sent with a link minted at send time' do
+    create_immediate_permit_template
+    notice = parking_notices(:active_permit)
+    sent_at = Time.zone.local(2026, 12, 10, 9, 30, 0)
+
+    result = enqueue_immediate_permit(notice, sent_at)
+    html = ActionMailer::Base.deliveries.last.html_part.body.decoded
+
+    assert_instance_of QueuedMail::ImmediateDelivery, result
+    assert_includes result.body_html, ParkingNotices::ClearLink::HTML_MARKER
+    assert_not_includes html, ParkingNotices::ClearLink::HTML_MARKER
+    assert_includes html, deadline_text(sent_at)
+    membership = ParkingNoticeMember.find_by_token_for(:email_clearance, token_from(html))
+    assert_equal [notice.id, @member.id], [membership.parking_notice_id, membership.user_id]
+  end
+
   test 'a reachable mail server still sends immediately' do
     result = nil
 
@@ -99,5 +115,33 @@ class QueuedMailImmediateSendTest < ActiveSupport::TestCase
     end
 
     assert_instance_of QueuedMail::ImmediateDelivery, result
+  end
+
+  private
+
+  def create_immediate_permit_template
+    EmailTemplate.where(key: 'parking_permit_issued').delete_all
+    EmailTemplate.create!(
+      key: 'parking_permit_issued', name: 'Permit issued now', subject: 'Permit', enabled: true,
+      send_immediately: true, body_html: '<p>{{parking_clear_html}}</p>', body_text: '{{parking_clear_text}}'
+    )
+  end
+
+  def enqueue_immediate_permit(notice, sent_at)
+    travel_to sent_at do
+      QueuedMail.enqueue(
+        :parking_permit_issued, @member,
+        reason: 'Issued', parking_notice_id: notice.id, location: 'Woodshop',
+        description: 'Project', expires_at: 'December 15, 2026', notice_type: 'Permit'
+      )
+    end
+  end
+
+  def deadline_text(sent_at)
+    (sent_at + ParkingNoticeMember::EMAIL_CLEARANCE_TTL).strftime(ParkingNotices::ClearLink::DEADLINE_FORMAT)
+  end
+
+  def token_from(body)
+    Rack::Utils.unescape_path(body[%r{parking_clear/([^"'\s<]+)}, 1].to_s)
   end
 end

@@ -9,8 +9,10 @@ class QueuedMailMailer < ApplicationMailer
     @queued_mail = queued_mail
     @notification_mailer_action = queued_mail.mailer_action
     @notification_recipient_user = queued_mail.recipient
-    @body_html = queued_mail.body_html
-    @body_text = queued_mail.body_text
+    # Stamp a copy for this attempt. The stored row keeps the markers, so a retry mints a new link
+    # and the mail log never holds a live token.
+    @body_html = ParkingNotices::ClearLink.stamp(queued_mail.body_html, queued_mail: queued_mail, format: :html)
+    @body_text = ParkingNotices::ClearLink.stamp(queued_mail.body_text, queued_mail: queued_mail, format: :text)
     assign_queued_notification_footer(queued_mail)
 
     mail(to: queued_mail.to, subject: queued_mail.subject) do |format|

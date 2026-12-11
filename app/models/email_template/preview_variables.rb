@@ -98,7 +98,7 @@ class EmailTemplate
     end
 
     def parking
-      { parking_notice_url: "#{app_base_url}/member_parking_permits/1" }
+      { parking_notice_url: "#{app_base_url}/member_parking_permits/1" }.merge(ParkingClearPreviewVariables.all)
     end
 
     def admin_dashboard

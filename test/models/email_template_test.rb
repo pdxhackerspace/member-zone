@@ -34,4 +34,16 @@ class EmailTemplateTest < ActiveSupport::TestCase
   test 'default templates include application link reminder' do
     assert EmailTemplate::DEFAULT_TEMPLATES.key?('application_link_reminder')
   end
+
+  test 'parking issued and reminder templates offer the clear-link variables' do
+    assert_equal ParkingNotices::ClearLink::CLEAR_LINK_MAILER_ACTIONS.sort,
+                 EmailTemplate::PARKING_NOTICE_EDITOR_KEYS.sort
+
+    EmailTemplate::PARKING_NOTICE_EDITOR_KEYS.each do |key|
+      variables = EmailTemplate.editor_variables_for(key).keys
+      assert_includes variables, '{{parking_clear_html}}', key
+      assert_includes variables, '{{parking_clear_text}}', key
+      assert_not_includes variables, '{{days_overdue}}', key
+    end
+  end
 end

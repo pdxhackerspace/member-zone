@@ -11,6 +11,13 @@ module ParkingNotices
     end
 
     def call
+      @notice.with_lock { request_locked }
+    end
+
+    private
+
+    # Reloaded under the lock, so a second press cannot record a second request.
+    def request_locked
       return Result.new(notice: @notice, error: :not_needed) if @notice.cleared? || !@notice.requires_admin_clearance?
       return Result.new(notice: @notice, error: :already_requested) if @notice.clearance_requested?
 
