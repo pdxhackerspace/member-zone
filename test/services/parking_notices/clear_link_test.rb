@@ -32,6 +32,8 @@ module ParkingNotices
       assert_equal 'Request clearance', fragment.label
       assert_includes fragment.html, '>Request clearance</a>'
       assert_not_includes fragment.html, 'Clear this permit</a>'
+      assert_includes fragment.html, 'request clearance from your parking tab'
+      assert_not_includes fragment.html, 'clear it from your parking tab'
     end
 
     test 'is nil when the notice is cleared or the recipient is not on it' do

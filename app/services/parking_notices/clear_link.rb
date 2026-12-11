@@ -121,14 +121,17 @@ module ParkingNotices
       def warning_html
         '<p><strong>This button works until ' \
           "#{ClearLink.escape(deadline_text)}.</strong> It opens a page where you confirm. " \
-          'It does not sign you in. After that, clear it from your parking tab: ' \
-          "#{profile_link}.</p>"
+          "It does not sign you in. After that, #{warning_follow_up} #{profile_link}.</p>"
       end
 
       def warning_text
         'This button works until ' \
           "#{deadline_text}. It opens a page where you confirm. It does not sign you in. " \
-          "After that, clear it from your parking tab: #{profile_label} #{profile_url}"
+          "After that, #{warning_follow_up} #{profile_label} #{profile_url}"
+      end
+
+      def warning_follow_up
+        clearable? ? 'clear it from your parking tab:' : 'request clearance from your parking tab:'
       end
 
       def profile_link

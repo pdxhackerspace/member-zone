@@ -26,6 +26,7 @@ class ParkingClearancesController < ApplicationController
   def clear_notice
     result = ParkingNotices::Clear.call(notice: @notice, actor: @member)
     return { notice: "Parking #{@notice.notice_type} cleared." } if result.success?
+    return { notice: "This #{@notice.notice_type} is already cleared." } if result.error == :already_cleared
 
     { alert: 'This parking notice could not be cleared.' }
   end
