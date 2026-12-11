@@ -94,15 +94,24 @@ class QueuedMailImmediateSendTest < ActiveSupport::TestCase
     notice = parking_notices(:active_permit)
     sent_at = Time.zone.local(2026, 12, 10, 9, 30, 0)
 
-    result = enqueue_immediate_permit(notice, sent_at)
-    html = ActionMailer::Base.deliveries.last.html_part.body.decoded
+    result = nil
+    travel_to sent_at do
+      result = QueuedMail.enqueue(
+        :parking_permit_issued, @member,
+        reason: 'Issued', parking_notice_id: notice.id, location: 'Woodshop',
+        description: 'Project', expires_at: 'December 15, 2026', notice_type: 'Permit'
+      )
+      html = ActionMailer::Base.deliveries.last.html_part.body.decoded
+
+      assert_not_includes html, ParkingNotices::ClearLink::HTML_MARKER
+      assert_includes html, deadline_text(sent_at)
+      membership = ParkingNoticeMember.find_by_token_for(:email_clearance, token_from(html))
+
+      assert_equal [notice.id, @member.id], [membership.parking_notice_id, membership.user_id]
+    end
 
     assert_instance_of QueuedMail::ImmediateDelivery, result
     assert_includes result.body_html, ParkingNotices::ClearLink::HTML_MARKER
-    assert_not_includes html, ParkingNotices::ClearLink::HTML_MARKER
-    assert_includes html, deadline_text(sent_at)
-    membership = ParkingNoticeMember.find_by_token_for(:email_clearance, token_from(html))
-    assert_equal [notice.id, @member.id], [membership.parking_notice_id, membership.user_id]
   end
 
   test 'a reachable mail server still sends immediately' do
