@@ -57,11 +57,13 @@ class QueuedMail < ApplicationRecord
   # footer that delivery adds to template-backed bodies, without doubling them on bodies that
   # were already rendered through the mailer layout.
   def rendered_preview
-    return Emails::BodyComposer::Result.new(html: body_html, text: body_text) if pre_rendered_mail_body?
+    html = ParkingNotices::ClearLink.stamp(body_html, queued_mail: self, format: :html, preview: true)
+    text = ParkingNotices::ClearLink.stamp(body_text, queued_mail: self, format: :text, preview: true)
+    return Emails::BodyComposer::Result.new(html: html, text: text) if pre_rendered_mail_body?
 
     Emails::BodyComposer.for_preview(
-      body_html: body_html,
-      body_text: body_text,
+      body_html: html,
+      body_text: text,
       mailer_action: mailer_action,
       user: recipient,
       email: to,
@@ -213,7 +215,7 @@ class QueuedMail < ApplicationRecord
 
   def regenerate_from_email_template!
     args = (mailer_args || {}).symbolize_keys
-    variables = MemberMailer.build_template_variables(recipient, args)
+    variables = MemberMailer.build_template_variables(recipient, args, action: mailer_action)
     self.class.ensure_admin_new_application_application_url!(variables, mailer_action, args)
     rendered = email_template.render(variables)
     update!(
@@ -237,7 +239,7 @@ class QueuedMail < ApplicationRecord
   private :regenerate_from_email_template!, :regenerate_from_mailer!
 
   def self.enqueue_render_variables(action, user, extra_args, template)
-    variables = MemberMailer.build_template_variables(user, extra_args)
+    variables = MemberMailer.build_template_variables(user, extra_args, action: action)
     ensure_admin_new_application_application_url!(variables, action, extra_args) if template
     variables
   end

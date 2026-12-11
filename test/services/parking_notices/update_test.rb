@@ -30,6 +30,19 @@ module ParkingNotices
       assert_equal [@member], notice.reload.members.to_a
     end
 
+    test 'adding a member emails a clear link for that member only' do
+      notice = parking_notices(:active_permit)
+
+      assert_difference -> { issued_mails(notice, @member).count }, 1 do
+        assert_no_difference -> { issued_mails(notice, users(:one)).count } do
+          Update.call(notice: notice, actor: @staff, attributes: {}, member_ids: [@member.id])
+        end
+      end
+
+      membership = membership_from(deliver(issued_mails(notice, @member).last))
+      assert_equal [notice.id, @member.id], [membership.parking_notice_id, membership.user_id]
+    end
+
     test 'removing every member from a permit is invalid and rolls back' do
       notice = parking_notices(:active_permit)
       result = Update.call(notice: notice, actor: @staff, attributes: { description: 'Changed' }, member_ids: [])
@@ -92,6 +105,23 @@ module ParkingNotices
     end
 
     private
+
+    def issued_mails(notice, person)
+      QueuedMail.where(recipient: person, mailer_action: 'parking_permit_issued')
+                .where("mailer_args ->> 'parking_notice_id' = ?", notice.id.to_s)
+    end
+
+    def deliver(mail)
+      mail.update!(status: 'approved')
+      mail.deliver_now!
+      message = ActionMailer::Base.deliveries.last
+      message.html_part&.body&.decoded || message.body.decoded
+    end
+
+    def membership_from(body)
+      token = Rack::Utils.unescape_path(body[%r{parking_clear/([^"'\s<]+)}, 1].to_s)
+      ParkingNoticeMember.find_by_token_for(:email_clearance, token)
+    end
 
     def own_permit
       Issue.call(

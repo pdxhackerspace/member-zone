@@ -33,5 +33,15 @@ module ParkingNotices
 
       assert_equal :already_requested, RequestClearance.call(notice: @notice, actor: @member).error
     end
+
+    test 'a request recorded by another writer is not recorded again' do
+      @notice.update!(requires_admin_clearance: true)
+      ParkingNotice.find(@notice.id).update!(
+        clearance_requested_at: Time.current, clearance_requested_by: users(:two)
+      )
+
+      assert_equal :already_requested, RequestClearance.call(notice: @notice, actor: @member).error
+      assert_equal 0, @notice.events.where(event_type: 'clearance_requested').count
+    end
   end
 end

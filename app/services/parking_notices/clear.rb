@@ -12,6 +12,14 @@ module ParkingNotices
     end
 
     def call
+      @notice.with_lock { clear_locked }
+    end
+
+    private
+
+    # The lock reloads the row, so two presses that both passed a check on a stale copy
+    # cannot each write a cleared event.
+    def clear_locked
       return Result.new(notice: @notice, error: :already_cleared) if @notice.cleared?
       return Result.new(notice: @notice, error: :clearance_required) unless @notice.clearable_by?(@actor)
 
