@@ -29,7 +29,7 @@ Two things are worth knowing about how the numbers behave:
 
 The **Send now** button runs the reminder immediately against everyone the cadence says is due; it does not skip ahead of anyone's timing.
 
-Every parking permit and ticket email ends with a link to the notice it is about, so the member can open it, add a note, or clear it without hunting through their profile. The link is the `{{parking_notice_url}}` variable, and it points at the member's own view of the notice rather than the admin page.
+Every parking permit and ticket email ends with a link to the notice it is about, so the member can open it, add a note, or clear it without hunting through their profile. The link is the `{{parking_notice_url}}` variable, and it points at the member's own view of the notice rather than the admin page. The issued email and every reminder also carry a button that clears the notice. See [Parking notice reminders](#parking-notice-reminders).
 
 A permit or ticket can list **multiple members**. Everyone on the notice sees it on their parking tab, can clear it (unless it requires admin clearance), and receives the issued and reminder emails. When creating a permit, members can add other active members whose profiles are visible to them (search by username). Staff can add anyone when creating or editing a notice. Newly added members receive the issued email when they are put on an existing notice.
 
@@ -135,6 +135,10 @@ Changing the interval or the maximum changes which days those four emails land o
 
 Each notice runs its own sequence, so clearing one has no effect on another. Giving a notice a new expiration date starts its sequence over from the warning.
 
+The issued email, and each of the four reminders, includes a button that clears the notice. The issued email introduces it as the thing to do once the project has been moved; every reminder that follows carries a fresh one. The button works for 24 hours from the moment the email is sent. A message held for review gets its link when it is sent, not when it was queued, so the wait does not use up the 24 hours. The button opens a page where the member confirms. It does not sign them in, and pressing it again — or after the notice was already cleared — does nothing further. Once the button has stopped working, they clear the notice from their parking tab.
+
+The button is `{{parking_clear_html}}` in the HTML body and `{{parking_clear_text}}` in the plain-text body. `{{parking_clear_url}}` is the address on its own, and `{{parking_clear_deadline}}` is the time it stops working, with the time zone. Leave the first two in if you reword the email.
+
 ### Parking arrival reminder
 
 Emails a member when they badge in at an outside door and still have an open permit or ticket. Disabled by default. Members can hush it from Notifications; doing so does not stop the expiration reminders above, and it does not stop arrival announcements.
@@ -219,7 +223,7 @@ Open **Settings → Core groups and Authentik naming**. **New core group** asks 
 
 To use a core group from an application, edit that application's group, choose **Sync with group**, and pick the core group. The application group copies the core group's members into its own Authentik group, the same way it already copies another application group. A core group that an application still uses cannot be deleted; the page names the groups that use it.
 
-The same settings page lists the built-in groups and the Authentik prefixes. **Edit naming**, **Login branding**, and **Provision core groups** are in the **⋯** menu. Provision creates any missing built-in groups and syncs them to Authentik.
+The same settings page lists the built-in groups and the Authentik prefixes. **Edit naming**, **Login branding**, and **Provision core groups** sit beside **New core group** on a wide screen, and fold into the **⋯** menu on a narrow one. Provision creates any missing built-in groups and syncs them to Authentik.
 
 ## List pages
 
@@ -376,7 +380,7 @@ Replying does not remove it. The request stays there for every trainer of the to
 
 Each topic's page in the training catalog ends with **Resources**, after Trainers and Trained members: the topic's links and the documents you are allowed to open. Trained members are listed only when the topic allows it, or when you are an administrator or trained in the topic's parent — see [Trained members and contacting them](#trained-members-and-contacting-them).
 
-People who hold *Edit topic resource links* for a topic (Area leads and curators get it through their role, and it reaches that topic's subtopics) can add, edit, and remove links right there. **Edit** opens the link in place, and **Remove link** is under the ⋯ menu. People who can manage the topic's documents (trainers for it, or holders of *Manage topic documents*) get **Add document** and an **Edit** button on each document. Changes bring you back to the topic page.
+People who hold *Edit topic resource links* for a topic (Area leads and curators get it through their role, and it reaches that topic's subtopics) can add, edit, and remove links right there. **Edit** opens the link in place, and **Remove** sits beside it. People who can manage the topic's documents (trainers for it, or holders of *Manage topic documents*) get **Add document** and an **Edit** button on each document. Changes bring you back to the topic page.
 
 When training resource updates are enabled, each link also says when its page was last checked, when the contents last changed, or that the page can't be read. Members who cannot edit the links do not see that.
 

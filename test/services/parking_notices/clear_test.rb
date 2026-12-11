@@ -41,5 +41,32 @@ module ParkingNotices
 
       assert Clear.call(notice: notice, actor: staff).success?
     end
+
+    test 'clearing twice writes one event and one journal entry per member' do
+      notice = parking_notices(:active_permit)
+      notice.parking_notice_members.create!(user: users(:three))
+
+      assert Clear.call(notice: notice, actor: users(:one)).success?
+      assert_equal :already_cleared, Clear.call(notice: notice, actor: users(:one)).error
+      assert_equal 1, notice.events.where(event_type: 'cleared').count
+      assert_equal notice.member_ids.sort, cleared_journal_user_ids(notice)
+    end
+
+    test 'a notice cleared by another writer is not cleared again' do
+      notice = parking_notices(:active_permit)
+      ParkingNotice.find(notice.id).update!(status: 'cleared', cleared_at: Time.current, cleared_by: users(:two))
+      assert_not notice.cleared?
+
+      result = Clear.call(notice: notice, actor: users(:one))
+
+      assert_equal :already_cleared, result.error
+      assert_equal 0, notice.events.where(event_type: 'cleared').count
+    end
+
+    def cleared_journal_user_ids(notice)
+      Journal.where(action: 'parking_notice_cleared').select do |entry|
+        entry.changes_json.dig('parking_notice', 'id') == notice.id
+      end.map(&:user_id).sort
+    end
   end
 end

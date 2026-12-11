@@ -1257,3 +1257,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
     padding: 10px 14px;
   }
 }
+
+/* Only the block whose own Remove is checked dims. An item checkbox is nested inside the
+   section, so a shared :has(.btn-check) would fade the section and every sibling item too. */
+.agreement-section:has(.agreement-section-destroy:checked) {
+  opacity: 0.55;
+}
+
+.agreement-item:has(.agreement-item-destroy:checked) {
+  opacity: 0.55;
+}
+
+.agreement-section:has(.agreement-section-destroy:checked) .agreement-item {
+  opacity: 1;
+}

@@ -262,6 +262,42 @@ class MemberMailerTest < ActionMailer::TestCase
     assert_equal "http://www.example.com/member_parking_permits/#{notice.id}", variables[:parking_notice_url]
   end
 
+  test 'parking issued and reminder mail renders a clear-link marker' do
+    notice = parking_notices(:active_permit)
+    user = notice.members.first
+    opts = parking_notice_opts(notice)
+
+    ParkingNotices::ClearLink::CLEAR_LINK_MAILER_ACTIONS.each do |action|
+      assert_clear_marker action, user, opts, template: true
+    end
+    EmailTemplate.where(key: ParkingNotices::ClearLink::CLEAR_LINK_MAILER_ACTIONS).delete_all
+    ParkingNotices::ClearLink::CLEAR_LINK_MAILER_ACTIONS.each do |action|
+      assert_clear_marker action, user, opts, template: false
+    end
+  end
+
+  test 'issued clear copy leads in and a reminder does not' do
+    notice = parking_notices(:active_permit)
+    user = notice.members.first
+    issued = ParkingNotices::ClearLink.for(notice: notice, user: user, action: 'parking_permit_issued')
+    reminder = ParkingNotices::ClearLink.for(notice: notice, user: user, action: 'parking_permit_expired')
+
+    assert_includes CGI.unescapeHTML(issued.html), "Once you've moved it"
+    assert_not_includes CGI.unescapeHTML(reminder.html), "Once you've moved it"
+  end
+
+  test 'device parking emails do not carry a clear link' do
+    user = users(:one)
+    notice = parking_notices(:active_permit)
+    opts = device_opts(notice)
+
+    %w[parking_permit_blank_issued parking_permit_form_link parking_permit_details_reminder].each do |action|
+      EmailTemplate.where(key: action).delete_all
+      html = mail_html(MemberMailer.public_send(action, user, **opts))
+      assert_not_includes html, 'MZ_PARKING_CLEAR', action
+    end
+  end
+
   # A queued message from before the link existed, or a mailer called by hand, names no notice. The
   # member's parking tab lists them all rather than leaving an empty href in the body.
   test 'parking notice link falls back to the parking tab when no notice is named' do
@@ -274,6 +310,33 @@ class MemberMailerTest < ActionMailer::TestCase
   end
 
   private
+
+  def assert_clear_marker(action, user, opts, template:)
+    if template
+      EmailTemplate.where(key: action).delete_all
+      create_clear_template(action)
+    end
+    html = mail_html(MemberMailer.public_send(action, user, **opts))
+    assert_includes html, ParkingNotices::ClearLink::HTML_MARKER, action
+  end
+
+  def create_clear_template(action)
+    EmailTemplate.create!(
+      key: action, name: action, subject: 'Notice', enabled: true,
+      body_html: '<p>{{parking_clear_html}}</p>', body_text: '{{parking_clear_text}}'
+    )
+  end
+
+  def mail_html(mail)
+    mail.html_part&.body&.decoded || mail.body.decoded
+  end
+
+  def device_opts(notice)
+    {
+      permit_form_url: 'http://www.example.com/form', permit_form_expires_at: 'soon',
+      permit_expires_at: 'later', device_name: 'Kiosk', parking_notice_id: notice.id
+    }
+  end
 
   def parking_notice_opts(notice)
     {

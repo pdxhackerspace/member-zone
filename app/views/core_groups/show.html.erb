@@ -1,3 +1,9 @@
+<div class="mb-2 text-13">
+  <%= link_to default_settings_path, class: 'text-secondary text-decoration-none' do %>
+    <i class="bi bi-arrow-left me-1"></i>All core groups
+  <% end %>
+</div>
+
 <% summary = capture do %>
   <%= counted_value(@users.count) %> <%= 'member'.pluralize(@users.count) %>
   · used by <%= counted_value(@dependents.size) %> <%= 'group'.pluralize(@dependents.size) %>
@@ -11,25 +17,15 @@
     <button class="btn btn-outline-secondary btn-sm" disabled title="Member Zone source is disabled">Sync to Authentik</button>
   <% end %>
   <%= link_to 'Edit', edit_default_settings_core_group_path(@core_group), class: 'btn btn-outline-secondary btn-sm' %>
-  <div class="dropdown">
-    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-            aria-expanded="false" aria-label="More actions">&hellip;</button>
-    <ul class="dropdown-menu dropdown-menu-end">
-      <li><%= link_to 'All core groups', default_settings_path, class: 'dropdown-item' %></li>
-      <li><hr class="dropdown-divider"></li>
-      <% if @dependents.any? %>
-        <li><span class="dropdown-item text-secondary" title="<%= @core_group.deletion_blocked_message %>">Delete</span></li>
-      <% else %>
-        <li>
-          <%= button_to 'Delete', default_settings_core_group_path(@core_group), method: :delete,
-                        class: 'dropdown-item text-danger',
-                        form: { class: 'd-block' },
-                        data: { turbo: false,
-                                turbo_confirm: 'Delete this core group? It will also be removed from Authentik.' } %>
-        </li>
-      <% end %>
-    </ul>
-  </div>
+  <%= action_menu(html: { class: 'ms-2' }) do |menu| %>
+    <% if @dependents.any? %>
+      <% menu.button 'Delete', nil, danger: true, disabled: true, title: @core_group.deletion_blocked_message %>
+    <% else %>
+      <% menu.button 'Delete', default_settings_core_group_path(@core_group), method: :delete, danger: true,
+                     turbo: false,
+                     confirm: 'Delete this core group? It will also be removed from Authentik.' %>
+    <% end %>
+  <% end %>
 <% end %>
 
 <div class="card shadow-sm border-0 mb-4">

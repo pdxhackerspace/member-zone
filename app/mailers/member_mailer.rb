@@ -7,6 +7,11 @@ class MemberMailer < ApplicationMailer
 
   UrgentDigestItem = Data.define(:title, :detail, :url)
 
+  PARKING_NOTICE_IVARS = %i[
+    location location_detail description expires_at notice_type parking_notice_url
+    parking_clear_html parking_clear_text parking_clear_url parking_clear_deadline
+  ].freeze
+
   PARKING_PERMIT_DEVICE_SUBJECTS = {
     'parking_permit_form_link' => 'Fill in your parking permit',
     'parking_permit_blank_issued' => 'Your parking permit',
@@ -590,9 +595,10 @@ class MemberMailer < ApplicationMailer
 
   # Build template variables for a user, merging in action-specific extras.
   # Public class method so QueuedMail can call it for regeneration.
-  def self.build_template_variables(user, extra_args = {})
+  def self.build_template_variables(user, extra_args = {}, action: nil, **keywords)
+    extra_args = extra_args.to_h.merge(keywords)
     vars = base_template_variables(user)
-    merge_template_extras!(vars, extra_args, user)
+    merge_template_extras!(vars, extra_args, user, action: action)
     vars
   end
 
@@ -729,7 +735,7 @@ class MemberMailer < ApplicationMailer
     }
   end
 
-  def self.merge_template_extras!(vars, extra_args, user)
+  def self.merge_template_extras!(vars, extra_args, user, action: nil)
     vars[:days_overdue] = extra_args[:days_overdue] ? " by #{extra_args[:days_overdue]} days" : ''
     vars[:reason] = if extra_args[:reason].present?
                       "<p><strong>Reason:</strong> #{extra_args[:reason]}</p>"
@@ -739,7 +745,7 @@ class MemberMailer < ApplicationMailer
     vars[:training_topic] = extra_args[:training_topic] if extra_args[:training_topic].present?
     vars[:application_url] = extra_args[:application_url].to_s if extra_args.key?(:application_url)
     merge_training_request_template_keys!(vars, extra_args)
-    merge_parking_notice_template_keys!(vars, extra_args, user)
+    merge_parking_notice_template_keys!(vars, extra_args, user, action: action)
     merge_slack_signup_template_keys!(vars, extra_args)
     merge_lapsed_access_template_keys!(vars, extra_args)
     merge_training_resource_template_keys!(vars, extra_args)
@@ -784,7 +790,7 @@ class MemberMailer < ApplicationMailer
     vars[:slack_link_text] = extra_args[:slack_link_text].to_s if extra_args.key?(:slack_link_text)
   end
 
-  def self.merge_parking_notice_template_keys!(vars, extra_args, user)
+  def self.merge_parking_notice_template_keys!(vars, extra_args, user, action: nil)
     vars[:location] = extra_args[:location].to_s if extra_args.key?(:location)
     vars[:location_detail] = extra_args[:location_detail].to_s if extra_args.key?(:location_detail)
     vars[:description] = extra_args[:description].to_s if extra_args.key?(:description)
@@ -793,6 +799,16 @@ class MemberMailer < ApplicationMailer
     return unless extra_args.key?(:parking_notice_id) || extra_args.key?(:notice_type)
 
     vars[:parking_notice_url] = parking_notice_url_for(user, extra_args[:parking_notice_id])
+    vars.merge!(parking_clear_marker_variables(extra_args, action))
+  end
+
+  # Placeholders, not live links. Delivery swaps them for a token minted at send time.
+  def self.parking_clear_marker_variables(extra_args, action)
+    args = extra_args.to_h.symbolize_keys
+    return {} if args[:parking_notice_id].blank?
+    return {} unless ParkingNotices::ClearLink::CLEAR_LINK_MAILER_ACTIONS.include?(action.to_s)
+
+    ParkingNotices::ClearLink.markers
   end
 
   class << self
@@ -1024,7 +1040,7 @@ class MemberMailer < ApplicationMailer
   def send_parking_notice_mail(template_key, user, opts = {})
     @user = user
     @organization = organization_name
-    extra_vars = assign_parking_notice_vars(user, opts)
+    extra_vars = assign_parking_notice_vars(user, opts, template_key)
 
     subject_label = template_key.humanize.titleize
     if send_from_template(template_key, user, extra_vars)
@@ -1038,21 +1054,21 @@ class MemberMailer < ApplicationMailer
   end
 
   # Returns the template variables, and mirrors them onto instance variables for the fallback views.
-  def assign_parking_notice_vars(user, opts)
-    vars = {
+  def assign_parking_notice_vars(user, opts, template_key)
+    vars = parking_notice_template_vars(user, opts, template_key)
+    PARKING_NOTICE_IVARS.each { |key| instance_variable_set(:"@#{key}", vars[key]) }
+    vars
+  end
+
+  def parking_notice_template_vars(user, opts, template_key)
+    opts = opts.to_h.symbolize_keys
+    {
       location: opts[:location].to_s,
       location_detail: opts[:location_detail].to_s,
       description: opts[:description].to_s,
       expires_at: opts[:expires_at].to_s,
       notice_type: opts[:notice_type].to_s,
       parking_notice_url: self.class.parking_notice_url_for(user, opts[:parking_notice_id])
-    }
-    @location = vars[:location]
-    @location_detail = vars[:location_detail]
-    @description = vars[:description]
-    @expires_at = vars[:expires_at]
-    @notice_type = vars[:notice_type]
-    @parking_notice_url = vars[:parking_notice_url]
-    vars
+    }.merge(self.class.parking_clear_marker_variables(opts, template_key))
   end
 end

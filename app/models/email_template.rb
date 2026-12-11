@@ -51,6 +51,13 @@ class EmailTemplate < ApplicationRecord
     '{{access_summary}}' => 'When the lapsed member badged in, e.g. "yesterday" or "3 times between ' \
                             'April 24 and April 27" (lapsed access reminder only)',
     '{{parking_notice_url}}' => 'Link the member can open the permit or ticket at (parking emails only)',
+    '{{parking_clear_html}}' => 'Clear button and deadline warning for HTML bodies ' \
+                                '(parking issued and reminder emails)',
+    '{{parking_clear_text}}' => 'Clear link and deadline warning for plain-text bodies ' \
+                                '(parking issued and reminder emails)',
+    '{{parking_clear_url}}' => 'Address of the clear page on its own (parking issued and reminder emails)',
+    '{{parking_clear_deadline}}' => 'When the clear button stops working, with the time zone ' \
+                                    '(parking issued and reminder emails)',
     '{{permit_form_url}}' => 'No-login link to fill in a parking permit (device-issued permit emails only)',
     '{{permit_form_expires_at}}' => 'When the permit form link stops working (device-issued permit emails only)',
     '{{permit_expires_at}}' => 'When the parking permit expires (device-issued permit emails only)',
@@ -93,6 +100,21 @@ class EmailTemplate < ApplicationRecord
     '{{add_on_changes_html}}' => 'HTML list of what changed (add-on changed emails only)',
     '{{add_ons_url}}' => 'Link to review the add-on (add-on emails only)'
   }.freeze
+
+  PARKING_NOTICE_EDITOR_KEYS = %w[
+    parking_permit_issued parking_ticket_issued
+    parking_permit_expiring_soon parking_ticket_expiring_soon
+    parking_permit_expired parking_ticket_expired
+    parking_permit_overdue_reminder parking_ticket_overdue_reminder
+    parking_permit_final_reminder parking_ticket_final_reminder
+  ].freeze
+
+  PARKING_NOTICE_EDITOR_VARIABLES = %w[
+    {{member_name}} {{organization_name}} {{date}}
+    {{location}} {{location_detail}} {{description}} {{expires_at}} {{notice_type}}
+    {{parking_notice_url}}
+    {{parking_clear_html}} {{parking_clear_text}} {{parking_clear_url}} {{parking_clear_deadline}}
+  ].freeze
 
   TEMPLATE_EDITOR_VARIABLES = {
     'api_token_expiring_soon' => %w[
@@ -171,7 +193,7 @@ class EmailTemplate < ApplicationRecord
       {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
       {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
     ]
-  }.freeze
+  }.merge(PARKING_NOTICE_EDITOR_KEYS.index_with { PARKING_NOTICE_EDITOR_VARIABLES }).freeze
 
   # Default templates that can be seeded
   DEFAULT_TEMPLATES = {

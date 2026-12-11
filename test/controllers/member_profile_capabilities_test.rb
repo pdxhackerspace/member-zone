@@ -128,7 +128,7 @@ class MemberProfileCapabilitiesTest < ActionDispatch::IntegrationTest
     assert_includes css_select('[data-tab-key]').pluck('data-tab-key'), 'incidents'
   end
 
-  # ─── Kebab entries, one privilege at a time ───────────────────────────
+  # ─── Profile actions, one privilege at a time ─────────────────────────
 
   {
     'members.ban' => 'members.ban',
@@ -136,33 +136,36 @@ class MemberProfileCapabilitiesTest < ActionDispatch::IntegrationTest
     'members.mark_deceased' => 'members.mark_deceased',
     'members.sponsor' => 'members.sponsor'
   }.each do |privilege, action_key|
-    test "#{privilege} contributes exactly its own kebab entry" do
+    test "#{privilege} contributes exactly its own action" do
       holder('members.view_profile', privilege)
 
       get user_path(@member, tab: :profile)
 
-      assert_select '[data-action-key="members.actions"]', 1, 'the menu should open for a holder'
+      assert_select '[data-action-key="members.actions"]', 1, 'the action region should render for a holder'
       assert_select %([data-action-key="#{action_key}"]), 1
+      assert_select '[data-action-key="members.actions"] .dropdown-menu', 0
       assert_equal [action_key], other_action_keys
     end
   end
 
-  # The menu carries section headers and dividers. They are only meaningful between
-  # entries, so a menu holding one item must not render either.
-  test 'a single kebab entry brings no header or divider with it' do
+  # One surviving entry is a button. Section chrome only means something between entries,
+  # and a one-item menu is never rendered.
+  test 'a single action is a button with no section chrome' do
     holder('members.view_profile', 'members.delete')
 
     get user_path(@member, tab: :profile)
 
+    assert_select '[data-action-key="members.actions"] .btn', 1
     assert_select '[data-action-key="members.actions"] .dropdown-header', 0
     assert_select '[data-action-key="members.actions"] .dropdown-divider', 0
   end
 
-  test 'entries from two sections bring the divider between them' do
+  test 'entries from two sections are inline on desktop and divided in the narrow menu' do
     holder('members.view_profile', 'members.sponsor', 'members.delete')
 
     get user_path(@member, tab: :profile)
 
+    assert_select '[data-action-key="members.actions"] .action-menu-inline', 1
     assert_select '[data-action-key="members.actions"] .dropdown-divider', 1
   end
 

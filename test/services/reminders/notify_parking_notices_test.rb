@@ -11,6 +11,37 @@ class NotifyParkingNoticesTest < ActiveSupport::TestCase
     @notice.update!(expires_at: @now - 1.hour)
   end
 
+  def enqueue_expiration_reminder
+    @setting.update!(enabled: true)
+    clear_other_parking_notices!(@notice)
+    @notice.update!(expires_at: @now - 1.hour)
+    travel_to @now do
+      Reminders::NotifyParkingNotices.call(now: @now)
+    end
+  end
+
+  def deliver_reminder(mail, at)
+    mail.update!(status: 'approved')
+    travel_to at do
+      mail.deliver_now!
+    end
+    message = ActionMailer::Base.deliveries.last
+    message.html_part&.body&.decoded || message.body.decoded
+  end
+
+  def deadline_after(time)
+    (time + ParkingNoticeMember::EMAIL_CLEARANCE_TTL).strftime(ParkingNotices::ClearLink::DEADLINE_FORMAT)
+  end
+
+  def post_clearance(body, at:)
+    token = Rack::Utils.unescape_path(body[%r{parking_clear/([^"'\s<]+)}, 1].to_s)
+    travel_to at do
+      session = ActionDispatch::Integration::Session.new(Rails.application)
+      session.host! 'www.example.com'
+      session.post "/parking_clear/#{token}"
+    end
+  end
+
   def clear_other_parking_notices!(keep)
     ParkingNotice.where.not(id: keep.id).update_all(status: 'cleared', cleared_at: Time.current)
   end
@@ -89,6 +120,21 @@ class NotifyParkingNoticesTest < ActiveSupport::TestCase
     end
 
     assert_equal 'parking_permit_expired', QueuedMail.order(:created_at).last.mailer_action
+  end
+
+  test 'a delivered reminder link clears the notice' do
+    enqueue_expiration_reminder
+    mail = QueuedMail.order(:created_at).last
+    assert_includes mail.body_html, ParkingNotices::ClearLink::HTML_MARKER
+
+    body = deliver_reminder(mail, @now + 3.days)
+
+    assert_includes body, deadline_after(@now + 3.days)
+    assert_includes mail.reload.body_html, ParkingNotices::ClearLink::HTML_MARKER
+    assert_not_includes mail.body_html, '/parking_clear/'
+    post_clearance(body, at: @now + 3.days)
+    assert @notice.reload.cleared?
+    assert_equal users(:one), @notice.cleared_by
   end
 
   test 'does not enqueue repeat mail for banned members' do
