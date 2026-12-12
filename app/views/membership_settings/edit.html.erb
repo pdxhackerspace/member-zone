@@ -151,6 +151,12 @@
         </div>
 
         <div class="mb-3">
+          <%= f.label :add_on_payment_grace_days, "Add-on payment grace period (days)", class: "form-label" %>
+          <%= f.number_field :add_on_payment_grace_days, class: "form-control w-auto", min: 0 %>
+          <div class="form-text">How long an unpaid add-on waits before the member is reminded to pay.</div>
+        </div>
+
+        <div class="mb-3">
           <%= f.label :application_backlog_overdue_days, "Application overdue after (days)", class: "form-label" %>
           <%= f.number_field :application_backlog_overdue_days, class: "form-control", min: 1, style: "max-width: 150px;" %>
           <div class="form-text">

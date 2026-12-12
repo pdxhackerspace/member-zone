@@ -23,6 +23,7 @@ module AddOns
         @user_add_on.save!
         sync_plans!(was_active)
         Activity.new(@user_add_on, @by).changed(before)
+        PaymentReconciler.call(@user_add_on.user)
       end
       @user_add_on
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique

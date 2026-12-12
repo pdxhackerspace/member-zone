@@ -337,6 +337,13 @@ Rails.application.routes.draw do
       post :approve
       post :decline
       post :release
+      post :recheck_payment
+    end
+  end
+  resources :recharge_products, only: %i[index update]
+  resources :recharge_subscriptions, only: [] do
+    member do
+      post :link
     end
   end
   resources :member_add_ons, only: %i[new create show] do

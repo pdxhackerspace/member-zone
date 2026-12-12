@@ -37,6 +37,7 @@ class MembershipSettingsController < AuthenticatedController
                                          overdue_grace_period_days
                                          planless_payment_window_days
                                          payment_currency_buffer_days
+                                         add_on_payment_grace_days
                                          building_access_training_topic_id
                                          training_agreement_enforcement_enabled])
   end

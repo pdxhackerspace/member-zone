@@ -23,6 +23,14 @@ module AddOnMailer
     add_on_notice('add_on_removed', user, opts, 'An add-on was removed from your account')
   end
 
+  def add_on_payment_needed(user, opts = {})
+    add_on_notice('add_on_payment_needed', user, opts, 'Payment needed for an add-on')
+  end
+
+  def add_on_payment_lapsed(user, opts = {})
+    add_on_notice('add_on_payment_lapsed', user, opts, 'Payment stopped for an add-on')
+  end
+
   private
 
   def add_on_notice(template_key, user, opts, subject)

@@ -445,6 +445,41 @@ when :unread_messages %>
       </div>
     </div>
   <% end %>
+<% when :add_on_lapsed %>
+  <div>
+    <%= link_to user_add_ons_path(payment_status: 'lapsed', status: 'active'), class: 'text-decoration-none fw-semibold' do %>
+      <strong><%= @add_on_payment_attention.lapsed %></strong>
+      <%= 'add-on'.pluralize(@add_on_payment_attention.lapsed) %> stopped being paid
+    <% end %>
+  </div>
+<% when :add_on_unmapped %>
+  <div>
+    <%= link_to recharge_products_path, class: 'text-decoration-none fw-semibold' do %>
+      <strong><%= @add_on_payment_attention.unmapped_products %></strong>
+      Shopify <%= 'product'.pluralize(@add_on_payment_attention.unmapped_products) %> not mapped
+    <% end %>
+  </div>
+<% when :add_on_unpaid %>
+  <div>
+    <%= link_to user_add_ons_path(payment_status: 'unpaid', status: 'active'), class: 'text-decoration-none fw-semibold' do %>
+      <strong><%= @add_on_payment_attention.unpaid_past_grace %></strong>
+      <%= 'add-on'.pluralize(@add_on_payment_attention.unpaid_past_grace) %> unpaid past the grace period
+    <% end %>
+  </div>
+<% when :add_on_unclaimed %>
+  <div>
+    <%= link_to user_add_ons_path(anchor: 'paying-nothing-claimed'), class: 'text-decoration-none fw-semibold' do %>
+      <strong><%= @add_on_payment_attention.unclaimed_members %></strong>
+      <%= 'member'.pluralize(@add_on_payment_attention.unclaimed_members) %> paying for an add-on they haven't claimed
+    <% end %>
+  </div>
+<% when :add_on_unlinked %>
+  <div>
+    <%= link_to user_add_ons_path(anchor: 'unlinked-subscriptions'), class: 'text-decoration-none fw-semibold' do %>
+      <strong><%= @add_on_payment_attention.unlinked_subscriptions %></strong>
+      Shopify <%= 'subscription'.pluralize(@add_on_payment_attention.unlinked_subscriptions) %> not linked to a member
+    <% end %>
+  </div>
 <% when :ai_ollama_unconfigured %>
   <% if @ai_ollama_unconfigured %>
     <% missing = @ai_ollama_profiles.select { |p| p.enabled? && p.effective_base_url.blank? } %>

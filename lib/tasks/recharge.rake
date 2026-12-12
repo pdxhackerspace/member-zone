@@ -18,6 +18,15 @@ namespace :recharge do
     puts "  #{stats[:skipped]} skipped (already existed or no matching user)"
   end
 
+  desc 'Pull every Recharge subscription and store it. Does not change membership standing. ' \
+       'The older backfill_subscriptions task records payment events inside a lookback window.'
+  task import_subscriptions: :environment do
+    subscriptions = Recharge::Client.new.all_subscriptions
+    puts "Storing #{subscriptions.size} subscriptions..."
+    subscriptions.each { |sub| Recharge::SubscriptionStore.upsert(sub) }
+    puts 'Done.'
+  end
+
   desc 'Run subscription sync with a custom lookback. ' \
        'Unlike backfill, this DOES update membership status. ' \
        'Usage: rake recharge:subscription_sync[30] (days to look back, default 2 / 48 hours)'

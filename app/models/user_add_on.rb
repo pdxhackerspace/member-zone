@@ -1,14 +1,19 @@
 class UserAddOn < ApplicationRecord
   STATUSES = %w[pending active ended declined].freeze
   HOLDING_STATUSES = %w[pending active].freeze
+  PAYMENT_STATUSES = %w[not_tracked paid unpaid lapsed].freeze
 
   belongs_to :user
   belongs_to :add_on
   belongs_to :membership_plan, optional: true
   belongs_to :add_on_unit, optional: true
   belongs_to :approved_by, class_name: 'User', optional: true
+  belongs_to :recharge_subscription, optional: true
 
   enum :status, { pending: 'pending', active: 'active', ended: 'ended', declined: 'declined' }, validate: true
+  enum :payment_status, {
+    not_tracked: 'not_tracked', paid: 'paid', unpaid: 'unpaid', lapsed: 'lapsed'
+  }, prefix: :payment, validate: true
 
   validates :add_on_unit_id, uniqueness: { conditions: -> { holding } }, allow_nil: true, if: :holding?
   validates :identifier, uniqueness: {

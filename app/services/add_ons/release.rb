@@ -22,6 +22,7 @@ module AddOns
         @user_add_on.update!(status: 'ended', ended_on: Date.current)
         SupplementaryPlans.detach!(@user_add_on) if was_active
         Activity.new(@user_add_on, @by).removed(before)
+        PaymentReconciler.call(@user_add_on.user)
       end
       @user_add_on
     end

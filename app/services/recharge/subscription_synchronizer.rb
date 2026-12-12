@@ -42,6 +42,7 @@ module Recharge
     private
 
     def process_subscription(sub)
+      SubscriptionStore.upsert(sub)
       case sub[:status]&.upcase
       when 'ACTIVE'
         handle_active(sub)

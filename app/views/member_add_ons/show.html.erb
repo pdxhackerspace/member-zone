@@ -31,7 +31,11 @@
   </div>
 <% end %>
 
-<% if @user_add_on.membership_plan&.has_payment_link? %>
+<% payment_line = add_on_member_payment_line(@user_add_on) %>
+<% if payment_line %>
+  <p class="text-13 mb-3"><%= payment_line %>.</p>
+<% end %>
+<% if @user_add_on.membership_plan&.has_payment_link? && !@user_add_on.payment_paid? %>
   <p class="text-13 mb-3">Use this link to pay for <%= @user_add_on.membership_plan.name %>.</p>
   <%= link_to "Pay #{number_to_currency(@user_add_on.membership_plan.cost)}",
               @user_add_on.membership_plan.payment_link,
