@@ -29,11 +29,14 @@ module Recharge
       # Defaults to zero so a status SubscriptionCancellation adds later still counts
       # instead of blowing up the whole sync run.
       stats = Hash.new(0).merge(created: 0, cancelled: 0, skipped: 0)
+      touched_user_ids = Set.new
 
       subscriptions.each do |sub|
-        result = process_subscription(sub)
+        result = process_subscription(sub, touched_user_ids)
         stats[result] += 1
       end
+
+      reconcile_touched_users(touched_user_ids) unless @history_only
 
       log_summary(stats)
       stats
@@ -41,8 +44,8 @@ module Recharge
 
     private
 
-    def process_subscription(sub)
-      SubscriptionStore.upsert(sub)
+    def process_subscription(sub, touched_user_ids)
+      SubscriptionStore.upsert(sub, reconcile: false, touched_user_ids: touched_user_ids)
       case sub[:status]&.upcase
       when 'ACTIVE'
         handle_active(sub)
@@ -221,6 +224,12 @@ module Recharge
       when 'subscription_started' then sub[:created_at]
       when 'subscription_cancelled' then sub[:cancelled_at]
       end || sub[:updated_at] || Time.current
+    end
+
+    def reconcile_touched_users(touched_user_ids)
+      touched_user_ids.compact.uniq.each do |user_id|
+        AddOns::PaymentReconciler.call(User.find_by(id: user_id))
+      end
     end
 
     def log_summary(stats)

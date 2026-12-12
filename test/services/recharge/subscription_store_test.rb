@@ -21,6 +21,16 @@ module Recharge
       assert_nil users(:one).reload.recharge_customer_id
     end
 
+    test 'keeps a manual member link when automatic linking finds nobody' do
+      record = SubscriptionStore.upsert(payload(customer_id: 'cust-new', email: 'nobody@example.com'))
+      record.update!(user: users(:two))
+      users(:two).update!(recharge_customer_id: 'cust-other')
+
+      SubscriptionStore.upsert(payload(customer_id: 'cust-new', email: 'nobody@example.com'))
+
+      assert_equal users(:two), record.reload.user
+    end
+
     test 'creates the product and refreshes its price without reconciling a price-only change' do
       SubscriptionStore.upsert(payload)
       product = RechargeProduct.find_by!(external_product_id: 'prod-1', external_variant_id: 'var-1')

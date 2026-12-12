@@ -6,24 +6,25 @@ module Recharge
   class SubscriptionStore
     WATCHED = %w[status external_product_id external_variant_id quantity user_id].freeze
 
-    def self.upsert(sub)
-      new(sub).upsert
+    def self.upsert(sub, reconcile: true, touched_user_ids: nil)
+      new(sub).upsert(reconcile: reconcile, touched_user_ids: touched_user_ids)
     end
 
     def initialize(sub)
       @sub = sub.to_h.symbolize_keys
     end
 
-    def upsert
+    def upsert(reconcile: true, touched_user_ids: nil)
       return if recharge_id.blank?
 
       record = RechargeSubscription.find_or_initialize_by(recharge_id: recharge_id)
+      previous_user_id = record.user_id if record.persisted?
       assign(record)
-      previous_user_id = record.user_id_was
       changed = material_change?(record)
       record.save!
       attach_product(record)
-      reconcile(previous_user_id, record.user_id) if changed
+      track_touched_users(touched_user_ids, previous_user_id, record.user_id)
+      reconcile(previous_user_id, record.user_id) if changed && reconcile
       record
     end
 
@@ -36,8 +37,15 @@ module Recharge
     def assign(record)
       record.assign_attributes(attributes)
       record.status = @sub[:status].to_s.upcase.presence
-      record.user = linked_user
+      record.user = resolve_user(record)
       record.last_synced_at = Time.current
+    end
+
+    def resolve_user(record)
+      candidate = linked_user
+      return candidate unless candidate.nil? && record.user_id.present?
+
+      record.user
     end
 
     def attributes
@@ -105,6 +113,13 @@ module Recharge
         last_seen_price: record.price
       }.compact
       product.update!(attrs) if attrs.any?
+    end
+
+    def track_touched_users(collection, previous_user_id, user_id)
+      return if collection.nil?
+
+      collection << previous_user_id
+      collection << user_id
     end
 
     def reconcile(previous_user_id, user_id)

@@ -32,6 +32,23 @@ class RechargeProductsControllerTest < ActionDispatch::IntegrationTest
     assert product.reviewed_at.present?
   end
 
+  test 'duplicate plan rows combine into one entitlement' do
+    sign_in_as_admin
+    product = map_shelf
+    plan_id = add_on_plans(:shelf_storage).id
+
+    patch recharge_product_path(product), params: {
+      entitlements: {
+        '0' => { add_on_plan_id: plan_id, quantity: '1' },
+        '1' => { add_on_plan_id: plan_id, quantity: '2' }
+      }
+    }
+
+    product.reload
+    assert_equal 1, product.entitlements.size
+    assert_equal 3, product.entitlements.sole.quantity
+  end
+
   test 'ignoring a product drops its entitlements' do
     sign_in_as_admin
     product = map_shelf

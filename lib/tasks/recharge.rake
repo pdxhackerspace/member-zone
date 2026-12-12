@@ -22,8 +22,12 @@ namespace :recharge do
        'The older backfill_subscriptions task records payment events inside a lookback window.'
   task import_subscriptions: :environment do
     subscriptions = Recharge::Client.new.all_subscriptions
+    touched_user_ids = Set.new
     puts "Storing #{subscriptions.size} subscriptions..."
-    subscriptions.each { |sub| Recharge::SubscriptionStore.upsert(sub) }
+    subscriptions.each do |sub|
+      Recharge::SubscriptionStore.upsert(sub, reconcile: false, touched_user_ids: touched_user_ids)
+    end
+    touched_user_ids.compact.uniq.each { |user_id| AddOns::PaymentReconciler.call(User.find(user_id)) }
     puts 'Done.'
   end
 

@@ -34,8 +34,14 @@ module AddOns
       @product.entitlements.destroy_all
       return if @product.ignored?
 
-      rows.each do |row|
-        @product.entitlements.create!(add_on_plan_id: row[:add_on_plan_id], quantity: quantity(row))
+      entitlements_by_plan.each do |plan_id, quantity|
+        @product.entitlements.create!(add_on_plan_id: plan_id, quantity: quantity)
+      end
+    end
+
+    def entitlements_by_plan
+      rows.each_with_object(Hash.new(0)) do |row, counts|
+        counts[row[:add_on_plan_id]] += quantity(row)
       end
     end
 
