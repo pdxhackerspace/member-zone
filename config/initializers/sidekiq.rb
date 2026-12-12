@@ -247,6 +247,21 @@ Sidekiq.configure_server do |config|
     class: 'MemberGeocodingJob',
     active_job: true
   )
+
+  # Add-on payments. Reconcile after membership standing has settled, then remind
+  # once the morning mail window is open.
+  Sidekiq::Cron::Job.create(
+    name: 'Add-on Payment Reconcile - Daily at 4:40am',
+    cron: '40 4 * * *',
+    class: 'AddOns::PaymentReconcileJob',
+    active_job: true
+  )
+  Sidekiq::Cron::Job.create(
+    name: 'Add-on Unpaid Reminder - Daily at 7:35am',
+    cron: '35 7 * * *',
+    class: 'AddOns::UnpaidReminderJob',
+    active_job: true
+  )
 end
 
 Sidekiq.configure_client do |config|

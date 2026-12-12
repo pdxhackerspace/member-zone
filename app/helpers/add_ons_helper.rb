@@ -1,4 +1,48 @@
 module AddOnsHelper
+  def add_on_payment_tag(user_add_on)
+    case user_add_on.payment_status
+    when 'paid'
+      tag.span(class: 'text-secondary') do
+        safe_join([tag.span(nil, class: 'status-dot status-success me-1', title: 'Paid'), 'Paid'])
+      end
+    when 'unpaid'
+      tag.span('Unpaid', class: 'badge text-bg-warning-subtle')
+    when 'lapsed'
+      tag.span('Payment stopped', class: 'badge text-bg-danger-subtle')
+    else
+      tag.span(class: 'text-secondary') do
+        safe_join([tag.span(nil, class: 'status-dot status-muted me-1', title: 'Not tracked'), 'Not tracked'])
+      end
+    end
+  end
+
+  def add_on_payment_chips(directory)
+    UserAddOn::PAYMENT_STATUSES.map do |status|
+      count = directory.payment_counts[status].to_i
+      {
+        label: status == 'lapsed' ? 'Payment stopped' : status.humanize,
+        count: count,
+        path: list_filter_path(:user_add_ons_path, :payment_status, status),
+        active: directory.payment_status == status,
+        variant: add_on_payment_chip_variant(status, count)
+      }
+    end
+  end
+
+  def add_on_payment_chip_variant(status, count)
+    return if count.zero?
+
+    { 'lapsed' => 'danger', 'unpaid' => 'warning' }[status]
+  end
+
+  def add_on_member_payment_line(user_add_on)
+    {
+      'paid' => 'Paid via Shopify',
+      'unpaid' => 'Payment needed',
+      'lapsed' => 'Payment stopped'
+    }[user_add_on.payment_status]
+  end
+
   def add_on_status_tag(user_add_on)
     case user_add_on.status
     when 'active'

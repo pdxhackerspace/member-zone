@@ -1,11 +1,12 @@
 class UserAddOnsController < AuthenticatedController
   before_action -> { require_privilege!(:'add_ons.assign') }
-  before_action :set_user_add_on, only: %i[edit update approve decline release]
+  before_action :set_user_add_on, only: %i[edit update approve decline release recheck_payment]
 
   def index
     @directory = AddOns::Directory.new(params)
     @pagy, @user_add_ons = pagy(@directory.relation, limit: 50)
     @add_on_choices = AddOn.ordered
+    load_payment_panels
   end
 
   def export
@@ -56,6 +57,11 @@ class UserAddOnsController < AuthenticatedController
     finish(AddOns::Release.call(@user_add_on, by: current_user), 'Add-on ended.')
   end
 
+  def recheck_payment
+    AddOns::PaymentReconciler.call(@user_add_on.user)
+    redirect_back_or_to user_add_ons_path, notice: 'Payment rechecked.'
+  end
+
   private
 
   def finish(record, notice)
@@ -68,6 +74,11 @@ class UserAddOnsController < AuthenticatedController
 
   def set_user_add_on
     @user_add_on = UserAddOn.find(params[:id])
+  end
+
+  def load_payment_panels
+    @unclaimed_payers = User.where('unclaimed_add_on_payments_count > 0').order(:full_name).limit(50)
+    @unlinked_subscriptions = RechargeSubscription.unlinked.ordered.limit(50)
   end
 
   def prepare_form(member, add_on)

@@ -1,0 +1,28 @@
+<% product = local_assigns.fetch(:product) %>
+<% rows = product.entitlements.to_a + [product.entitlements.build] %>
+<%= form_with url: recharge_product_path(product), method: :patch, class: "d-flex flex-column gap-1" do %>
+  <label class="form-check text-12 mb-0">
+    <%= check_box_tag :includes_membership, "1", product.includes_membership?, class: "form-check-input" %>
+    <span class="form-check-label">Includes membership</span>
+  </label>
+  <label class="form-check text-12 mb-1">
+    <%= check_box_tag :ignored, "1", product.ignored?, class: "form-check-input" %>
+    <span class="form-check-label">Ignore</span>
+  </label>
+  <% rows.each_with_index do |entitlement, index| %>
+    <div class="d-flex gap-1">
+      <%= select_tag "entitlements[#{index}][add_on_plan_id]",
+                     options_from_collection_for_select(
+                       @add_on_plans, :id,
+                       ->(plan) { "#{plan.add_on.name} · #{plan.membership_plan.name}" },
+                       entitlement.add_on_plan_id
+                     ),
+                     include_blank: "Add-on plan", class: "form-select form-select-sm" %>
+      <%= number_field_tag "entitlements[#{index}][quantity]", entitlement.quantity || 1,
+                           min: 1, class: "form-control form-control-sm w-auto", aria: { label: "Quantity" } %>
+    </div>
+  <% end %>
+  <div>
+    <button class="btn btn-outline-secondary btn-sm" type="submit">Save</button>
+  </div>
+<% end %>

@@ -34,6 +34,15 @@ module Recharge
       paginate(SUBSCRIPTIONS_ENDPOINT, 'subscriptions', params) { |sub| normalize_subscription(sub) }
     end
 
+    # Every subscription, not only those updated inside a window. Used to seed the local table.
+    def all_subscriptions
+      raise ArgumentError, 'Recharge API key missing' unless RechargeConfig.enabled?
+
+      paginate(SUBSCRIPTIONS_ENDPOINT, 'subscriptions', { limit: MAX_LIMIT }) do |sub|
+        normalize_subscription(sub)
+      end
+    end
+
     def charges(start_time: default_start_time, end_time: Time.current)
       raise ArgumentError, 'Recharge API key missing' unless RechargeConfig.enabled?
 
@@ -128,18 +137,7 @@ module Recharge
     end
 
     def normalize_subscription(sub)
-      {
-        recharge_subscription_id: sub['id'].to_s,
-        customer_id: sub['customer_id'].to_s,
-        email: sub['email'],
-        status: sub['status'],
-        product_title: sub['product_title'],
-        price: sub['price'],
-        cancelled_at: parse_time(sub['cancelled_at']),
-        cancellation_reason: sub['cancellation_reason'],
-        created_at: parse_time(sub['created_at']),
-        updated_at: parse_time(sub['updated_at'])
-      }
+      SubscriptionNormalizer.call(sub)
     end
 
     def parse_time(value)

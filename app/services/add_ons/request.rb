@@ -24,6 +24,7 @@ module AddOns
         record.save!
         SupplementaryPlans.attach!(record)
         Activity.new(record, @by).added
+        PaymentReconciler.call(record.user)
       end
       Notifier.requested(record)
       record

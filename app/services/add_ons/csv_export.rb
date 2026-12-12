@@ -2,7 +2,7 @@ require 'csv'
 
 module AddOns
   class CsvExport
-    HEADERS = %w[Member Email Add-on Category Identifier Plan Cost Status Since Ended Notes].freeze
+    HEADERS = %w[Member Email Add-on Category Identifier Plan Cost Status Payment Since Ended Notes].freeze
 
     def self.generate(relation)
       CSV.generate do |csv|
@@ -21,6 +21,7 @@ module AddOns
         row.membership_plan&.name,
         row.cost_label,
         row.status.humanize,
+        row.payment_status.humanize,
         row.started_on,
         row.ended_on,
         row.notes

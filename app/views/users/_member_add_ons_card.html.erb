@@ -1,6 +1,6 @@
 <%# locals: user, manage (false for the member's own view) %>
 <% manage = local_assigns[:manage] %>
-<% holdings = user.user_add_ons.holding.includes(:add_on, :membership_plan, :add_on_unit).order(:created_at) %>
+<% holdings = user.user_add_ons.holding.includes(:add_on, :membership_plan, :add_on_unit, :recharge_subscription).order(:created_at) %>
 
 <div class="sidebar-card mb-2">
   <div class="d-flex align-items-center justify-content-between mb-2">
@@ -11,6 +11,13 @@
       <%= link_to "Add an add-on", new_member_add_on_path, class: "text-12 text-info-emphasis text-decoration-none" %>
     <% end %>
   </div>
+
+  <% if !manage && user.unclaimed_add_on_payments_count.to_i.positive? %>
+    <div class="text-13 mb-2">You're paying for an add-on you haven't claimed.</div>
+    <div class="mb-2">
+      <%= link_to "Claim it", new_member_add_on_path, class: "text-12 text-info-emphasis text-decoration-none" %>
+    </div>
+  <% end %>
 
   <% if holdings.any? %>
     <div class="d-flex flex-column gap-2">
@@ -27,7 +34,21 @@
             <% if holding.pending? %>
               · <span class="badge text-bg-warning-subtle">Waiting for approval</span>
             <% end %>
+            <% if (payment_line = add_on_member_payment_line(holding)) %>
+              · <%= payment_line %>
+            <% end %>
           </div>
+          <% if manage && holding.recharge_subscription %>
+            <div class="text-12 text-secondary">
+              <%= holding.recharge_subscription.label %>
+              <% if holding.recharge_subscription.price %>
+                · <%= number_to_currency(holding.recharge_subscription.price) %>
+              <% end %>
+              <% if holding.recharge_subscription.next_charge_at %>
+                · next charge <%= l(holding.recharge_subscription.next_charge_at.to_date, format: :short) %>
+              <% end %>
+            </div>
+          <% end %>
           <div class="mt-1">
             <% if manage && can?(:'add_ons.assign') %>
               <%= link_to "Edit", edit_user_add_on_path(holding), class: "text-12 text-decoration-none me-2" %>

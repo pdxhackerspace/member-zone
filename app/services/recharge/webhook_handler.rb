@@ -12,6 +12,7 @@ module Recharge
     end
 
     def call
+      store_subscription
       unless SUPPORTED_TOPICS.include?(@topic)
         Rails.logger.info("[Recharge::WebhookHandler] Ignoring unsupported topic: #{@topic}")
         return { status: 'ignored', reason: "unsupported topic: #{@topic}" }
@@ -83,6 +84,12 @@ module Recharge
       create_journal_entry(user: user, action: 'subscription_paused', details: details)
       create_payment_event(user, 'subscription_paused', subscription_time('updated_at'))
       log_and_respond('subscription/paused', user, user.membership_state, user.membership_state)
+    end
+
+    def store_subscription
+      return if @subscription.blank? || @subscription['id'].blank?
+
+      SubscriptionStore.upsert(SubscriptionNormalizer.call(@subscription))
     end
 
     def link_customer_id?(user)

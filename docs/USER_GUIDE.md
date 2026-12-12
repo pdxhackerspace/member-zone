@@ -509,11 +509,17 @@ The catalog lists how many people currently hold each add-on, and for inventory 
 
 **Add-ons** in the payments navigation, and Settings → **Member add-ons** (privilege `add_ons.assign`). The count next to the name is the number of requests waiting for approval.
 
-The list shows pending and active holdings, pending first. Filter by category, add-on, status, or members who are not active. A warning dot marks a holding whose member is not an active member. Export CSV downloads the filtered list.
+The list shows pending and active holdings, pending first. Filter by category, add-on, status, payment, or members who are not active. A warning dot marks a holding whose member is not an active member. Payment is **Paid**, **Unpaid**, **Payment stopped**, or **Not tracked**. Export CSV downloads the filtered list and includes the payment column.
+
+**Recheck payment** on a row runs the match again for that member. Pending requests keep Approve and Decline instead; approving or ending a holding rechecks payment on its own.
+
+Two panels sit above the list when they have anything to show. **Paying, nothing claimed** names members whose Shopify subscription pays for an add-on they have not added. **Unlinked subscriptions** are active Shopify subscriptions that match no member; paste the member's email to link one. Linking also stores the Recharge customer id when the member does not already have one.
 
 Approve or decline a pending request from the list. Approving emails the member and, when they chose a plan, attaches that supplementary plan to their account. Declining emails them and does not attach a plan. The plan stays on the account while any other active add-on still uses it, and comes off when the last one ends.
 
 On a member's profile, the Add-ons card assigns an add-on, edits the identifier or payment option, and ends a holding. Assigning something that would otherwise need approval starts it active. Adding one, changing it, or removing it emails the member and writes a journal entry that names the add-on, the identifier, the cost, and each field that changed. Staff notes are in the journal and not in the email. Members can turn the emails off under Notifications.
+
+When a holding is paid through Shopify, the card says so and names the subscription, its price, and the next charge. Payment needed and payment stopped show on the card as well. Ending an add-on is still a staff action: a stopped payment does not remove the add-on.
 
 ### Your add-ons
 
@@ -521,4 +527,12 @@ On your own profile, **Your add-ons** lists what you hold and anything still wai
 
 **Add an add-on** lists the add-ons that are enabled. You type an identifier, pick a free unit, or skip that step, depending on how the add-on is set up. If there is more than one way to pay, you choose one; a single option is shown; otherwise the page says Free or TBD. A locker number someone else already holds, in any capitalization, is refused.
 
-After you submit, the page shows a payment link when the plan has one. A request that needs approval says it is waiting, and you can cancel it. You can end an add-on that is already on your account. You get an email when an add-on is added, when it changes, and when it is removed, and again when a request is approved or declined. Turn those off under Notifications. Staff notes are not shown.
+After you submit, the page shows a payment link when the plan has one and Shopify is not already paying for it. **Paid via Shopify** means a subscription covers it, and the pay button stays hidden. **Payment needed** means nothing covers it yet. **Payment stopped** means a subscription used to cover it and no longer does; the add-on stays on your account. A request that needs approval says it is waiting, and you can cancel it. You can end an add-on that is already on your account.
+
+If you are paying for an add-on you have not added, the card says so and links you to claim it. You get an email when an add-on is added, when it changes, and when it is removed, and again when a request is approved or declined. Once the grace period has passed you are reminded to pay for an unpaid add-on, and you are emailed once when a subscription stops covering one. Those use the same add-on notification switch as the other add-on emails. Turn them off under Notifications. Staff notes are not shown.
+
+### Shopify products
+
+Settings → **Shopify products** (privilege `add_ons.manage`). Products appear when a subscription syncs. Each row says whether that Shopify product includes membership, should be ignored, and which add-on plans it pays for, with a quantity. Save a row to recheck everyone subscribed to it.
+
+The admin dashboard lists add-ons that stopped being paid, add-ons unpaid past the grace period, members paying for something they have not claimed, Shopify products that are not mapped, and Shopify subscriptions that are not linked to a member. Unpaid add-ons still inside the grace period are not listed. The grace period is **Add-on payment grace period** under Membership settings. A product with no active subscriber is not a dashboard item; the settings count includes every unmapped product.
