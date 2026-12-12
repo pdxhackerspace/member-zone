@@ -30,6 +30,10 @@ module AddOns
       enqueue(:add_on_removed, user_add_on.user, user_add_on, staff: false)
     end
 
+    def payment_lapsed(user_add_on)
+      enqueue(:add_on_payment_lapsed, user_add_on.user, user_add_on, staff: false)
+    end
+
     def enqueue(action, recipient, user_add_on, staff:, **extra)
       variables = AddOnMailVariables.from(user_add_on, staff: staff).merge(extra)
       QueuedMail.enqueue(action, recipient, **variables)

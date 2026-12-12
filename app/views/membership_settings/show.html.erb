@@ -31,6 +31,11 @@
                             "day".pluralize(@membership_setting.payment_grace_period_days)]),
           help: "How long after their dues date a member stays current, leaving time for a payment to process and sync before they count as overdue." %>
       <%= render "show_field",
+          label: "Add-on payment grace period",
+          value: safe_join([content_tag(:strong, @membership_setting.add_on_payment_grace_days), " ",
+                            "day".pluralize(@membership_setting.add_on_payment_grace_days)]),
+          help: "How long an unpaid add-on waits before the member is reminded to pay." %>
+      <%= render "show_field",
           label: "Overdue grace period",
           value: safe_join([content_tag(:strong, @membership_setting.overdue_grace_period_days), " ",
                             "day".pluralize(@membership_setting.overdue_grace_period_days)]),

@@ -98,7 +98,8 @@ class EmailTemplate < ApplicationRecord
     '{{add_on_cost}}' => 'Price of the chosen payment option, or Free or TBD (add-on emails only)',
     '{{add_on_changes}}' => 'What changed, one line per field (add-on changed emails only)',
     '{{add_on_changes_html}}' => 'HTML list of what changed (add-on changed emails only)',
-    '{{add_ons_url}}' => 'Link to review the add-on (add-on emails only)'
+    '{{add_ons_url}}' => 'Link to review the add-on (add-on emails only)',
+    '{{add_on_payment_link}}' => 'Link to pay for the add-on, when the plan has one (add-on payment emails only)'
   }.freeze
 
   PARKING_NOTICE_EDITOR_KEYS = %w[
@@ -192,6 +193,14 @@ class EmailTemplate < ApplicationRecord
     'add_on_removed' => %w[
       {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
       {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_payment_needed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_on_payment_link}} {{add_ons_url}}
+    ],
+    'add_on_payment_lapsed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_on_payment_link}} {{add_ons_url}}
     ]
   }.merge(PARKING_NOTICE_EDITOR_KEYS.index_with { PARKING_NOTICE_EDITOR_VARIABLES }).freeze
 
@@ -1292,6 +1301,52 @@ class EmailTemplate < ApplicationRecord
         Cost: {{add_on_cost}}
 
         View your add-ons: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_payment_needed' => {
+      name: 'Add-on Payment Needed',
+      description: 'Reminder to pay for an add-on once the grace period has passed',
+      subject: '{{organization_name}}: Payment needed for {{add_on_name}}',
+      body_html: <<~HTML,
+        <h1>Payment needed</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_name}}</strong> ({{add_on_identifier}}) is on your account, and we don't have a payment covering it.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_on_payment_link}}">Pay for this add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Payment needed
+
+        Hello {{member_name}},
+
+        {{add_on_name}} ({{add_on_identifier}}) is on your account, and we don't have a payment covering it.
+
+        Cost: {{add_on_cost}}
+
+        Pay for this add-on: {{add_on_payment_link}}
+      TEXT
+    },
+    'add_on_payment_lapsed' => {
+      name: 'Add-on Payment Stopped',
+      description: 'Sent once when a Shopify subscription stops covering an add-on',
+      subject: '{{organization_name}}: Payment stopped for {{add_on_name}}',
+      body_html: <<~HTML,
+        <h1>Payment stopped</h1>
+        <p>Hello {{member_name}},</p>
+        <p>The Shopify subscription that was paying for <strong>{{add_on_name}}</strong> ({{add_on_identifier}}) is no longer covering it. The add-on is still on your account.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_on_payment_link}}">Pay for this add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Payment stopped
+
+        Hello {{member_name}},
+
+        The Shopify subscription that was paying for {{add_on_name}} ({{add_on_identifier}}) is no longer covering it. The add-on is still on your account.
+
+        Cost: {{add_on_cost}}
+
+        Pay for this add-on: {{add_on_payment_link}}
       TEXT
     },
     'blocked_recipient_delivery_attempt' => {

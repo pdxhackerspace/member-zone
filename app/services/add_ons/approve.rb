@@ -20,6 +20,7 @@ module AddOns
         @user_add_on.update!(status: 'active', approved_by: @by, started_on: @user_add_on.started_on || Date.current)
         SupplementaryPlans.attach!(@user_add_on)
         Activity.new(@user_add_on, @by).approved(before)
+        PaymentReconciler.call(@user_add_on.user)
       end
       @user_add_on
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique

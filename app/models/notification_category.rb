@@ -97,7 +97,8 @@ class NotificationCategory
       group: 'Membership',
       reminder_key: nil,
       opt_out: true,
-      mailer_actions: %w[add_on_added add_on_changed add_on_removed add_on_approved add_on_declined]
+      mailer_actions: %w[add_on_added add_on_changed add_on_removed add_on_approved add_on_declined
+                         add_on_payment_needed add_on_payment_lapsed]
     },
     'application_outcome' => {
       name: 'Application updates',

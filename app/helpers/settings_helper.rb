@@ -91,6 +91,9 @@ module SettingsHelper
       { category: 'Payments', title: 'Recharge', privilege: :'payments.view',
         desc: 'Recharge records that may need member linking.', path: recharge_payments_path,
         attention_count: settings_attention_counts[:recharge] },
+      { category: 'Payments', title: 'Shopify products', privilege: :'add_ons.manage',
+        desc: 'Which Shopify subscription pays for which add-on.', path: recharge_products_path,
+        attention_count: settings_attention_counts[:unmapped_shopify_products] },
       { category: 'Payments', title: 'Dues', privilege: :'membership_settings.manage',
         desc: 'Dues windows and manual payment settings.', path: membership_settings_path }
     ]

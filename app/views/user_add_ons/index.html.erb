@@ -29,12 +29,16 @@
 <%= render "shared/list_filter_chip_row", label: "Category", chips: add_on_category_chips(@directory) %>
 <%= render "shared/list_filter_chip_row", label: "Add-on", chips: add_on_choice_chips(@directory, @add_on_choices) %>
 
+<%= render "shared/list_filter_chip_row", label: "Payment", chips: add_on_payment_chips(@directory) %>
+
 <%= render "shared/list_filter_chip_row", label: "Membership", chips: [
       { label: "Not an active member", count: @directory.inactive_count,
         path: list_filter_path(:user_add_ons_path, :membership, "inactive"),
         active: @directory.inactive_members?,
         variant: (@directory.inactive_count.positive? ? "warning" : nil) }
     ] %>
+
+<%= render "user_add_ons/payment_panels" %>
 
 <% if @user_add_ons.any? %>
   <div class="card shadow-sm border-0">
@@ -48,13 +52,14 @@
             <th scope="col">Identifier</th>
             <th scope="col">Plan</th>
             <th scope="col">Status</th>
+            <th scope="col">Payment</th>
             <th scope="col">Since</th>
             <th scope="col"></th>
           </tr>
         </thead>
         <tbody>
           <% @user_add_ons.each do |holding| %>
-            <tr class="<%= "row-attention" if holding.pending? %>">
+            <tr class="<%= "row-attention" if holding.pending? || holding.payment_lapsed? || holding.payment_unpaid? %>">
               <td>
                 <%= link_to holding.user.display_name, user_path(holding.user), class: "text-decoration-none" %>
                 <% unless holding.user.active? %>
@@ -73,12 +78,16 @@
                 <% end %>
               </td>
               <td><%= add_on_status_tag(holding) %></td>
+              <td><%= add_on_payment_tag(holding) %></td>
               <td><%= list_time_tag(holding.started_on || holding.created_at) %></td>
               <td class="text-end text-nowrap">
                 <% if holding.pending? %>
                   <%= button_to "Approve", approve_user_add_on_path(holding), method: :post,
                                 class: "btn btn-outline-secondary btn-sm", form: { class: "d-inline" } %>
                   <%= button_to "Decline", decline_user_add_on_path(holding), method: :post,
+                                class: "btn btn-outline-secondary btn-sm", form: { class: "d-inline" } %>
+                <% else %>
+                  <%= button_to "Recheck payment", recheck_payment_user_add_on_path(holding), method: :post,
                                 class: "btn btn-outline-secondary btn-sm", form: { class: "d-inline" } %>
                 <% end %>
               </td>
