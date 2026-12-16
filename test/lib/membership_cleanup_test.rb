@@ -36,6 +36,21 @@ class MembershipCleanupTest < ActiveSupport::TestCase
     assert_predicate user, :cancellation_recorded?
   end
 
+  test 'cleanup leaves a guest with processor payments and their access date alone' do
+    user = User.create!(
+      authentik_id: "cleanup-guest-pp-#{SecureRandom.hex(4)}", full_name: 'Guest Payer',
+      payment_type: 'paypal', membership_state: 'guest_member', dues_due_at: 3.months.from_now
+    )
+    paypal_payment(user, "PP-GUEST-#{SecureRandom.hex(4)}", 30.days.ago)
+    access_until = user.dues_due_at
+
+    MembershipCleanup.new(dry_run: false).run
+
+    user.reload
+    assert_equal 'guest_member', user.membership_state
+    assert_equal access_until.to_i, user.dues_due_at.to_i
+  end
+
   test 'cleanup leaves a cash-only guest and their access date alone' do
     user = User.create!(
       authentik_id: 'cleanup-guest-cash', full_name: 'Cleanup Guest', payment_type: 'cash',

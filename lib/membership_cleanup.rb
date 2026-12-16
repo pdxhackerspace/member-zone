@@ -42,9 +42,6 @@ class MembershipCleanup
     actions = []
 
     all_payments = collect_payments(user)
-    # A guest's cash payment is not a bill. Counting it made a cash-only guest look paid
-    # and could replace their access end or bring them back to current.
-    all_payments = all_payments.reject { |payment| payment[:type] == 'cash' } if user.guest_member?
     latest = all_payments.last
 
     # 1. Sponsored users — always active (check is_sponsored flag, membership state, payment type, or sheet entry).
@@ -60,6 +57,13 @@ class MembershipCleanup
         @changes[:marked_sponsored_active] << user
       end
       @changes[:no_change] << user if actions.empty?
+      return
+    end
+
+    # A guest's date is an access end someone chose. Payment history is not a bill for
+    # them, and reconciling it can replace that end or change their state.
+    if user.guest_member?
+      @changes[:no_change] << user
       return
     end
 
@@ -103,13 +107,7 @@ class MembershipCleanup
     end
 
     # 5. Record the payment and let User decide whether it still covers them.
-    # Guests stay on the pre-cash rule: the latest processor payment and their own plan.
-    # PaymentCoverage would fold the cash back in and write over the access end.
-    if user.guest_member?
-      record_guest_payment(user, latest, effective_plan, actions)
-    else
-      record_latest_payment(user, latest, coverage_plan(user, latest), actions)
-    end
+    record_latest_payment(user, latest, coverage_plan(user, latest), actions)
 
     if actions.any?
       plan_label = if effective_plan
@@ -126,14 +124,6 @@ class MembershipCleanup
   def record_latest_payment(user, latest, plan, actions)
     attrs = { last_payment_date: latest[:time].to_date }
     merge_extended_due_date!(attrs, user, plan)
-    note_payment_result(user, latest, attrs, actions)
-  end
-
-  def record_guest_payment(user, latest, plan, actions)
-    attrs = {
-      last_payment_date: latest[:time].to_date,
-      dues_due_at: User.dues_due_at_from_payment_cycle(latest[:time].to_date, plan)
-    }
     note_payment_result(user, latest, attrs, actions)
   end
 

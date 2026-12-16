@@ -247,8 +247,8 @@ member, and "overdue" only then. A sponsored or guest member sees "Access throug
 end date is set, and no date when it isn't. A cash member sees the plan their payment used.
 
 `membership:cleanup` counts cash. Without that, a member who only paid cash looked like
-they had never paid, and the task marked them inactive. A guest is the exception: cash is
-not a bill for them, and the task leaves their access end alone. `payments:link` counts
+they had never paid, and the task marked them inactive. Guests are skipped entirely — a
+payment on file is not a bill for them. `payments:link` counts
 cash when it resets dates, and it will not move a due date earlier. The cleanup preview
 measures a plan it would match, even though the dry run has not saved that plan yet.
 
