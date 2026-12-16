@@ -11,8 +11,7 @@ class AddMemberSelfCancellation < ActiveRecord::Migration[8.1]
   def down
     html = "\n#{Membership::CancellationNoticeCopy.email_html}"
     text = "\n#{Membership::CancellationNoticeCopy.email_text}"
-    template = EmailTemplate.find_by(key: 'payment_past_due')
-    if template
+    EmailTemplate.find_by(key: 'payment_past_due')&.tap do |template|
       template.update!(
         body_html: template.body_html.sub(html, ''),
         body_text: template.body_text.sub(text, '')
