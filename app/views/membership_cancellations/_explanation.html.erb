@@ -1,0 +1,9 @@
+<% notice = TextFragment.content_for('membership_self_cancellation').presence %>
+<% if notice.present? %>
+  <div class="text-13"><%= sanitize(notice) %></div>
+<% else %>
+  <p class="text-13 mb-0">
+    This marks your membership as cancelled in our records only. It does not cancel your payments —
+    those are managed separately with your payment provider.
+  </p>
+<% end %>

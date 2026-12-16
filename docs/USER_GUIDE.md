@@ -51,6 +51,10 @@ Nobody is reminded on the day their payment was due. The start offset — five d
 
 Members who have told us they are cancelling are never reminded, and neither are members whose overdue grace period has already run out — by then the conversation is about reactivating, not paying a late invoice.
 
+The Payment Past Due email includes a button, **I've cancelled my membership**, for someone who already cancelled with their payment provider and is still being reminded because we never heard about it. Shopify in particular does not always tell us a plan was cancelled. The button opens a page that does not sign them in, and the link itself does nothing, because mail programs open links on their own. Confirming marks the membership cancelled and stops the reminders. It does not cancel their payments — they do that with the provider, and a later payment reactivates the membership. The link works for 30 days and stops working once a payment is recorded. Leave `{{cancel_membership_url}}` in the template if you reword it.
+
+The same action is under **Manage membership** on the member's own profile (and while an administrator is viewing as that member). The explanation there is the *Membership self-cancellation* text fragment.
+
 **Timing** counts from the day the member fell behind, and lives on the reminder card: 5 days, then every 7, with no limit. If a member pays and later goes overdue again, the sequence starts over.
 
 Two related settings stay in Settings → Membership settings, and neither is part of the cadence. **Payment grace period (days)** — five out of the box — is how long past their dues date a member's standing still reads Current, so a card retry or a bank transfer has time to clear and be picked up by a payment sync rather than looking like a missed payment. **Overdue grace period (days)** is how long past the same dues date they keep building access; it bounds how long they can be reminded and decides when the lapse notice fires.
@@ -462,6 +466,8 @@ Members move between states on their own as payments arrive, deadlines pass, and
 Only a payment makes someone Current. To mark a manually billed member as paid, use **Mark Dues Received** on the manual payments page or record a cash payment; both record a cash payment for them. A paying member you onboard without collecting cash starts as a New member until their first payment arrives.
 
 A member who cancels stays Cancelled until their paid-through date, then becomes Inactive. They come back only for a payment made after they cancelled. A card or PayPal charge has to come after the cancellation itself, so the renewal someone cancels straight after does not bring them back. A cash payment dated on the cancellation day or later does.
+
+Members can record that cancellation themselves, from **Manage membership** on their profile or from the button in a Payment Past Due email. That updates our records only. It does not cancel the payment plan, which they manage with their payment provider. A member who is already overdue loses access when they confirm, because the date they paid through has passed. One who is still covered keeps access until that date.
 
 People with an application in progress are not on this list at all — they have no member record until an Executive Director approves them, which creates the record as a New member. Pending applications live under Membership applications.
 

@@ -21,8 +21,6 @@ module Membership
   # have no payment after the notice, so it moves them back. What a notice does to a member
   # is User#settle_cancellation!; this decides only which notices to act on.
   class CancellationReconciler
-    WITHDRAWABLE_REMINDER_STATUSES = %w[pending approved].freeze
-
     # A reason to leave the member's standing alone, and whether the notice stands despite
     # it — which is what decides if their queued past-due mail goes.
     Skip = Struct.new(:reason, :cancellation_stands)
@@ -120,18 +118,8 @@ module Membership
                  withdrawn_reminders: skip.cancellation_stands ? settle_reminders(user) : 0)
     end
 
-    # Reminders queued while we still believed they owed us. Nobody should have to review a
-    # past-due notice for a member who cancelled, and an approved one is a send waiting to
-    # happen — QueuedMailDeliveryJob re-checks the status, so rejecting stops it.
     def settle_reminders(user)
-      reminders = overdue_reminders(user).to_a
-      reminders.each { |mail| mail.reject!(nil) } unless @dry_run
-      reminders.size
-    end
-
-    def overdue_reminders(user)
-      QueuedMail.where(recipient: user, mailer_action: 'payment_past_due', sent_at: nil,
-                       status: WITHDRAWABLE_REMINDER_STATUSES)
+      WithdrawOverdueReminders.call(user, dry_run: @dry_run)
     end
   end
 end

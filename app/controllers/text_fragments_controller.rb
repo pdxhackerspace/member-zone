@@ -288,6 +288,12 @@ class TextFragmentsController < AuthenticatedController
     )
 
     TextFragment.ensure_exists!(
+      key: 'membership_self_cancellation',
+      title: 'Membership self-cancellation',
+      content: Membership::CancellationNoticeCopy.fragment_html
+    )
+
+    TextFragment.ensure_exists!(
       key: 'code_of_conduct_url',
       title: 'Code of Conduct URL',
       content: ''

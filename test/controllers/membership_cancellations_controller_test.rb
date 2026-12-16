@@ -1,0 +1,87 @@
+require 'test_helper'
+
+class MembershipCancellationsControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    @member = users(:one)
+    @member.update!(dues_due_at: 20.days.from_now, payment_type: 'recharge')
+    @token = @member.generate_token_for(:membership_cancellation)
+  end
+
+  test 'opening the link explains the effect and does not cancel' do
+    get membership_cancellation_path(@token)
+
+    assert_response :success
+    assert_select 'button', "I've cancelled my membership"
+    assert_match 'does not cancel your payments', response.body
+    assert_equal 'current_member', @member.reload.membership_state
+  end
+
+  test 'confirming from the email marks the membership cancelled' do
+    post membership_cancellation_path(@token)
+
+    assert_redirected_to membership_cancellation_path(@token)
+    assert_equal 'cancelled_member', @member.reload.membership_state
+    follow_redirect!
+    assert_match 'already recorded', response.body
+  end
+
+  test 'an unknown token and an expired token show the same page' do
+    get membership_cancellation_path('not-a-token')
+
+    assert_response :not_found
+    assert_match 'no longer works', response.body
+
+    travel User::MEMBERSHIP_CANCELLATION_LINK_TTL + 1.day do
+      get membership_cancellation_path(@token)
+    end
+
+    assert_response :not_found
+    assert_match 'no longer works', response.body
+    assert_equal 'current_member', @member.reload.membership_state
+  end
+
+  test 'a payment recorded after the email was sent stops the link' do
+    @member.update_columns(last_payment_date: Date.current)
+
+    get membership_cancellation_path(@token)
+
+    assert_response :not_found
+    assert_equal 'current_member', @member.reload.membership_state
+  end
+
+  test 'a signed-in member marks their own membership cancelled' do
+    member = with_local_auth { sign_in_as_plain_member }
+    member.update_columns(dues_due_at: 20.days.from_now, payment_type: 'recharge', membership_state: 'current_member')
+
+    get user_path(member)
+
+    assert_response :success
+    assert_match 'Mark my membership as cancelled', response.body
+
+    post cancel_my_membership_path
+
+    assert_redirected_to user_path(member)
+    assert_equal 'cancelled_member', member.reload.membership_state
+  end
+
+  test 'the profile button is absent once the membership cannot be cancelled' do
+    member = with_local_auth { sign_in_as_plain_member }
+    member.update_columns(membership_state: 'banned_member')
+
+    get user_path(member)
+
+    assert_response :success
+    assert_no_match 'Mark my membership as cancelled', response.body
+  end
+
+  test 'an administrator impersonating a member cancels that member' do
+    admin = with_local_auth { sign_in_as_admin }
+    post impersonate_user_path(@member)
+    post cancel_my_membership_path
+
+    assert_equal 'cancelled_member', @member.reload.membership_state
+    journal = Journal.find_by!(user: @member, action: 'membership_self_cancelled')
+    assert_equal admin, journal.actor_user
+    assert_equal @member.display_name, journal.acting_as_name
+  end
+end

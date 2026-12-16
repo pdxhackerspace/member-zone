@@ -72,6 +72,12 @@ Rails.application.routes.draw do
   get  "/parking_clear/:token", to: "parking_clearances#show", as: :parking_clearance
   post "/parking_clear/:token", to: "parking_clearances#create"
 
+  # Member-reported cancellation. The email link does not sign anyone in, and opening it
+  # does not cancel anything — mail scanners follow links. The profile button is the signed-in path.
+  get  "/membership/cancel/:token", to: "membership_cancellations#show", as: :membership_cancellation
+  post "/membership/cancel/:token", to: "membership_cancellations#create"
+  post "/profile/membership/cancel", to: "membership_cancellations#create", as: :cancel_my_membership
+
   # Impersonation
   post "/impersonate/:user_id", to: "impersonations#create", as: :impersonate_user, constraints: { user_id: /[^\/]+/ }
   delete "/impersonate", to: "impersonations#destroy", as: :stop_impersonation
