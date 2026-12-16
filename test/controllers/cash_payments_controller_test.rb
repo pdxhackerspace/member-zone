@@ -339,6 +339,30 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'cancelled_member', @user.membership_state
   end
 
+  test 'editing cash does not revive a cancellation using an earlier same-day charge' do
+    @user.cash_payments.destroy_all
+    cancelled_at = Time.current.change(hour: 15)
+    PaypalPayment.insert!(
+      paypal_id: "PP-#{SecureRandom.hex(4)}", transaction_time: cancelled_at - 5.hours,
+      amount: 50, currency: 'USD', status: 'Completed', user_id: @user.id,
+      created_at: Time.current, updated_at: Time.current
+    )
+    payment = CashPayment.create!(
+      user: @user, membership_plan: @plan, amount: 40, paid_on: 10.days.ago.to_date, recorded_by: users(:one)
+    )
+    @user.update_columns(
+      membership_state: 'cancelled_member', membership_cancelled_at: cancelled_at,
+      membership_state_entered_at: cancelled_at, dues_due_at: 20.days.from_now,
+      last_payment_date: cancelled_at.to_date
+    )
+
+    patch cash_payment_path(payment), params: { cash_payment: { paid_on: 10.days.ago.to_date, amount: 40 } }
+
+    @user.reload
+    assert_equal 'cancelled_member', @user.membership_state
+    assert_predicate @user, :cancellation_recorded?
+  end
+
   test 'a cash payment after a cancellation brings the member back' do
     @user.cash_payments.destroy_all
     @user.update_columns(membership_state: 'cancelled_member', membership_cancelled_at: 3.days.ago,

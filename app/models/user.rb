@@ -71,10 +71,17 @@ class User < ApplicationRecord
 
   # A past-due reminder's "I've cancelled" link. It dies on its own, and a payment
   # recorded after the email was sent invalidates it, so the link cannot cancel someone
-  # who has since paid. last_payment_on covers a cash date and a processor charge alike.
+  # who has since paid. The date alone is not enough: a payment on that same day does
+  # not move last_payment_on.
   MEMBERSHIP_CANCELLATION_LINK_TTL = 30.days
   generates_token_for :membership_cancellation, expires_in: MEMBERSHIP_CANCELLATION_LINK_TTL do
-    last_payment_on&.to_s
+    [
+      last_payment_on,
+      paypal_payments.maximum(:id),
+      recharge_payments.maximum(:id),
+      cash_payments.maximum(:id),
+      id && KofiPayment.where(user_id: id).maximum(:id)
+    ].join(':')
   end
 
   PROFILE_VISIBILITY_OPTIONS = %w[public members private].freeze

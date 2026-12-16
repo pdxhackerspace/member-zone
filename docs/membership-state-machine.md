@@ -627,8 +627,8 @@ It does not touch their payments. A charge that arrives afterwards brings them b
 `payment_revives?`, the same as any other cancellation.
 
 The email link is a `membership_cancellation` token, good for 30 days and invalidated when
-`last_payment_on` changes, so a reminder sent before a payment landed cannot cancel them
-afterwards. Opening the link does nothing — mail scanners follow links — and the page asks
+a payment is recorded, including one that does not move `last_payment_on`. A reminder sent
+before a payment landed cannot cancel them afterwards. Opening the link does nothing — mail scanners follow links — and the page asks
 them to confirm. An overdue member, or a current member whose paid-through date has already
 passed, lands in `inactive_member` immediately, because a cancelled member does not get the
 payment grace. A member the nightly tick has already moved to `inactive_member` can still

@@ -25,6 +25,22 @@ class MembershipCleanupTest < ActiveSupport::TestCase
     assert_equal 'sponsored_member', user.membership_state
   end
 
+  test 'cleanup revives a cancelled member who paid cash on the cancellation day' do
+    cancelled_at = Time.current.change(hour: 15)
+    user = cancelled_member('cleanup-cash-same-day', cancelled_at: cancelled_at)
+    plan = MembershipPlan.create!(
+      name: "Cleanup same day #{SecureRandom.hex(4)}", cost: 40, billing_frequency: 'custom_days',
+      billing_period_days: 30, plan_type: 'primary', manual: true, visible: false, user: user
+    )
+    CashPayment.create!(
+      user: user, membership_plan: plan, amount: 40, paid_on: cancelled_at.to_date, recorded_by: user
+    )
+
+    MembershipCleanup.new(dry_run: false).run
+
+    assert_equal 'current_member', user.reload.membership_state
+  end
+
   test 'cleanup does not revive a cancelled member with a payment from before they cancelled' do
     user = cancelled_member('cleanup-cancelled', cancelled_at: 2.days.ago)
     paypal_payment(user, 'PP-BEFORE-CANCEL', 5.days.ago)

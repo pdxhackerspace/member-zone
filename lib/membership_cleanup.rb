@@ -142,14 +142,21 @@ class MembershipCleanup
   end
 
   def apply_recorded_payment(user, latest, attrs)
+    paid_at = paid_at_for(latest)
     if @dry_run
-      revives = user.payment_revives?(latest[:time])
+      revives = user.payment_revives?(paid_at)
       user.assign_attributes(revives ? attrs.merge(membership_state: 'current_member') : attrs)
       user.effective_membership_state
     else
-      user.record_payment!(paid_at: latest[:time], **attrs)
+      user.record_payment!(paid_at: paid_at, **attrs)
       user.membership_state
     end
+  end
+
+  # Cash has a date and no time. Passing the start of that day makes a payment on the
+  # cancellation day look earlier than the notice.
+  def paid_at_for(latest)
+    latest[:type] == 'cash' ? latest[:time].to_date : latest[:time]
   end
 
   # The plan cleanup would save for a member who has none yet. On a dry run that save
