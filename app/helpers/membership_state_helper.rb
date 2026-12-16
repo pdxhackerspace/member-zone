@@ -79,6 +79,17 @@ module MembershipStateHelper
     "You keep access until #{through.to_date.strftime('%b %-d, %Y')}."
   end
 
+  # After a self-cancellation is already on file — for confirmation pages revisiting the link.
+  def self_cancellation_access_line(user)
+    return 'Your access has ended.' if user.inactive_member?
+
+    through = user.dues_paid_through_at
+    return 'Your access has ended.' if through.present? && through <= Time.current
+    return nil if through.blank?
+
+    "You keep access until #{through.to_date.strftime('%b %-d, %Y')}."
+  end
+
   # What the membership card says in place of "Next payment" once a member has cancelled.
   # There is no next payment — the subscription will not renew — so the date that matters
   # is when the payment they already made stops covering them.

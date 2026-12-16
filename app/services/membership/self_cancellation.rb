@@ -39,39 +39,57 @@ module Membership
 
     def call
       return result(:ineligible) unless SOURCES.include?(@source)
-      return result(:already_recorded) if @user.cancellation_recorded? || @user.cancelled_member?
-      return result(:ineligible) unless @user.self_cancellable?
 
-      from_state = @user.membership_state
-      status = @user.settle_cancellation!(Time.current)
-      return result(:ineligible) unless status.in?(%i[cancelled noted])
+      @user.with_lock do
+        @user.reload
+        if @user.cancellation_recorded? || @user.cancelled_member?
+          WithdrawOverdueReminders.call(@user)
+          return result(:already_recorded)
+        end
+        return result(:ineligible) unless @user.self_cancellable?
 
-      write_journal(from_state)
-      WithdrawOverdueReminders.call(@user)
-      result(status)
+        from_state = @user.membership_state
+        status = settle_with_notification_guard
+        return result(:ineligible) unless status.in?(%i[cancelled noted])
+
+        write_journal(from_state)
+        WithdrawOverdueReminders.call(@user)
+        result(status)
+      end
     end
 
     private
+
+    def settle_with_notification_guard
+      skip_email = @user.cancellation_landing_state == 'inactive_member'
+      previous_skip = Current.skip_membership_state_email
+      Current.skip_membership_state_email = true if skip_email
+      @user.settle_cancellation!(Time.current)
+    ensure
+      Current.skip_membership_state_email = previous_skip if skip_email
+    end
 
     def result(status)
       Result.new(status: status, user: @user)
     end
 
     def write_journal(from_state)
-      Journal.create!(
-        user: @user,
-        actor_user: actor,
-        action: 'membership_self_cancelled',
-        highlight: true,
-        changed_at: Time.current,
-        changes_json: {
-          'membership_self_cancelled' => {
-            'source' => @source,
-            'previous_membership_state' => from_state,
-            'new_membership_state' => @user.membership_state
+      without_impersonation_note do
+        Journal.create!(
+          user: @user,
+          actor_user: actor,
+          action: 'membership_self_cancelled',
+          highlight: true,
+          changed_at: Time.current,
+          changes_json: {
+            'membership_self_cancelled' => {
+              'source' => @source,
+              'previous_membership_state' => from_state,
+              'new_membership_state' => @user.membership_state
+            }
           }
-        }
-      )
+        )
+      end
     end
 
     # The profile button acts as whoever is signed in, so an administrator impersonating a
@@ -81,6 +99,17 @@ module Membership
       return @user unless @source == 'profile'
 
       Current.actor || @user
+    end
+
+    def without_impersonation_note
+      saved_true_user = nil
+      if @source == 'email_link' && Current.acting_as
+        saved_true_user = Current.true_user
+        Current.true_user = Current.user
+      end
+      yield
+    ensure
+      Current.true_user = saved_true_user if saved_true_user
     end
   end
 end

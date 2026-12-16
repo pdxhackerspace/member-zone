@@ -14,10 +14,8 @@
                     class: 'btn btn-primary' %>
     <% elsif @member.cancellation_recorded? || @member.cancelled_member? %>
       <p class="text-secondary mb-0">Your cancellation is already recorded. You're all set.</p>
-      <% if @member.cancelled_member? && @member.dues_paid_through_at.present? %>
-        <p class="text-13 mt-2 mb-0">
-          You keep access until <%= @member.dues_paid_through_at.to_date.strftime('%b %-d, %Y') %>.
-        </p>
+      <% if (access_line = self_cancellation_access_line(@member)).present? %>
+        <p class="text-13 mt-2 mb-0"><%= access_line %></p>
       <% end %>
     <% else %>
       <p class="text-secondary mb-0">This membership cannot be marked as cancelled from this link.</p>

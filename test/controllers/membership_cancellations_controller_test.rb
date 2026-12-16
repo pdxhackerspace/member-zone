@@ -84,4 +84,31 @@ class MembershipCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal admin, journal.actor_user
     assert_equal @member.display_name, journal.acting_as_name
   end
+
+  test 'the email link does not record impersonation when an administrator is signed in' do
+    token = @member.generate_token_for(:membership_cancellation)
+    with_local_auth { sign_in_as_admin }
+    post impersonate_user_path(users(:two))
+
+    post membership_cancellation_path(token: token)
+
+    journal = Journal.find_by!(user: @member, action: 'membership_self_cancelled')
+    assert_equal @member, journal.actor_user
+    assert_not journal.recorded_while_impersonating?
+  end
+
+  test 'a recorded cancellation with a past paid-through date does not promise future access' do
+    @member.update_columns(
+      membership_state: 'cancelled_member',
+      membership_cancelled_at: 1.day.ago,
+      dues_due_at: 10.days.ago
+    )
+    token = @member.generate_token_for(:membership_cancellation)
+
+    get membership_cancellation_path(token: token)
+
+    assert_response :success
+    assert_match 'Your access has ended', response.body
+    assert_no_match 'You keep access until', response.body
+  end
 end

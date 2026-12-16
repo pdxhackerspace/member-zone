@@ -43,6 +43,28 @@ module Membership
       assert_equal 1, Journal.where(user: user, action: 'membership_self_cancelled').count
     end
 
+    test 'a retry after cancellation still withdraws queued past-due reminders' do
+      user = member(state: 'current_member', dues_due_at: 20.days.from_now)
+      mail = QueuedMail.create!(
+        to: user.email, subject: 'Your dues are past due', body_html: '<p>Hi</p>', body_text: 'Hi',
+        reason: 'Dues overdue', mailer_action: 'payment_past_due', recipient: user, status: 'pending'
+      )
+      SelfCancellation.call(user, source: 'profile')
+      mail.update_column(:status, 'pending')
+
+      SelfCancellation.call(user.reload, source: 'profile')
+
+      assert_equal 'rejected', mail.reload.status
+    end
+
+    test 'overdue self-cancellation does not queue sorry-to-see-you-go mail' do
+      user = member(state: 'overdue_member', dues_due_at: 10.days.ago)
+
+      assert_no_difference -> { QueuedMail.where(mailer_action: 'membership_cancelled', recipient: user).count } do
+        SelfCancellation.call(user, source: 'email_link')
+      end
+    end
+
     test 'a banned member cannot cancel themselves' do
       user = member(state: 'banned_member', dues_due_at: 20.days.from_now)
 
