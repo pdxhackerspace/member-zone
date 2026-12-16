@@ -36,6 +36,27 @@ class MembershipCleanupTest < ActiveSupport::TestCase
     assert_predicate user, :cancellation_recorded?
   end
 
+  test 'cleanup keeps a cash-only member and uses the cash payment plan' do
+    monthly = membership_plans(:monthly_standard)
+    user = User.create!(
+      authentik_id: 'cleanup-cash-only', full_name: 'Cleanup Cash', payment_type: 'cash',
+      membership_state: 'current_member', membership_plan: monthly, dues_due_at: 30.days.from_now
+    )
+    six_month = MembershipPlan.create!(
+      name: "Cleanup six #{SecureRandom.hex(4)}", cost: 200, billing_frequency: 'custom_days',
+      billing_period_days: 180, plan_type: 'primary', manual: true, visible: false, user: user
+    )
+    paid_on = Date.current
+    CashPayment.create!(user: user, membership_plan: six_month, amount: 200, paid_on: paid_on, recorded_by: user)
+
+    MembershipCleanup.new(dry_run: false).run
+
+    user.reload
+    assert_equal 'current_member', user.membership_state
+    assert user.active?
+    assert_equal paid_on + 180.days, user.dues_due_at.to_date
+  end
+
   test 'cleanup revives a cancelled member who paid after cancelling' do
     user = cancelled_member('cleanup-returned', cancelled_at: 10.days.ago)
     paypal_payment(user, 'PP-AFTER-CANCEL', 2.days.ago)

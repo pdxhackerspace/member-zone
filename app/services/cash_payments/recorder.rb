@@ -36,31 +36,13 @@ module CashPayments
     private
 
     def apply_to_member!
-      current_dues_due_at = @user.dues_due_at
       updates = @user.apply_payment_updates(
         { time: @cash_payment.paid_on, amount: @cash_payment.amount },
         { payment_type: 'cash', last_payment_date: @cash_payment.paid_on },
         billing_plan: @cash_payment.membership_plan,
         first_seen: true
       )
-      keep_later_dues_due_at!(updates, current_dues_due_at)
       @user.update!(updates) if updates.present?
-    end
-
-    # A cash payment recorded late must not pull back a due date a later payment set.
-    def keep_later_dues_due_at!(updates, current_dues_due_at)
-      return unless updates.key?(:dues_due_at)
-
-      new_dues_due_at = updates[:dues_due_at]
-      if new_dues_due_at.blank?
-        updates.delete(:dues_due_at)
-        return
-      end
-
-      return if current_dues_due_at.blank?
-      return if new_dues_due_at > current_dues_due_at
-
-      updates.delete(:dues_due_at)
     end
 
     def journal!(old_dues_status)

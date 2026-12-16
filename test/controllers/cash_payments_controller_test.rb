@@ -403,6 +403,31 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @user.membership_ended_date
   end
 
+  test 'deleting a later cash payment keeps coverage from an older payment plan' do
+    @user.cash_payments.destroy_all
+    @user.update!(membership_plan: membership_plans(:monthly_standard), membership_state: 'current_member',
+                  payment_type: 'cash', dues_due_at: nil)
+    six_month = personal_plan('Six month delete', 180)
+    short_plan = personal_plan('Short delete', 30)
+    older_on = 150.days.ago.to_date
+    CashPayment.create!(
+      user: @user, membership_plan: six_month, amount: 200, paid_on: older_on, recorded_by: users(:one)
+    )
+    middle = CashPayment.create!(
+      user: @user, membership_plan: short_plan, amount: 40, paid_on: 20.days.ago.to_date, recorded_by: users(:one)
+    )
+    latest = CashPayment.create!(
+      user: @user, membership_plan: short_plan, amount: 40, paid_on: 5.days.ago.to_date, recorded_by: users(:one)
+    )
+
+    delete cash_payment_path(latest)
+
+    assert_redirected_to cash_payments_path
+    @user.reload
+    assert CashPayment.exists?(middle.id)
+    assert_equal older_on + 180.days, @user.dues_due_at.to_date
+  end
+
   test 'deletes cash payment' do
     assert_difference('CashPayment.count', -1) do
       delete cash_payment_path(@payment)
@@ -420,6 +445,13 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
         password: 'localpassword123'
       }
     }
+  end
+
+  def personal_plan(name, days)
+    MembershipPlan.create!(
+      name: "#{name} #{SecureRandom.hex(3)}", cost: 40, billing_frequency: 'custom_days',
+      billing_period_days: days, plan_type: 'primary', manual: true, visible: false, user: @user
+    )
   end
 
   def post_cash_payment(paid_on: Date.current)

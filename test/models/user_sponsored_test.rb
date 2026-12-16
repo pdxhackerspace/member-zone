@@ -57,6 +57,52 @@ class UserSponsoredTest < ActiveSupport::TestCase
     assert_equal 'current_member', user.membership_state
   end
 
+  test 'sponsoring a member clears a leftover payment date' do
+    user = create_user(membership_state: 'current_member', payment_type: 'paypal', dues_due_at: 1.month.from_now)
+
+    user.mark_sponsored!
+
+    assert_nil user.dues_due_at
+    assert_equal 'sponsored_member', user.membership_state
+  end
+
+  test 'sponsoring a guest keeps the access end already chosen' do
+    user = create_user(membership_state: 'guest_member', payment_type: 'inactive', dues_due_at: 3.months.from_now)
+    kept = user.dues_due_at
+
+    user.mark_sponsored!
+
+    assert_in_delta kept.to_i, user.reload.dues_due_at.to_i, 1
+  end
+
+  test 'sponsoring with a duration keeps that end date' do
+    user = create_user(membership_state: 'current_member', dues_due_at: 1.week.from_now)
+    user.sponsored_guest_duration_months = 6
+
+    user.mark_sponsored!
+
+    assert_operator user.dues_due_at, :>, 5.months.from_now
+    assert_operator user.dues_due_at, :<, 7.months.from_now
+  end
+
+  test 'ending a sponsorship uses a later payment instead of the stale due date' do
+    plan = membership_plans(:monthly_standard)
+    user = create_user(
+      membership_state: 'sponsored_member', payment_type: 'sponsored', membership_plan: plan,
+      dues_due_at: Time.zone.local(2026, 10, 5), last_payment_date: Date.new(2026, 12, 5)
+    )
+    user.paypal_payments.create!(
+      paypal_id: "PP-#{SecureRandom.hex(4)}", transaction_time: Time.zone.local(2026, 12, 5, 12),
+      amount: 50, currency: 'USD', status: 'Completed'
+    )
+
+    user.unmark_sponsored!
+
+    assert_equal 'current_member', user.membership_state
+    assert_equal Date.new(2027, 1, 5), user.dues_due_at.to_date
+    assert_not user.is_sponsored?
+  end
+
   # Somebody else covers a sponsored member, so 'sponsored' is their payment type rather
   # than a gap in our records. Leaving it unknown put them in the report for members
   # nobody is billing by accident.

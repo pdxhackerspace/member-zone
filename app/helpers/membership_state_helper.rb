@@ -1,6 +1,8 @@
 # How a membership state is written and coloured. Colour is reserved for states an admin
 # might need to do something about; the ordinary case is left neutral.
 module MembershipStateHelper
+  include MembershipCardHelper
+
   # Reads better than humanize, which would render "New member" and "Provisional member"
   # without saying what distinguishes them.
   MEMBERSHIP_STATE_LABELS = {

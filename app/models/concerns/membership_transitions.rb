@@ -55,16 +55,23 @@ module MembershipTransitions
     transition_to!('deceased_member', payment_type: 'inactive')
   end
 
-  def mark_sponsored!
+  # A leftover payment date is not an access end. Clear it, and keep a date that was
+  # chosen: the one a guest already had, a duration on sponsored_guest_duration_months,
+  # or access_until: passed in.
+  def mark_sponsored!(access_until: :keep_deliberate)
     return false if sponsored_member?
 
-    transition_to!('sponsored_member', is_sponsored: true, payment_type: 'sponsored')
+    transition_to!('sponsored_member', is_sponsored: true, payment_type: 'sponsored',
+                                       dues_due_at: sponsorship_end(access_until))
   end
 
-  # Sponsorship ends; the member falls back to whatever their payments support.
+  # Sponsorship ends. Recalculate the due date from payments first — the date still on
+  # the row is the one sponsorship cleared, or a stale bill, and reading it would mark
+  # a covered member inactive.
   def unmark_sponsored!
     return false unless sponsored_member? || is_sponsored?
 
+    refresh_dues_from_payments!
     fallback_payment_type = payment_type == 'sponsored' ? 'unknown' : payment_type
     transition_to!(state_from_payment_history, is_sponsored: false, payment_type: fallback_payment_type)
   end
@@ -97,6 +104,22 @@ module MembershipTransitions
   end
 
   private
+
+  def sponsorship_end(access_until)
+    return access_until unless access_until == :keep_deliberate
+    return nil if sponsored_guest_duration_months.present?
+
+    dues_due_at if guest_member?
+  end
+
+  def refresh_dues_from_payments!
+    coverage = Membership::PaymentCoverage.new(self)
+    self.dues_due_at = coverage.dues_due_at
+    paid_on = coverage.latest_paid_on
+    return if paid_on.blank? || (last_payment_date.present? && last_payment_date >= paid_on)
+
+    self.last_payment_date = paid_on
+  end
 
   # Where a member belongs when a ban or sponsorship is lifted and only their payment
   # history is left to go on. Never 'unknown': we know perfectly well what happened to

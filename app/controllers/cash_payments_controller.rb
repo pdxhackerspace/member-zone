@@ -104,47 +104,33 @@ class CashPaymentsController < AuthenticatedController
     params.expect(cash_payment: %i[user_id membership_plan_id amount paid_on notes])
   end
 
+  # Rebuild the due date from whatever payments remain. Each cash payment keeps its own
+  # plan, so deleting one does not fall back to the member's plan while an older cash
+  # payment still covers a longer stretch.
   def recalculate_user_cash_dues!(user)
-    latest_payment = user.cash_payments.order(paid_on: :desc, created_at: :desc).first
-    if latest_payment.blank?
-      recalculate_user_without_cash_payments!(user)
+    coverage = Membership::PaymentCoverage.new(user)
+    paid_on = coverage.latest_paid_on
+    if paid_on.blank?
+      clear_dues_without_payments!(user)
       return
     end
 
-    paid_on = latest_payment.paid_on
-    user.record_payment!(
-      paid_at: paid_on, payment_type: 'cash', last_payment_date: paid_on,
-      dues_due_at: User.dues_due_at_from_payment_cycle(paid_on, latest_payment.membership_plan)
-    )
+    attrs = { last_payment_date: paid_on }
+    attrs[:dues_due_at] = coverage.dues_due_at if coverage.dues_due_at && !payment_locked?(user)
+    revived = user.record_payment!(paid_at: paid_on, **attrs)
+    return if revived || payment_locked?(user) || user.cancelled_member?
+
+    MembershipStateResolution::MAX_EXPIRY_HOPS.times { break unless user.expire_membership_state! }
   end
 
-  def recalculate_user_without_cash_payments!(user)
-    last_paid = latest_payment_date_from_sources(user)
-    immune = user.membership_state.in?(User::PAYMENT_LOCKED_STATES) || user.cancelled_member?
+  def clear_dues_without_payments!(user)
+    user.update!(last_payment_date: nil, dues_due_at: nil)
+    return if payment_locked?(user) || user.cancelled_member?
 
-    if last_paid.blank?
-      user.update!(last_payment_date: nil, dues_due_at: nil)
-      user.transition_to!('inactive_member') unless immune
-      return
-    end
-
-    attrs = { last_payment_date: last_paid }
-    if user.membership_plan.present?
-      attrs[:dues_due_at] =
-        User.dues_due_at_from_payment_cycle(last_paid, user.membership_plan)
-    end
-
-    user.update!(attrs)
-    return if immune
-
-    user.expire_membership_state! if user.membership_state_expired?
+    user.transition_to!('inactive_member')
   end
 
-  def latest_payment_date_from_sources(user)
-    [
-      user.paypal_payments.maximum(:transaction_time),
-      user.recharge_payments.maximum(:processed_at),
-      user.cash_payments.maximum(:paid_on)
-    ].compact.map(&:to_date).max
+  def payment_locked?(user)
+    user.membership_state.in?(MembershipPayments::PAYMENT_LOCKED_STATES)
   end
 end
