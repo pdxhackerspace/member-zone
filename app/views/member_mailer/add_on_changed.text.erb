@@ -1,0 +1,11 @@
+Add-on changed
+
+Hello <%= @user.display_name %>,
+
+<%= @add_on_name %><% if @add_on_identifier.present? %> (<%= @add_on_identifier %>)<% end %> on your account was changed.
+
+<%= @add_on_changes %>
+
+Cost: <%= @add_on_cost %>
+
+View your add-on: <%= @add_ons_url %>

@@ -52,6 +52,13 @@ class EmailTemplate < ApplicationRecord
     '{{access_summary}}' => 'When the lapsed member badged in, e.g. "yesterday" or "3 times between ' \
                             'April 24 and April 27" (lapsed access reminder only)',
     '{{parking_notice_url}}' => 'Link the member can open the permit or ticket at (parking emails only)',
+    '{{parking_clear_html}}' => 'Clear button and deadline warning for HTML bodies ' \
+                                '(parking issued and reminder emails)',
+    '{{parking_clear_text}}' => 'Clear link and deadline warning for plain-text bodies ' \
+                                '(parking issued and reminder emails)',
+    '{{parking_clear_url}}' => 'Address of the clear page on its own (parking issued and reminder emails)',
+    '{{parking_clear_deadline}}' => 'When the clear button stops working, with the time zone ' \
+                                    '(parking issued and reminder emails)',
     '{{permit_form_url}}' => 'No-login link to fill in a parking permit (device-issued permit emails only)',
     '{{permit_form_expires_at}}' => 'When the permit form link stops working (device-issued permit emails only)',
     '{{permit_expires_at}}' => 'When the parking permit expires (device-issued permit emails only)',
@@ -85,8 +92,31 @@ class EmailTemplate < ApplicationRecord
                           '(parking arrival reminder only)',
     '{{notice_count}}' => 'How many open notices the arrival reminder lists (parking arrival reminder only)',
     '{{pause_reason}}' => 'Why the training was paused, as plain text (training paused only)',
-    '{{pause_reason_html}}' => 'Why the training was paused, escaped for HTML bodies (training paused only)'
+    '{{pause_reason_html}}' => 'Why the training was paused, escaped for HTML bodies (training paused only)',
+    '{{add_on_name}}' => 'Name of the add-on (add-on emails only)',
+    '{{add_on_identifier}}' => 'Locker number, unit label, or other identifier (add-on emails only)',
+    '{{add_on_member_name}}' => 'Member who requested or holds the add-on (add-on emails only)',
+    '{{add_on_cost}}' => 'Price of the chosen payment option, or Free or TBD (add-on emails only)',
+    '{{add_on_changes}}' => 'What changed, one line per field (add-on changed emails only)',
+    '{{add_on_changes_html}}' => 'HTML list of what changed (add-on changed emails only)',
+    '{{add_ons_url}}' => 'Link to review the add-on (add-on emails only)',
+    '{{add_on_payment_link}}' => 'Link to pay for the add-on, when the plan has one (add-on payment emails only)'
   }.freeze
+
+  PARKING_NOTICE_EDITOR_KEYS = %w[
+    parking_permit_issued parking_ticket_issued
+    parking_permit_expiring_soon parking_ticket_expiring_soon
+    parking_permit_expired parking_ticket_expired
+    parking_permit_overdue_reminder parking_ticket_overdue_reminder
+    parking_permit_final_reminder parking_ticket_final_reminder
+  ].freeze
+
+  PARKING_NOTICE_EDITOR_VARIABLES = %w[
+    {{member_name}} {{organization_name}} {{date}}
+    {{location}} {{location_detail}} {{description}} {{expires_at}} {{notice_type}}
+    {{parking_notice_url}}
+    {{parking_clear_html}} {{parking_clear_text}} {{parking_clear_url}} {{parking_clear_deadline}}
+  ].freeze
 
   TEMPLATE_EDITOR_VARIABLES = {
     'api_token_expiring_soon' => %w[
@@ -140,8 +170,40 @@ class EmailTemplate < ApplicationRecord
     'training_resources_updated' => %w[
       {{member_name}} {{organization_name}} {{date}} {{update_count}} {{updated_topics}}
       {{resource_updates_html}} {{resource_updates_text}} {{profile_url}}
+    ],
+    'add_on_requested' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_approved' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_declined' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_added' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_changed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_on_changes}} {{add_on_changes_html}} {{add_ons_url}}
+    ],
+    'add_on_removed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_ons_url}}
+    ],
+    'add_on_payment_needed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_on_payment_link}} {{add_ons_url}}
+    ],
+    'add_on_payment_lapsed' => %w[
+      {{member_name}} {{organization_name}} {{date}} {{add_on_name}} {{add_on_identifier}}
+      {{add_on_member_name}} {{add_on_cost}} {{add_on_payment_link}} {{add_ons_url}}
     ]
-  }.freeze
+  }.merge(PARKING_NOTICE_EDITOR_KEYS.index_with { PARKING_NOTICE_EDITOR_VARIABLES }).freeze
 
   # Default templates that can be seeded
   DEFAULT_TEMPLATES = {
@@ -1104,6 +1166,190 @@ class EmailTemplate < ApplicationRecord
 
         Best regards,
         The {{organization_name}} Team
+      TEXT
+    },
+    'add_on_requested' => {
+      name: 'Admin: Add-on Requested',
+      description: 'Sent to staff when a member requests an add-on that needs approval',
+      subject: '{{organization_name}}: {{add_on_member_name}} requested {{add_on_name}}',
+      body_html: <<~HTML,
+        <h1>Add-on request</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_member_name}}</strong> requested <strong>{{add_on_name}}</strong> ({{add_on_identifier}}).</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">Review add-ons</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on request
+
+        Hello {{member_name}},
+
+        {{add_on_member_name}} requested {{add_on_name}} ({{add_on_identifier}}).
+
+        Cost: {{add_on_cost}}
+
+        Review add-ons: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_approved' => {
+      name: 'Add-on Approved',
+      description: 'Sent when a member add-on request is approved',
+      subject: '{{organization_name}}: Your {{add_on_name}} was approved',
+      body_html: <<~HTML,
+        <h1>Add-on approved</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Your request for <strong>{{add_on_name}}</strong> ({{add_on_identifier}}) was approved.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">View your add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on approved
+
+        Hello {{member_name}},
+
+        Your request for {{add_on_name}} ({{add_on_identifier}}) was approved.
+
+        Cost: {{add_on_cost}}
+
+        View your add-on: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_declined' => {
+      name: 'Add-on Declined',
+      description: 'Sent when a member add-on request is declined',
+      subject: '{{organization_name}}: Your {{add_on_name}} request was declined',
+      body_html: <<~HTML,
+        <h1>Add-on declined</h1>
+        <p>Hello {{member_name}},</p>
+        <p>Your request for <strong>{{add_on_name}}</strong> ({{add_on_identifier}}) was declined.</p>
+        <p><a href="{{add_ons_url}}">View your add-ons</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on declined
+
+        Hello {{member_name}},
+
+        Your request for {{add_on_name}} ({{add_on_identifier}}) was declined.
+
+        View your add-ons: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_added' => {
+      name: 'Add-on Added',
+      description: 'Sent when an add-on is added to a member account',
+      subject: '{{organization_name}}: {{add_on_name}} is on your account',
+      body_html: <<~HTML,
+        <h1>Add-on added</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_name}}</strong> ({{add_on_identifier}}) is on your account.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">View your add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on added
+
+        Hello {{member_name}},
+
+        {{add_on_name}} ({{add_on_identifier}}) is on your account.
+
+        Cost: {{add_on_cost}}
+
+        View your add-on: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_changed' => {
+      name: 'Add-on Changed',
+      description: 'Sent when an add-on on a member account changes',
+      subject: '{{organization_name}}: Your {{add_on_name}} was changed',
+      body_html: <<~HTML,
+        <h1>Add-on changed</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_name}}</strong> ({{add_on_identifier}}) on your account was changed.</p>
+        {{add_on_changes_html}}
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">View your add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on changed
+
+        Hello {{member_name}},
+
+        {{add_on_name}} ({{add_on_identifier}}) on your account was changed.
+
+        {{add_on_changes}}
+
+        Cost: {{add_on_cost}}
+
+        View your add-on: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_removed' => {
+      name: 'Add-on Removed',
+      description: 'Sent when an add-on is removed from a member account',
+      subject: '{{organization_name}}: {{add_on_name}} was removed from your account',
+      body_html: <<~HTML,
+        <h1>Add-on removed</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_name}}</strong> ({{add_on_identifier}}) is no longer on your account.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_ons_url}}">View your add-ons</a></p>
+      HTML
+      body_text: <<~TEXT
+        Add-on removed
+
+        Hello {{member_name}},
+
+        {{add_on_name}} ({{add_on_identifier}}) is no longer on your account.
+
+        Cost: {{add_on_cost}}
+
+        View your add-ons: {{add_ons_url}}
+      TEXT
+    },
+    'add_on_payment_needed' => {
+      name: 'Add-on Payment Needed',
+      description: 'Reminder to pay for an add-on once the grace period has passed',
+      subject: '{{organization_name}}: Payment needed for {{add_on_name}}',
+      body_html: <<~HTML,
+        <h1>Payment needed</h1>
+        <p>Hello {{member_name}},</p>
+        <p><strong>{{add_on_name}}</strong> ({{add_on_identifier}}) is on your account, and we don't have a payment covering it.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_on_payment_link}}">Pay for this add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Payment needed
+
+        Hello {{member_name}},
+
+        {{add_on_name}} ({{add_on_identifier}}) is on your account, and we don't have a payment covering it.
+
+        Cost: {{add_on_cost}}
+
+        Pay for this add-on: {{add_on_payment_link}}
+      TEXT
+    },
+    'add_on_payment_lapsed' => {
+      name: 'Add-on Payment Stopped',
+      description: 'Sent once when a Shopify subscription stops covering an add-on',
+      subject: '{{organization_name}}: Payment stopped for {{add_on_name}}',
+      body_html: <<~HTML,
+        <h1>Payment stopped</h1>
+        <p>Hello {{member_name}},</p>
+        <p>The Shopify subscription that was paying for <strong>{{add_on_name}}</strong> ({{add_on_identifier}}) is no longer covering it. The add-on is still on your account.</p>
+        <p>Cost: {{add_on_cost}}</p>
+        <p><a href="{{add_on_payment_link}}">Pay for this add-on</a></p>
+      HTML
+      body_text: <<~TEXT
+        Payment stopped
+
+        Hello {{member_name}},
+
+        The Shopify subscription that was paying for {{add_on_name}} ({{add_on_identifier}}) is no longer covering it. The add-on is still on your account.
+
+        Cost: {{add_on_cost}}
+
+        Pay for this add-on: {{add_on_payment_link}}
       TEXT
     },
     'blocked_recipient_delivery_attempt' => {

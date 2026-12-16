@@ -121,6 +121,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "add_on_plans", force: :cascade do |t|
+    t.bigint "add_on_id", null: false
+    t.bigint "membership_plan_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["add_on_id", "membership_plan_id"], name: "index_add_on_plans_on_add_on_id_and_membership_plan_id", unique: true
+    t.index ["add_on_id"], name: "index_add_on_plans_on_add_on_id"
+    t.index ["membership_plan_id"], name: "index_add_on_plans_on_membership_plan_id"
+  end
+
+  create_table "add_on_units", force: :cascade do |t|
+    t.bigint "add_on_id", null: false
+    t.string "label", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "add_on_id, lower((label)::text)", name: "index_add_on_units_on_lower_label", unique: true
+    t.index ["active"], name: "index_add_on_units_on_active"
+    t.index ["add_on_id"], name: "index_add_on_units_on_add_on_id"
+  end
+
+  create_table "add_ons", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "description"
+    t.string "category", null: false
+    t.string "approval_mode", default: "immediate", null: false
+    t.string "identifier_mode", default: "none", null: false
+    t.string "identifier_label"
+    t.string "identifier_example"
+    t.boolean "visible", default: true, null: false
+    t.integer "display_order", default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "cost_mode", default: "tbd", null: false
+    t.index ["category"], name: "index_add_ons_on_category"
+    t.index ["display_order"], name: "index_add_ons_on_display_order"
+    t.index ["name"], name: "index_add_ons_on_name", unique: true
+    t.index ["visible"], name: "index_add_ons_on_visible"
+  end
+
   create_table "ai_ollama_profiles", force: :cascade do |t|
     t.bigint "ai_provider_id"
     t.string "api_key"
@@ -866,6 +906,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
     t.integer "application_backlog_overdue_days", default: 7, null: false
     t.boolean "training_agreement_enforcement_enabled", default: false, null: false
     t.datetime "training_agreement_enforcement_enabled_at"
+    t.integer "add_on_payment_grace_days", default: 7, null: false
     t.index ["building_access_training_topic_id"], name: "index_membership_settings_on_building_access_training_topic_id"
   end
 
@@ -1139,6 +1180,60 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
     t.index ["processed_at"], name: "index_recharge_payments_on_processed_at", order: :desc
     t.index ["recharge_id"], name: "index_recharge_payments_on_recharge_id", unique: true
     t.index ["user_id"], name: "index_recharge_payments_on_user_id"
+  end
+
+  create_table "recharge_product_entitlements", force: :cascade do |t|
+    t.bigint "recharge_product_id", null: false
+    t.bigint "add_on_plan_id", null: false
+    t.integer "quantity", default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["add_on_plan_id"], name: "index_recharge_product_entitlements_on_add_on_plan_id"
+    t.index ["recharge_product_id", "add_on_plan_id"], name: "index_recharge_product_entitlements_on_product_and_plan", unique: true
+    t.index ["recharge_product_id"], name: "index_recharge_product_entitlements_on_recharge_product_id"
+  end
+
+  create_table "recharge_products", force: :cascade do |t|
+    t.string "external_product_id", default: "", null: false
+    t.string "external_variant_id", default: "", null: false
+    t.string "product_title"
+    t.string "variant_title"
+    t.string "sku"
+    t.decimal "last_seen_price", precision: 12, scale: 2
+    t.boolean "includes_membership", default: false, null: false
+    t.boolean "ignored", default: false, null: false
+    t.datetime "reviewed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["external_product_id", "external_variant_id"], name: "index_recharge_products_on_external_ids", unique: true
+  end
+
+  create_table "recharge_subscriptions", force: :cascade do |t|
+    t.string "recharge_id", null: false
+    t.bigint "user_id"
+    t.bigint "recharge_product_id"
+    t.string "customer_id"
+    t.string "status"
+    t.string "product_title"
+    t.string "variant_title"
+    t.string "sku"
+    t.string "external_product_id"
+    t.string "external_variant_id"
+    t.decimal "price", precision: 12, scale: 2
+    t.integer "quantity", default: 1, null: false
+    t.datetime "next_charge_at"
+    t.datetime "cancelled_at"
+    t.datetime "last_synced_at"
+    t.jsonb "raw_attributes", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_recharge_subscriptions_on_customer_id"
+    t.index ["external_product_id", "external_variant_id"], name: "index_recharge_subscriptions_on_external_ids"
+    t.index ["raw_attributes"], name: "index_recharge_subscriptions_on_raw_attributes", using: :gin
+    t.index ["recharge_id"], name: "index_recharge_subscriptions_on_recharge_id", unique: true
+    t.index ["recharge_product_id"], name: "index_recharge_subscriptions_on_recharge_product_id"
+    t.index ["status"], name: "index_recharge_subscriptions_on_status"
+    t.index ["user_id"], name: "index_recharge_subscriptions_on_user_id"
   end
 
   create_table "reminder_deliveries", force: :cascade do |t|
@@ -1460,6 +1555,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
     t.index ["training_topic_id"], name: "index_trainings_on_training_topic_id"
   end
 
+  create_table "user_add_ons", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "add_on_id", null: false
+    t.bigint "membership_plan_id"
+    t.bigint "add_on_unit_id"
+    t.string "identifier"
+    t.string "status", default: "pending", null: false
+    t.date "started_on"
+    t.date "ended_on"
+    t.bigint "approved_by_id"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "payment_status", default: "not_tracked", null: false
+    t.datetime "payment_status_changed_at"
+    t.bigint "recharge_subscription_id"
+    t.index "add_on_id, lower((identifier)::text)", name: "index_user_add_ons_on_identifier_while_held", unique: true, where: "(((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('active'::character varying)::text])) AND (identifier IS NOT NULL))"
+    t.index ["add_on_id"], name: "index_user_add_ons_on_add_on_id"
+    t.index ["add_on_unit_id"], name: "index_user_add_ons_on_add_on_unit_id"
+    t.index ["add_on_unit_id"], name: "index_user_add_ons_on_unit_while_held", unique: true, where: "(((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('active'::character varying)::text])) AND (add_on_unit_id IS NOT NULL))"
+    t.index ["approved_by_id"], name: "index_user_add_ons_on_approved_by_id"
+    t.index ["membership_plan_id"], name: "index_user_add_ons_on_membership_plan_id"
+    t.index ["started_on"], name: "index_user_add_ons_on_started_on"
+    t.index ["payment_status"], name: "index_user_add_ons_on_payment_status"
+    t.index ["recharge_subscription_id"], name: "index_user_add_ons_on_recharge_subscription_id"
+    t.index ["status"], name: "index_user_add_ons_on_status"
+    t.index ["user_id"], name: "index_user_add_ons_on_user_id"
+  end
+
   create_table "user_interests", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "interest_id", null: false
@@ -1554,6 +1678,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
     t.boolean "use_full_name_for_greeting", default: true, null: false
     t.boolean "use_username_for_greeting", default: false, null: false
     t.string "username"
+    t.integer "unclaimed_add_on_payments_count", default: 0, null: false
     t.boolean "announce_arrivals", default: false, null: false
     t.index ["authentik_attributes"], name: "index_users_on_authentik_attributes", using: :gin
     t.index ["authentik_dirty"], name: "index_users_on_authentik_dirty"
@@ -1574,6 +1699,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
     t.index ["paypal_account_id"], name: "index_users_on_paypal_account_id"
     t.index ["recharge_customer_id"], name: "index_users_on_recharge_customer_id"
     t.index ["slack_signup_reminder_sent_at"], name: "index_users_on_slack_signup_reminder_sent_at"
+    t.index ["unclaimed_add_on_payments_count"], name: "index_users_on_unclaimed_add_on_payments_count"
     t.index ["username"], name: "index_users_on_username", unique: true, where: "(username IS NOT NULL)"
   end
 
@@ -1584,6 +1710,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
   add_foreign_key "access_logs", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "add_on_plans", "add_ons"
+  add_foreign_key "add_on_plans", "membership_plans"
+  add_foreign_key "add_on_units", "add_ons"
   add_foreign_key "ai_ollama_profiles", "ai_providers", on_delete: :nullify
   add_foreign_key "announcer_runs", "access_logs", on_delete: :nullify
   add_foreign_key "announcer_runs", "announcers"
@@ -1671,6 +1800,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
   add_foreign_key "queued_mails", "users", column: "recipient_id"
   add_foreign_key "queued_mails", "users", column: "reviewed_by_id"
   add_foreign_key "recharge_payments", "users"
+  add_foreign_key "recharge_product_entitlements", "add_on_plans"
+  add_foreign_key "recharge_product_entitlements", "recharge_products"
+  add_foreign_key "recharge_subscriptions", "recharge_products"
+  add_foreign_key "recharge_subscriptions", "users"
   add_foreign_key "rfids", "users"
   add_foreign_key "role_privileges", "privileges"
   add_foreign_key "role_privileges", "roles"
@@ -1697,6 +1830,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
   add_foreign_key "trainings", "users", column: "paused_by_id", on_delete: :nullify
   add_foreign_key "trainings", "users", column: "trainee_id"
   add_foreign_key "trainings", "users", column: "trainer_id"
+  add_foreign_key "user_add_ons", "add_on_units"
+  add_foreign_key "user_add_ons", "add_ons"
+  add_foreign_key "user_add_ons", "membership_plans"
+  add_foreign_key "user_add_ons", "recharge_subscriptions", on_delete: :nullify
+  add_foreign_key "user_add_ons", "users"
+  add_foreign_key "user_add_ons", "users", column: "approved_by_id"
   add_foreign_key "user_interests", "interests"
   add_foreign_key "user_interests", "users"
   add_foreign_key "user_links", "users"

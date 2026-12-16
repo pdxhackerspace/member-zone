@@ -1,0 +1,9 @@
+Add-on removed
+
+Hello <%= @user.display_name %>,
+
+<%= @add_on_name %><% if @add_on_identifier.present? %> (<%= @add_on_identifier %>)<% end %> is no longer on your account.
+
+Cost: <%= @add_on_cost %>
+
+View your add-ons: <%= @add_ons_url %>

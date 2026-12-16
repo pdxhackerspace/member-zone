@@ -1,0 +1,35 @@
+<% if @unclaimed_payers.any? %>
+  <div class="card shadow-sm border-0 mb-3" id="paying-nothing-claimed">
+    <div class="card-body py-2">
+      <div class="h-section-label mb-2">Paying, nothing claimed</div>
+      <ul class="list-unstyled mb-0 text-13">
+        <% @unclaimed_payers.each do |member| %>
+          <li>
+            <%= link_to member.display_name, user_path(member), class: "text-decoration-none" %>
+            <span class="text-secondary">· <%= member.unclaimed_add_on_payments_count %> unclaimed</span>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>
+
+<% if @unlinked_subscriptions.any? %>
+  <div class="card shadow-sm border-0 mb-3" id="unlinked-subscriptions">
+    <div class="card-body py-2">
+      <div class="h-section-label mb-2">Unlinked subscriptions</div>
+      <% @unlinked_subscriptions.each do |subscription| %>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2 text-13">
+          <span><%= subscription.label %></span>
+          <span class="text-secondary"><%= subscription.customer_id %></span>
+          <%= form_with url: link_recharge_subscription_path(subscription), method: :post, class: "d-flex gap-2" do %>
+            <label class="visually-hidden" for="link-email-<%= subscription.id %>">Member email</label>
+            <input id="link-email-<%= subscription.id %>" name="email" type="email" class="form-control form-control-sm"
+                   placeholder="Member email" autocomplete="off">
+            <button class="btn btn-outline-secondary btn-sm" type="submit">Link to member</button>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

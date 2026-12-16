@@ -66,6 +66,8 @@ class Privilege < ApplicationRecord
     { key: 'plans.view_hidden', label: 'View hidden membership plans', category: 'Plans & payments' },
     { key: 'plans.manage', label: 'Create, edit, and delete plans', category: 'Plans & payments' },
     { key: 'plans.manual_payments', label: 'Record manual dues', category: 'Plans & payments' },
+    { key: 'add_ons.manage', label: 'Create, edit, and delete add-ons', category: 'Plans & payments' },
+    { key: 'add_ons.assign', label: 'Assign and review member add-ons', category: 'Plans & payments' },
     { key: 'membership_settings.manage', label: 'Edit grace periods and dues windows', category: 'Plans & payments' },
     { key: 'payments.view', label: 'View payment records', category: 'Plans & payments' },
     { key: 'payments.link', label: 'Link payments to members', category: 'Plans & payments' },

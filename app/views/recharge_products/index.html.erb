@@ -1,0 +1,49 @@
+<% unmapped = @products.count(&:unmapped?) %>
+<% summary = capture do %>
+  <span class="text-body"><%= @products.size %></span>
+  <%= "product".pluralize(@products.size) %>
+  <% if unmapped.positive? %>
+    · <span class="text-warning"><%= unmapped %></span> unmapped
+  <% end %>
+<% end %>
+<%= render "shared/list_page_header", title: "Shopify products", summary: summary %>
+
+<% if @products.any? %>
+  <div class="card shadow-sm border-0">
+    <div class="table-responsive">
+      <table class="table table-compact mb-0 align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col">Variant</th>
+            <th scope="col">SKU</th>
+            <th scope="col" class="num">Last price</th>
+            <th scope="col" class="num">Subscribers</th>
+            <th scope="col">Pays for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @products.each do |product| %>
+            <tr>
+              <td>
+                <% if product.unmapped? %>
+                  <span class="status-dot status-warning me-1" title="Not mapped"></span>
+                <% end %>
+                <%= product.product_title.presence || "Untitled" %>
+              </td>
+              <td class="text-secondary"><%= product.variant_title.presence || "—" %></td>
+              <td class="text-secondary"><%= product.sku.presence || "—" %></td>
+              <td class="num"><%= product.last_seen_price ? list_money_tag(product.last_seen_price) : tag.span("—", class: "text-secondary") %></td>
+              <td class="num <%= "text-secondary" if @subscriber_counts[product.id].to_i.zero? %>">
+                <%= @subscriber_counts[product.id].to_i %>
+              </td>
+              <td><%= render "recharge_products/mapping_form", product: product %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% else %>
+  <%= render "shared/list_empty", message: "No Shopify products yet. They appear when a subscription syncs.", icon: "bag" %>
+<% end %>

@@ -1,0 +1,32 @@
+<div class="mb-3">
+  <%= link_to "‹ #{@member.display_name}", user_path(@member), class: "text-info-emphasis text-decoration-none text-13" %>
+  <h1 class="h-page-title mb-0 mt-2">Assign an add-on</h1>
+  <div class="text-13 text-secondary mt-1">Adds it to <%= @member.display_name %>'s account.</div>
+</div>
+
+<% if @add_on %>
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <div class="h-section-label mb-3"><%= @add_on.name %></div>
+      <%= form_with url: user_add_ons_path, method: :post do %>
+        <%= hidden_field_tag :user_id, @member.id %>
+        <%= render "request_fields", add_on: @add_on, user_add_on: @user_add_on, manage: true %>
+        <%= submit_tag "Assign", class: "btn btn-primary btn-sm" %>
+        <%= link_to "Back", new_user_add_on_path(user_id: @member.id), class: "btn btn-outline-secondary btn-sm" %>
+      <% end %>
+    </div>
+  </div>
+<% elsif @add_ons.any? %>
+  <div class="row g-2">
+    <% @add_ons.each do |add_on| %>
+      <div class="col-md-6">
+        <%= link_to new_user_add_on_path(user_id: @member.id, add_on_id: add_on.id), class: "action-card" do %>
+          <div class="action-card-title"><%= add_on.name %></div>
+          <div class="action-card-desc"><%= add_on.category %> · <%= add_on.price_summary %></div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <%= render "shared/list_empty", message: "No add-ons have been configured yet.", icon: "box" %>
+<% end %>

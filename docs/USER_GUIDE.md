@@ -29,7 +29,7 @@ Two things are worth knowing about how the numbers behave:
 
 The **Send now** button runs the reminder immediately against everyone the cadence says is due; it does not skip ahead of anyone's timing.
 
-Every parking permit and ticket email ends with a link to the notice it is about, so the member can open it, add a note, or clear it without hunting through their profile. The link is the `{{parking_notice_url}}` variable, and it points at the member's own view of the notice rather than the admin page.
+Every parking permit and ticket email ends with a link to the notice it is about, so the member can open it, add a note, or clear it without hunting through their profile. The link is the `{{parking_notice_url}}` variable, and it points at the member's own view of the notice rather than the admin page. The issued email and every reminder also carry a button that clears the notice. See [Parking notice reminders](#parking-notice-reminders).
 
 A permit or ticket can list **multiple members**. Everyone on the notice sees it on their parking tab, can clear it (unless it requires admin clearance), and receives the issued and reminder emails. When creating a permit, members can add other active members whose profiles are visible to them (search by username). Staff can add anyone when creating or editing a notice. Newly added members receive the issued email when they are put on an existing notice.
 
@@ -139,6 +139,10 @@ Changing the interval or the maximum changes which days those four emails land o
 
 Each notice runs its own sequence, so clearing one has no effect on another. Giving a notice a new expiration date starts its sequence over from the warning.
 
+The issued email, and each of the four reminders, includes a button that clears the notice. The issued email introduces it as the thing to do once the project has been moved; every reminder that follows carries a fresh one. The button works for 24 hours from the moment the email is sent. A message held for review gets its link when it is sent, not when it was queued, so the wait does not use up the 24 hours. The button opens a page where the member confirms. It does not sign them in, and pressing it again — or after the notice was already cleared — does nothing further. Once the button has stopped working, they clear the notice from their parking tab.
+
+The button is `{{parking_clear_html}}` in the HTML body and `{{parking_clear_text}}` in the plain-text body. `{{parking_clear_url}}` is the address on its own, and `{{parking_clear_deadline}}` is the time it stops working, with the time zone. Leave the first two in if you reword the email.
+
 ### Parking arrival reminder
 
 Emails a member when they badge in at an outside door and still have an open permit or ticket. Disabled by default. Members can hush it from Notifications; doing so does not stop the expiration reminders above, and it does not stop arrival announcements.
@@ -223,7 +227,7 @@ Open **Settings → Core groups and Authentik naming**. **New core group** asks 
 
 To use a core group from an application, edit that application's group, choose **Sync with group**, and pick the core group. The application group copies the core group's members into its own Authentik group, the same way it already copies another application group. A core group that an application still uses cannot be deleted; the page names the groups that use it.
 
-The same settings page lists the built-in groups and the Authentik prefixes. **Edit naming**, **Login branding**, and **Provision core groups** are in the **⋯** menu. Provision creates any missing built-in groups and syncs them to Authentik.
+The same settings page lists the built-in groups and the Authentik prefixes. **Edit naming**, **Login branding**, and **Provision core groups** sit beside **New core group** on a wide screen, and fold into the **⋯** menu on a narrow one. Provision creates any missing built-in groups and syncs them to Authentik.
 
 ## List pages
 
@@ -380,7 +384,7 @@ Replying does not remove it. The request stays there for every trainer of the to
 
 Each topic's page in the training catalog ends with **Resources**, after Trainers and Trained members: the topic's links and the documents you are allowed to open. Trained members are listed only when the topic allows it, or when you are an administrator or trained in the topic's parent — see [Trained members and contacting them](#trained-members-and-contacting-them).
 
-People who hold *Edit topic resource links* for a topic (Area leads and curators get it through their role, and it reaches that topic's subtopics) can add, edit, and remove links right there. **Edit** opens the link in place, and **Remove link** is under the ⋯ menu. People who can manage the topic's documents (trainers for it, or holders of *Manage topic documents*) get **Add document** and an **Edit** button on each document. Changes bring you back to the topic page.
+People who hold *Edit topic resource links* for a topic (Area leads and curators get it through their role, and it reaches that topic's subtopics) can add, edit, and remove links right there. **Edit** opens the link in place, and **Remove** sits beside it. People who can manage the topic's documents (trainers for it, or holders of *Manage topic documents*) get **Add document** and an **Edit** button on each document. Changes bring you back to the topic page.
 
 When training resource updates are enabled, each link also says when its page was last checked, when the contents last changed, or that the page can't be read. Members who cannot edit the links do not see that.
 
@@ -486,3 +490,55 @@ The state dropdown on the member edit form overrides all of that and puts a memb
 ### Emergency access override
 
 Ticking **Emergency active override** on a member gives them access regardless of their dues. It does not apply to banned or deceased members, and it is shown as a banner on their profile so it does not get forgotten.
+
+## Add-ons
+
+Add-ons are things a member holds in addition to membership: a locker, a storage bin, a shelf. They are configured in the catalog, and each one a member holds is a separate row. Ending one keeps the row and marks it ended. Nothing ends on its own when a membership lapses.
+
+### Catalog
+
+Settings → **Add-on catalog** (privilege `add_ons.manage`).
+
+Each add-on has a name, a category, and a description. Category is free text; the form suggests categories already in use.
+
+**Approval.** Immediate add-ons are active as soon as a member adds them. Add-ons that require approval stay pending until someone approves or declines them.
+
+**Enabled.** An enabled add-on is one members can add. Disable it to stop new requests. Anyone who already has it still sees it on their account, and it stays on the member add-ons list. Staff can still assign a disabled add-on.
+
+**Identifier.** An add-on can need no identifier, a value the member types (a locker number, with an example shown as the hint), or a unit picked from inventory. Inventory units are added one at a time or as a range such as `1-40`. Deactivate a unit instead of deleting it. A unit that someone holds cannot be given to anyone else until that holding ends. Labels and typed identifiers are compared without regard to case, so `b-12` is the same locker as `B-12`. Asking for one that is already in use is refused.
+
+**Payment.** Cost starts as **TBD** until you mark the add-on free or attach a supplementary plan. Tick one or more supplementary plans to offer ways to pay. The price is the plan's price, so two plans can cost different amounts. The plan a member chose is what that holding costs. A holding with no plan stays TBD even after plans are added later.
+
+The catalog lists how many people currently hold each add-on, and for inventory add-ons how many units are in use.
+
+### Reviewing what members hold
+
+**Add-ons** in the payments navigation, and Settings → **Member add-ons** (privilege `add_ons.assign`). The count next to the name is the number of requests waiting for approval.
+
+The list shows pending and active holdings, pending first. Filter by category, add-on, status, payment, or members who are not active. A warning dot marks a holding whose member is not an active member. Payment is **Paid**, **Unpaid**, **Payment stopped**, or **Not tracked**. Export CSV downloads the filtered list and includes the payment column.
+
+**Recheck payment** on a row runs the match again for that member. Pending requests keep Approve and Decline instead; approving or ending a holding rechecks payment on its own.
+
+Two panels sit above the list when they have anything to show. **Paying, nothing claimed** names members whose Shopify subscription pays for an add-on they have not added. **Unlinked subscriptions** are active Shopify subscriptions that match no member; paste the member's email to link one. Linking also stores the Recharge customer id when the member does not already have one.
+
+Approve or decline a pending request from the list. Approving emails the member and, when they chose a plan, attaches that supplementary plan to their account. Declining emails them and does not attach a plan. The plan stays on the account while any other active add-on still uses it, and comes off when the last one ends.
+
+On a member's profile, the Add-ons card assigns an add-on, edits the identifier or payment option, and ends a holding. Assigning something that would otherwise need approval starts it active. Adding one, changing it, or removing it emails the member and writes a journal entry that names the add-on, the identifier, the cost, and each field that changed. Staff notes are in the journal and not in the email. Members can turn the emails off under Notifications.
+
+When a holding is paid through Shopify, the card says so and names the subscription, its price, and the next charge. Payment needed and payment stopped show on the card as well. Ending an add-on is still a staff action: a stopped payment does not remove the add-on.
+
+### Your add-ons
+
+On your own profile, **Your add-ons** lists what you hold and anything still waiting for approval, with the identifier and the cost (Free, TBD, or a price). An add-on that has been disabled still shows here when it is already on your account.
+
+**Add an add-on** lists the add-ons that are enabled. You type an identifier, pick a free unit, or skip that step, depending on how the add-on is set up. If there is more than one way to pay, you choose one; a single option is shown; otherwise the page says Free or TBD. A locker number someone else already holds, in any capitalization, is refused.
+
+After you submit, the page shows a payment link when the plan has one and Shopify is not already paying for it. **Paid via Shopify** means a subscription covers it, and the pay button stays hidden. **Payment needed** means nothing covers it yet. **Payment stopped** means a subscription used to cover it and no longer does; the add-on stays on your account. A request that needs approval says it is waiting, and you can cancel it. You can end an add-on that is already on your account.
+
+If you are paying for an add-on you have not added, the card says so and links you to claim it. You get an email when an add-on is added, when it changes, and when it is removed, and again when a request is approved or declined. Once the grace period has passed you are reminded to pay for an unpaid add-on, and you are emailed once when a subscription stops covering one. Those use the same add-on notification switch as the other add-on emails. Turn them off under Notifications. Staff notes are not shown.
+
+### Shopify products
+
+Settings → **Shopify products** (privilege `add_ons.manage`). Products appear when a subscription syncs. Each row says whether that Shopify product includes membership, should be ignored, and which add-on plans it pays for, with a quantity. Save a row to recheck everyone subscribed to it.
+
+The admin dashboard lists add-ons that stopped being paid, add-ons unpaid past the grace period, members paying for something they have not claimed, Shopify products that are not mapped, and Shopify subscriptions that are not linked to a member. Unpaid add-ons still inside the grace period are not listed. The grace period is **Add-on payment grace period** under Membership settings. A product with no active subscriber is not a dashboard item; the settings count includes every unmapped product.

@@ -20,8 +20,9 @@
   <% end %>
 
   <% if @active_tab == :admin_dashboard %>
-  <% attention_need = @dashboard_attention_items.reject { |i| i[:ok] } %>
-  <% attention_ok = @dashboard_attention_items.select { |i| i[:ok] } %>
+  <% visible_attention = @dashboard_attention_items.select { |item| item[:privilege].blank? || can?(item[:privilege]) } %>
+  <% attention_need = visible_attention.reject { |i| i[:ok] } %>
+  <% attention_ok = visible_attention.select { |i| i[:ok] } %>
   <% urgent_attention_count = attention_need.count { |i| i[:tier] == :urgent } %>
   <% important_attention_count = attention_need.count { |i| i[:tier] == :important } %>
 

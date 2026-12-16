@@ -39,6 +39,18 @@ module Roles
       assert_equal ['Included'], document[:roles].pluck(:name)
     end
 
+    test 'add-on privileges round-trip by key' do
+      role = Role.create!(name: 'Locker desk',
+                          privileges: Privilege.where(key: %w[add_ons.manage add_ons.assign]))
+      json = DefinitionExport.new(roles: Role.where(id: role.id)).to_json
+      role.destroy!
+
+      result = DefinitionImport.call(json, mode: 'replace')
+
+      assert_predicate result, :success?
+      assert_equal %w[add_ons.assign add_ons.manage], Role.find_by!(name: 'Locker desk').privilege_keys.sort
+    end
+
     test 'to_json produces a document the importer accepts' do
       role = Role.create!(name: 'Round trip', privileges: Privilege.where(key: 'payments.view'))
       TrainingTopicRole.create!(training_topic: @topic, role: role, member_source: 'trained_in')

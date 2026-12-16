@@ -60,11 +60,27 @@ class QueuedMail
       EmailTemplateMailer::RenderedMail.new(
         to: dest,
         subject: rendered[:subject],
-        body_html: rendered[:body_html],
-        body_text: body_text,
+        body_html: stamped_body(rendered[:body_html], :html),
+        body_text: stamped_body(body_text, :text),
         mailer_action: mailer_action,
         user: @user,
         verification_token: @verification_token
+      )
+    end
+
+    # The retry row keeps the markers (see +queue_for_retry+). Only the message handed to the
+    # mail server carries a live link.
+    def stamped_body(body, format)
+      return body.to_s unless body.to_s.include?(ParkingNotices::ClearLink::MARKER_PREFIX)
+
+      ParkingNotices::ClearLink.stamp(body, queued_mail: stamp_context, format: format)
+    end
+
+    def stamp_context
+      @stamp_context ||= QueuedMail.new(
+        mailer_action: mailer_action,
+        recipient: recipient_user,
+        mailer_args: queued_mail_attrs[:mailer_args]
       )
     end
 

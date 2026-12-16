@@ -15,7 +15,7 @@
     <strong>This token will be refused for now.</strong>
     <% if @api_token.service? %>
       The service account <%= link_to @api_token.user.display_name, user_path(@api_token.user) %> is inactive.
-      Activate it (⋯ → Activate on its profile) and the token starts working — no need to make a new one.
+      Activate it on its profile and the token starts working — no need to make a new one.
     <% else %>
       <%= @api_token.user == current_user ? 'Your membership is' : "#{@api_token.user.display_name}'s membership is" %>
       not active. The token starts working when it is.

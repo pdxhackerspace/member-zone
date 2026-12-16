@@ -41,18 +41,11 @@
                   </div>
                 <% end %>
               </details>
-              <div class="dropdown">
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-                        aria-expanded="false" aria-label="More actions for <%= link.title %>">&hellip;</button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                  <li>
-                    <%= button_to 'Remove link',
-                                  training_topic_link_path(@training_topic, link, return_to: 'topic_page'),
-                                  method: :delete, class: 'dropdown-item text-danger',
-                                  data: { turbo_confirm: "Remove \"#{link.title}\"?" } %>
-                  </li>
-                </ul>
-              </div>
+              <%= action_menu(html: { class: 'ms-2' }, aria_label: "More actions for #{link.title}") do |menu| %>
+                <% menu.button 'Remove',
+                               training_topic_link_path(@training_topic, link, return_to: 'topic_page'),
+                               method: :delete, danger: true, confirm: "Remove \"#{link.title}\"?" %>
+              <% end %>
             </div>
           <% else %>
             <div class="topic-resource d-flex align-items-center gap-2">

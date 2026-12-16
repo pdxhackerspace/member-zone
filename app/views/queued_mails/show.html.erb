@@ -17,7 +17,6 @@
   </div>
 
   <% can_approve = @queued_mail.pending? && can?(:'queued_mail.approve') %>
-  <% kebab = can_approve || (@queued_mail.pending? && @queued_mail.can_regenerate? && current_user_admin?) %>
   <div class="d-flex gap-2 align-items-center flex-shrink-0">
     <% if @queued_mail.delivery_failed? && current_user_admin? %>
       <%= button_to 'Retry sending', retry_queued_mail_path(@queued_mail), method: :post,
@@ -31,27 +30,15 @@
     <% if @queued_mail.pending? && can?(:'queued_mail.edit') %>
       <%= link_to 'Edit', edit_queued_mail_path(@queued_mail), class: 'btn btn-outline-secondary btn-sm' %>
     <% end %>
-    <% if kebab %>
-      <div class="dropdown">
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-                aria-expanded="false" aria-label="More actions">&hellip;</button>
-        <ul class="dropdown-menu dropdown-menu-end">
-          <% if @queued_mail.can_regenerate? && current_user_admin? %>
-            <li>
-              <%= button_to 'Regenerate from template', regenerate_queued_mail_path(@queued_mail), method: :post,
-                            class: 'dropdown-item',
-                            data: { turbo_confirm: 'This will overwrite the current message with a fresh render from the template. Continue?' } %>
-            </li>
-          <% end %>
-          <% if can_approve %>
-            <li>
-              <%= button_to 'Reject', reject_queued_mail_path(@queued_mail), method: :post,
-                            class: 'dropdown-item text-danger',
-                            data: { turbo_confirm: 'Reject this email? It will not be sent.' } %>
-            </li>
-          <% end %>
-        </ul>
-      </div>
+    <%= action_menu do |menu| %>
+      <% if @queued_mail.pending? && @queued_mail.can_regenerate? && current_user_admin? %>
+        <% menu.button 'Regenerate from template', regenerate_queued_mail_path(@queued_mail), method: :post,
+                       confirm: 'This will overwrite the current message with a fresh render from the template. Continue?' %>
+      <% end %>
+      <% if can_approve %>
+        <% menu.button 'Reject', reject_queued_mail_path(@queued_mail), method: :post, danger: true,
+                       confirm: 'Reject this email? It will not be sent.' %>
+      <% end %>
     <% end %>
   </div>
 </div>

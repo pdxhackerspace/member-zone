@@ -1,0 +1,8 @@
+<h1>Add-on changed</h1>
+<p>Hello <%= @user.display_name %>,</p>
+<p><strong><%= @add_on_name %></strong><% if @add_on_identifier.present? %> (<%= @add_on_identifier %>)<% end %> on your account was changed.</p>
+<% @add_on_changes.to_s.lines.each do |line| %>
+  <p><%= line.strip %></p>
+<% end %>
+<p>Cost: <%= @add_on_cost %></p>
+<p><a href="<%= @add_ons_url %>">View your add-on</a></p>

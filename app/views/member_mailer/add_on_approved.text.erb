@@ -1,0 +1,9 @@
+Add-on approved
+
+Hello <%= @user.display_name %>,
+
+Your request for <%= @add_on_name %><% if @add_on_identifier.present? %> (<%= @add_on_identifier %>)<% end %> was approved.
+
+Cost: <%= @add_on_cost %>
+
+View your add-on: <%= @add_ons_url %>

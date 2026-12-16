@@ -3,17 +3,10 @@
   <% if MemberSource.enabled?('sheet') %>
     <%= button_to 'Sync now', sync_sheet_entries_path, method: :post,
                   class: 'btn btn-primary btn-sm', data: { turbo: false } %>
-    <div class="dropdown">
-      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
-              aria-expanded="false" aria-label="More actions">&hellip;</button>
-      <ul class="dropdown-menu dropdown-menu-end">
-        <li>
-          <%= button_to 'Sync to members', sync_to_users_sheet_entries_path, method: :post,
-                        class: 'dropdown-item', data: { turbo: false } %>
-        </li>
-        <li><%= link_to 'Test', test_sheet_entries_path, class: 'dropdown-item', data: { turbo: false } %></li>
-      </ul>
-    </div>
+    <%= action_menu do |menu| %>
+      <% menu.button 'Sync to members', sync_to_users_sheet_entries_path, method: :post, turbo: false %>
+      <% menu.item 'Test', test_sheet_entries_path, turbo: false %>
+    <% end %>
   <% else %>
     <button class="btn btn-outline-secondary btn-sm" disabled title="Google Sheet source is disabled">
       Sync now

@@ -1,0 +1,25 @@
+<%# locals: (entries:, mode:, fixed:, aria_label:, html:) %>
+<%# One real entry is a button. Up to inline_up_to entries are buttons from md up and a menu
+    below it. More than that is a menu at every width. Both copies are in the DOM; Bootstrap
+    display utilities pick one. No JavaScript decides. %>
+<%= tag.div(**html) do %>
+  <% if mode == :single %>
+    <%= action_menu_inline_group(entries) %>
+  <% else %>
+    <% if mode == :responsive %>
+      <div class="action-menu-inline d-none d-md-flex gap-2 align-items-center">
+        <%= action_menu_inline_group(entries) %>
+      </div>
+    <% end %>
+    <div class="<%= mode == :responsive ? 'dropdown d-md-none' : 'dropdown' %>">
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown"
+              aria-expanded="false" aria-label="<%= aria_label %>" title="<%= aria_label %>"
+              <% if fixed %>data-bs-popper-config='{"strategy":"fixed"}'<% end %>>⋯</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <% entries.each do |entry| %>
+          <%= action_menu_list_item(entry) %>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+<% end %>

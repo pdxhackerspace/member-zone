@@ -95,6 +95,8 @@ Custom core groups — a trusted-admins list, for example — are manual `Applic
 
 `GET /metrics` is a Prometheus endpoint gated by the `METRICS_TOKEN` bearer token (`docs/metrics.md`); unset, it 404s and nothing is recorded. Collectors in `app/services/metrics/` read state at scrape time; `Metrics::Recorder` counts jobs and requests into Redis as they happen. Label values must stay bounded — never a member, an id, or free text.
 
+`GET /rag.json` returns approved interest names and member-offered training topics. Signed-in members can read it. `RAG_TOKEN`, sent as `?token=` or a bearer header, lets a machine client read that list and nothing else (`docs/rag.md`). Unset, the endpoint stays login-only.
+
 ### Background jobs
 
 Sidekiq with sidekiq-cron; recurring jobs are declared inline in `config/initializers/sidekiq.rb`. **Never add `config.active_job.queue_name_prefix`** — it double-prefixes with sidekiq-cron's `active_job: true` and creates ghost queues. Queues are plain (`default`, `mailers`); cron entries use `active_job: true` and no explicit `queue:`.
@@ -104,7 +106,7 @@ Sidekiq with sidekiq-cron; recurring jobs are declared inline in `config/initial
 - **Style:** single-quoted strings, 120-char lines, no `# frozen_string_literal: true` comments, all new RuboCop cops enabled. Pre-existing violations are grandfathered in `.rubocop_todo.yml`; new code must satisfy the Metrics limits in `.rubocop.yml` (method 25 lines, class 250 lines) — extracting a module is the usual fix when a class outgrows the limit.
 - **Tests:** Minitest, `fixtures :all`, parallelized by processor count. Model tests in `test/models/`, service tests in `test/services/`, system tests (Capybara + Selenium) in `test/system/`.
 - **Migrations:** reversible; add indexes for columns used in `WHERE`/`ORDER BY`/`JOIN`; new required columns on existing tables get `null: false` with a default. `jsonb` columns holding raw API payloads (`authentik_attributes`, `raw_attributes`) are GIN-indexed and queried through `with_attribute` scopes.
-- **Views:** the UI has a specific design system documented in `.cursor/rules/ui.mdc` — read it before writing templates. Highlights: color only where it encodes meaning, at most one `btn-primary` per region, `-subtle` badges only, status dots over pills for the common case, `.table-compact` density, and the component classes in `refresh.css` rather than inline styles. Member-facing views layer onto the same structure as admin views with admin affordances removed and second-person voice.
+- **Views:** the UI has a specific design system documented in `.cursor/rules/ui.mdc` — read it before writing templates. Highlights: color only where it encodes meaning, at most one `btn-primary` per region, `-subtle` badges only, status dots over pills for the common case, `.table-compact` density, and the component classes in `refresh.css` rather than inline styles. Overflow menus go through `action_menu`; never a one-item `⋯`. Member-facing views layer onto the same structure as admin views with admin affordances removed and second-person voice.
 - **Docs:** update `README.md` for setup/dependency/architecture changes and `docs/USER_GUIDE.md` for user-facing feature changes.
 
 ## Branch and release model

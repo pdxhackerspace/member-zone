@@ -302,6 +302,8 @@ The documentation is generated from two sources, and contract tests hold the API
 
 `GET /metrics` serves Prometheus metrics — members by state, application and mail backlogs, integration health, Sidekiq queues, servers and cron schedule, and per-job and per-action counters and durations. It is off until `METRICS_TOKEN` is set (on both the web and Sidekiq containers), and requires that value as a bearer token. See [`docs/metrics.md`](docs/metrics.md) for the scrape configuration, the full metric list, and example alerts.
 
+`GET /rag.json` returns approved interest names and the training topics offered to members, for a chatbot's vocabulary. Signed-in members can read it. Set `RAG_TOKEN` on the web container and a machine client may send it as `?token=` or `Authorization: Bearer`; that secret opens only this endpoint. See [`docs/rag.md`](docs/rag.md).
+
 ## Roles and Privileges
 
 Privileges bundle into roles, roles attach to training topics, and holding a topic confers that topic's roles. Members are never granted privileges directly. `is_admin` remains a superuser bypass, so a misconfigured role cannot lock administrators out.

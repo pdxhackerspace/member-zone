@@ -44,10 +44,7 @@ module Reminders
     end
 
     def button(notice)
-      %(<a href="#{escape(clearance_url(notice))}" ) \
-        'style="display:inline-block;padding:8px 14px;background:#0d6efd;color:#ffffff;' \
-        'text-decoration:none;border-radius:4px;">' \
-        "#{escape(action_label(notice))}</a>"
+      ParkingNotices::ClearLink.button(url: clearance_url(notice), label: action_label(notice))
     end
 
     def action_label(notice)

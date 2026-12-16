@@ -1,0 +1,68 @@
+<%# Each status change carries its own privilege. Headers and dividers follow whatever
+    entries survive, and a single surviving entry is a button rather than a one-item menu. %>
+<% cancellable = @user.membership_state.in?(%w[current_member overdue_member new_member provisional_member]) %>
+<%= action_menu(html: { data: { action_key: 'members.actions' } }) do |menu| %>
+  <% menu.header 'Status changes' %>
+  <% if @user.service_account? %>
+    <% if @profile_caps[:toggle_active] %>
+      <% if @user.active? %>
+        <% menu.button 'Deactivate', deactivate_user_path(@user), method: :post, turbo: false,
+                       action_key: 'members.toggle_active' %>
+      <% else %>
+        <% menu.button 'Activate', activate_user_path(@user), method: :post, turbo: false,
+                       action_key: 'members.toggle_active' %>
+      <% end %>
+    <% end %>
+  <% elsif @user.emergency_active_override? && @profile_caps[:emergency_override] %>
+    <% menu.button 'Clear active override', clear_emergency_active_override_user_path(@user), method: :post,
+                   turbo: false, action_key: 'members.emergency_active_override' %>
+  <% elsif !@user.active? && !@user.terminal_membership_state? && @profile_caps[:emergency_override] %>
+    <% menu.modal 'Apply active override...', '#applyOverrideModal', action_key: 'members.emergency_active_override' %>
+  <% end %>
+  <% unless @user.service_account? %>
+    <% if @profile_caps[:sponsor] %>
+      <% if @user.is_sponsored? %>
+        <% menu.button 'Remove Sponsorship', unmark_sponsored_user_path(@user), method: :post, turbo: false,
+                       action_key: 'members.sponsor' %>
+      <% else %>
+        <% menu.button 'Sponsor...', mark_sponsored_user_path(@user), method: :post, turbo: false,
+                       action_key: 'members.sponsor' %>
+      <% end %>
+    <% end %>
+    <% if @profile_caps[:edit_membership] && cancellable %>
+      <% menu.modal 'Record cancellation...', '#recordCancellationModal', action_key: 'members.edit_membership' %>
+    <% end %>
+    <% if @profile_caps[:mark_deceased] %>
+      <% menu.modal 'Mark as deceased...', '#deceasedModal', action_key: 'members.mark_deceased' %>
+    <% end %>
+  <% end %>
+
+  <% menu.divider %>
+  <% if @profile_caps[:sync_authentik] %>
+    <% menu.header 'Sync' %>
+    <% if @user.authentik_id.present? && MemberSource.enabled?('member_zone') %>
+      <% menu.button 'Push to Authentik', sync_to_authentik_user_path(@user), method: :post, turbo: false,
+                     action_key: 'members.sync_authentik' %>
+    <% else %>
+      <% menu.button 'Push to Authentik', nil, disabled: true %>
+    <% end %>
+    <% if @user.authentik_id.present? && MemberSource.enabled?('authentik') %>
+      <% menu.button 'Pull from Authentik', sync_from_authentik_user_path(@user), method: :post, turbo: false,
+                     action_key: 'members.sync_authentik' %>
+    <% else %>
+      <% menu.button 'Pull from Authentik', nil, disabled: true %>
+    <% end %>
+  <% end %>
+
+  <% menu.divider %>
+  <% if @profile_caps[:ban] && !@user.service_account? %>
+    <% if @user.banned? %>
+      <% menu.button 'Lift ban', unban_user_path(@user), method: :post, turbo: false, action_key: 'members.ban' %>
+    <% else %>
+      <% menu.modal 'Ban...', '#banModal', danger: true, action_key: 'members.ban' %>
+    <% end %>
+  <% end %>
+  <% if @profile_caps[:delete] %>
+    <% menu.modal 'Delete member...', '#deleteMemberModal', danger: true, action_key: 'members.delete' %>
+  <% end %>
+<% end %>

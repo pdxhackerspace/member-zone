@@ -1,0 +1,7 @@
+Add-on declined
+
+Hello <%= @user.display_name %>,
+
+Your request for <%= @add_on_name %><% if @add_on_identifier.present? %> (<%= @add_on_identifier %>)<% end %> was declined.
+
+View your add-ons: <%= @add_ons_url %>

@@ -36,8 +36,16 @@ module QueuedMailMailerArgs
         [user, extra_args.slice(:update_count, :updated_topics, :resource_updates_html, :resource_updates_text,
                                 :profile_url)]
       else
-        [user]
+        generic_mailer_args(action, user, extra_args)
       end
+    end
+
+    def generic_mailer_args(action, user, extra_args)
+      actions = %w[add_on_requested add_on_added add_on_changed add_on_removed
+                   add_on_approved add_on_declined add_on_payment_needed add_on_payment_lapsed]
+      return [user, extra_args.slice(*AddOnMailVariables::KEYS)] if actions.include?(action.to_s)
+
+      [user]
     end
   end
 

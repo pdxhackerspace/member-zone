@@ -20,6 +20,7 @@ class MembershipSetting < ApplicationRecord
   validates :overdue_grace_period_days, presence: true, numericality: { greater_than_or_equal_to: 0 }
   validates :planless_payment_window_days, presence: true, numericality: { greater_than: 0 }
   validates :payment_currency_buffer_days, presence: true, numericality: { greater_than_or_equal_to: 0 }
+  validates :add_on_payment_grace_days, presence: true, numericality: { greater_than_or_equal_to: 0 }
 
   belongs_to :building_access_training_topic, class_name: 'TrainingTopic', optional: true
 
@@ -42,7 +43,8 @@ class MembershipSetting < ApplicationRecord
     payment_grace_period_days: 5,
     overdue_grace_period_days: 30,
     planless_payment_window_days: 32,
-    payment_currency_buffer_days: 2
+    payment_currency_buffer_days: 2,
+    add_on_payment_grace_days: 7
   }.freeze
 
   # Singleton pattern - only one row should exist
@@ -123,6 +125,11 @@ class MembershipSetting < ApplicationRecord
   # Extra days added to a plan's billing cycle when deciding whether a payment is still current.
   def self.payment_currency_buffer_days
     instance.payment_currency_buffer_days
+  end
+
+  # How long an unpaid add-on waits before the payment reminder starts.
+  def self.add_on_payment_grace_days
+    instance.add_on_payment_grace_days
   end
 
   # The topic whose training moves a new member into their pre-payment grace period.

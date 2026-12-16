@@ -295,6 +295,8 @@ Rails.application.routes.draw do
   end
 
   get "/search", to: "search#index", as: :search
+  # Chatbot vocabulary. Signed-in members, or RAG_TOKEN as ?token= or a bearer header.
+  # The secret is checked only in RagController. See docs/rag.md.
   get "/rag.json", to: "rag#index"
   get "/rag", to: "rag#index", defaults: { format: :json }
 
@@ -328,6 +330,31 @@ Rails.application.routes.draw do
     collection do
       get :manual_payments
       post :mark_dues_received
+    end
+  end
+  resources :add_ons, except: %i[new show] do
+    resources :units, only: %i[create update], controller: 'add_on_units'
+  end
+  resources :user_add_ons, only: %i[index new create edit update] do
+    collection do
+      get :export
+    end
+    member do
+      post :approve
+      post :decline
+      post :release
+      post :recheck_payment
+    end
+  end
+  resources :recharge_products, only: %i[index update]
+  resources :recharge_subscriptions, only: [] do
+    member do
+      post :link
+    end
+  end
+  resources :member_add_ons, only: %i[new create show] do
+    member do
+      post :release
     end
   end
   resources :rfid_readers, except: [:show] do

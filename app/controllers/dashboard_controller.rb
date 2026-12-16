@@ -120,6 +120,7 @@ class DashboardController < AuthenticatedController
     @ai_ollama_unconfigured = @ai_ollama_profiles.any? { |p| p.enabled? && p.effective_base_url.blank? }
 
     @emergency_active_override_count = User.non_service_accounts.where(emergency_active_override: true).count
+    @add_on_payment_attention = AddOns::PaymentAttention.call
 
     @dashboard_attention_items = build_dashboard_attention_items
   end
@@ -182,7 +183,22 @@ class DashboardController < AuthenticatedController
       { tier: :housekeeping, id: :legacy_active_slack, ok: @legacy_active_slack_count.zero? },
       { tier: :housekeeping, id: :slack_inactive, ok: @slack_inactive_count.zero? },
       { tier: :housekeeping, id: :no_email, ok: @no_email_count.zero? }
-    ].freeze
+    ].concat(add_on_payment_attention_items).freeze
+  end
+
+  def add_on_payment_attention_items
+    counts = @add_on_payment_attention
+    items = []
+    items << attention_item(:urgent, :add_on_lapsed, :'add_ons.assign') if counts.lapsed.positive?
+    items << attention_item(:urgent, :add_on_unmapped, :'add_ons.manage') if counts.unmapped_products.positive?
+    items << attention_item(:important, :add_on_unpaid, :'add_ons.assign') if counts.unpaid_past_grace.positive?
+    items << attention_item(:important, :add_on_unclaimed, :'add_ons.assign') if counts.unclaimed_members.positive?
+    items << attention_item(:important, :add_on_unlinked, :'add_ons.assign') if counts.unlinked_subscriptions.positive?
+    items
+  end
+
+  def attention_item(tier, id, privilege)
+    { tier: tier, id: id, ok: false, privilege: privilege }
   end
 
   # Members on any manual plan (primary or supplementary) whose next dues date falls on or before

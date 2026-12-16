@@ -1,0 +1,20 @@
+<div class="mb-3">
+  <%= link_to "‹ #{@user_add_on.user.display_name}", user_path(@user_add_on.user),
+              class: "text-info-emphasis text-decoration-none text-13" %>
+  <h1 class="h-page-title mb-0 mt-2"><%= @user_add_on.add_on.name %></h1>
+  <div class="text-13 text-secondary mt-1"><%= add_on_status_tag(@user_add_on) %></div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body">
+    <%= form_with model: @user_add_on do %>
+      <%= render "request_fields", add_on: @user_add_on.add_on, user_add_on: @user_add_on, manage: true %>
+      <%= submit_tag "Save", class: "btn btn-primary btn-sm" %>
+    <% end %>
+    <% if @user_add_on.holding? %>
+      <%= button_to "End add-on", release_user_add_on_path(@user_add_on), method: :post,
+                    class: "btn btn-outline-secondary btn-sm mt-2",
+                    form: { data: { turbo_confirm: "End this add-on?" } } %>
+    <% end %>
+  </div>
+</div>

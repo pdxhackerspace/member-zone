@@ -1,0 +1,14 @@
+cabinet_one:
+  add_on: cabinet
+  label: "1"
+  active: true
+
+cabinet_two:
+  add_on: cabinet
+  label: "2"
+  active: true
+
+cabinet_retired:
+  add_on: cabinet
+  label: "9"
+  active: false

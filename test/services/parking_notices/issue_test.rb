@@ -84,6 +84,23 @@ module ParkingNotices
       assert_includes result.notice.errors[:expires_at], 'must be within 2 weeks'
     end
 
+    test 'each member is issued an email whose clear link is theirs' do
+      notice = Issue.call(
+        actor: @staff, attributes: permit_attributes, member_ids: [@member.id, @other.id]
+      ).notice
+      member_body = nil
+
+      [@member, @other].each do |person|
+        body = delivered_body(issued_mail(notice, person))
+        member_body = body if person == @member
+        membership = membership_from(body)
+        assert_equal [notice.id, person.id], [membership.parking_notice_id, membership.user_id]
+      end
+      post_clearance(member_body)
+      assert_equal @member, notice.reload.cleared_by
+      assert_equal 1, notice.events.where(event_type: 'cleared').count
+    end
+
     test 'staff are not held to the self-service maximum' do
       attributes = permit_attributes.merge(expires_at: 60.days.from_now)
 
@@ -91,6 +108,31 @@ module ParkingNotices
     end
 
     private
+
+    def issued_mail(notice, person)
+      QueuedMail.where(recipient: person, mailer_action: 'parking_permit_issued')
+                .where("mailer_args ->> 'parking_notice_id' = ?", notice.id.to_s).order(:id).last
+    end
+
+    def delivered_body(mail)
+      assert_includes mail.body_html, ParkingNotices::ClearLink::HTML_MARKER
+      mail.update!(status: 'approved')
+      mail.deliver_now!
+      message = ActionMailer::Base.deliveries.last
+      message.html_part&.body&.decoded || message.body.decoded
+    end
+
+    def membership_from(body)
+      token = Rack::Utils.unescape_path(body[%r{parking_clear/([^"'\s<]+)}, 1].to_s)
+      ParkingNoticeMember.find_by_token_for(:email_clearance, token)
+    end
+
+    def post_clearance(body)
+      token = Rack::Utils.unescape_path(body[%r{parking_clear/([^"'\s<]+)}, 1].to_s)
+      session = ActionDispatch::Integration::Session.new(Rails.application)
+      session.host! 'www.example.com'
+      session.post "/parking_clear/#{token}"
+    end
 
     def ticket_attributes
       { notice_type: 'ticket', description: 'Left on bench', location: 'Main Area', expires_at: 3.days.from_now }

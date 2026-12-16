@@ -115,16 +115,6 @@
       </div>
     </div>
 
-    <%# Each status change carries its own privilege, so the menu is assembled one entry at
-        a time. The section headers and dividers follow their contents, and the whole
-        control disappears when nothing survives — an empty ⋯ is worse than none. %>
-    <% status_entries = [@profile_caps[:toggle_active] && @user.service_account?,
-                         @profile_caps[:emergency_override],
-                         @profile_caps[:sponsor] && !@user.service_account?,
-                         @profile_caps[:mark_deceased] && !@user.service_account?].any? %>
-    <% danger_entries = @profile_caps[:ban] && !@user.service_account? || @profile_caps[:delete] %>
-    <% kebab_entries = status_entries || @profile_caps[:sync_authentik] || danger_entries %>
-
     <div class="d-flex gap-2 align-items-center">
       <% if @profile_caps[:edit_profile] || @profile_caps[:edit_membership] || @profile_caps[:edit_notes] %>
         <%= link_to "Edit", edit_user_path(@user), class: "btn btn-primary btn-sm", data: { action_key: "members.edit" } %>
@@ -137,84 +127,12 @@
             onclick: "return confirm(this.dataset.confirmMessage);" %>
       <% end %>
 
-      <% if kebab_entries %>
-      <div class="dropdown" data-action-key="members.actions">
-        <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown" title="More actions" style="line-height: 1;">⋯</button>
-        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark">
-          <% if status_entries %>
-            <li><h6 class="dropdown-header">Status changes</h6></li>
-          <% end %>
-          <% if @user.service_account? %>
-            <% if @profile_caps[:toggle_active] %>
-              <% if @user.active? %>
-                <li data-action-key="members.toggle_active"><%= button_to "Deactivate", deactivate_user_path(@user), method: :post, class: "dropdown-item", form: { data: { turbo: false } } %></li>
-              <% else %>
-                <li data-action-key="members.toggle_active"><%= button_to "Activate", activate_user_path(@user), method: :post, class: "dropdown-item", form: { data: { turbo: false } } %></li>
-              <% end %>
-            <% end %>
-          <% elsif @user.emergency_active_override? %>
-            <% if @profile_caps[:emergency_override] %>
-              <li data-action-key="members.emergency_active_override"><%= button_to "Clear active override", clear_emergency_active_override_user_path(@user), method: :post, class: "dropdown-item", form: { data: { turbo: false } } %></li>
-            <% end %>
-          <% elsif !@user.active? && !@user.terminal_membership_state? %>
-            <% if @profile_caps[:emergency_override] %>
-              <li data-action-key="members.emergency_active_override"><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#applyOverrideModal">Apply active override...</button></li>
-            <% end %>
-          <% end %>
-          <% unless @user.service_account? %>
-            <% if @profile_caps[:sponsor] %>
-              <% if @user.is_sponsored? %>
-                <li data-action-key="members.sponsor"><%= button_to "Remove Sponsorship", unmark_sponsored_user_path(@user), method: :post, class: "dropdown-item", form: { data: { turbo: false } } %></li>
-              <% else %>
-                <li data-action-key="members.sponsor"><%= button_to "Sponsor...", mark_sponsored_user_path(@user), method: :post, class: "dropdown-item", form: { data: { turbo: false } } %></li>
-              <% end %>
-            <% end %>
-            <% if @profile_caps[:edit_membership] && @user.membership_state.in?(%w[current_member overdue_member new_member provisional_member]) %>
-              <li data-action-key="members.edit_membership"><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#recordCancellationModal">Record cancellation...</button></li>
-            <% end %>
-            <% if @profile_caps[:mark_deceased] %>
-              <li data-action-key="members.mark_deceased"><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#deceasedModal">Mark as deceased...</button></li>
-            <% end %>
-          <% end %>
-          <% if @profile_caps[:sync_authentik] %>
-            <% if status_entries %>
-              <li><hr class="dropdown-divider"></li>
-            <% end %>
-            <li><h6 class="dropdown-header">Sync</h6></li>
-            <% if @user.authentik_id.present? && MemberSource.enabled?('member_zone') %>
-              <li data-action-key="members.sync_authentik"><%= button_to "Push to Authentik", sync_to_authentik_user_path(@user), method: :post, class: "dropdown-item", form: { data: { turbo: false } } %></li>
-            <% else %>
-              <li><span class="dropdown-item disabled">Push to Authentik</span></li>
-            <% end %>
-            <% if @user.authentik_id.present? && MemberSource.enabled?('authentik') %>
-              <li data-action-key="members.sync_authentik"><%= button_to "Pull from Authentik", sync_from_authentik_user_path(@user), method: :post, class: "dropdown-item", form: { data: { turbo: false } } %></li>
-            <% else %>
-              <li><span class="dropdown-item disabled">Pull from Authentik</span></li>
-            <% end %>
-          <% end %>
-          <% if danger_entries %>
-            <% if status_entries || @profile_caps[:sync_authentik] %>
-              <li><hr class="dropdown-divider"></li>
-            <% end %>
-            <% if @profile_caps[:ban] && !@user.service_account? %>
-              <% if @user.banned? %>
-                <li data-action-key="members.ban"><%= button_to "Lift ban", unban_user_path(@user), method: :post, class: "dropdown-item", form: { data: { turbo: false } } %></li>
-              <% else %>
-                <li data-action-key="members.ban"><button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#banModal">Ban...</button></li>
-              <% end %>
-            <% end %>
-            <% if @profile_caps[:delete] %>
-              <li data-action-key="members.delete"><button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#deleteMemberModal">Delete member...</button></li>
-            <% end %>
-          <% end %>
-        </ul>
-      </div>
-      <% end %>
+      <%= render "users/admin_action_menu" %>
     </div>
   </div>
 
-  <%# The modals themselves are gated one by one inside the partial, in step with the kebab
-      entries that open them. %>
+  <%# The modals themselves are gated one by one inside the partial, in step with the action
+      menu entries that open them. %>
   <%= render "users/admin_member_action_modals", user: @user %>
 <% end %>
 
