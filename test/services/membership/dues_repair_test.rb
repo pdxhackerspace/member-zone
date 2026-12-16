@@ -66,8 +66,28 @@ module Membership
 
       user.reload
       assert_equal 'inactive_member', user.membership_state
-      assert_equal Date.new(2026, 8, 1), user.dues_due_at.to_date
+      assert_equal Date.new(2026, 12, 28), user.dues_due_at.to_date
       assert_predicate user, :cancellation_recorded?
+    end
+
+    test 'corrects the date when a cancellation is still on file without restoring access' do
+      user = create_user(membership_state: 'overdue_member', payment_type: 'cash',
+                         membership_plan: membership_plans(:monthly_standard), dues_due_at: Date.new(2026, 8, 1))
+      user.update_columns(membership_cancelled_at: 10.days.ago, membership_state_entered_at: Date.new(2026, 8, 1))
+      plan = MembershipPlan.create!(
+        name: "Repair cancelled #{SecureRandom.hex(4)}", cost: 200, billing_frequency: 'custom_days',
+        billing_period_days: 180, plan_type: 'primary', manual: true, visible: false, user: user
+      )
+      CashPayment.create!(
+        user: user, membership_plan: plan, amount: 200, paid_on: Date.new(2026, 7, 1), recorded_by: users(:one)
+      )
+
+      DuesRepair.new(dry_run: false).call
+
+      user.reload
+      assert_equal Date.new(2026, 12, 28), user.dues_due_at.to_date
+      assert_predicate user, :cancellation_recorded?
+      assert_not_equal 'current_member', user.membership_state
     end
 
     test 'lists sponsored members with a past date and does not change them' do

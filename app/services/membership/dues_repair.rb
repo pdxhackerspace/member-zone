@@ -49,7 +49,6 @@ module Membership
     def consider(user)
       return record_review(user) if user.sponsored_member?
       return if skip?(user)
-      return if skip_cancellation?(user)
 
       coverage = PaymentCoverage.new(user)
       return if coverage.latest_paid_on.blank?
@@ -65,15 +64,6 @@ module Membership
       return false unless user.membership_state.in?(SKIP_STATES)
 
       @skipped[user.membership_state] += 1
-      true
-    end
-
-    # cancelled_member expires to inactive_member, and the cancellation column stays.
-    # Restoring from the corrected date would clear that and give access back.
-    def skip_cancellation?(user)
-      return false unless user.cancellation_on_file?
-
-      @skipped['cancelled_member'] += 1
       true
     end
 
@@ -106,6 +96,7 @@ module Membership
     end
 
     def restorable?(user)
+      return false if user.cancellation_on_file?
       return false unless user.membership_state.in?(RESTORABLE_STATES)
 
       ends_at = user.dues_grace_ends_at

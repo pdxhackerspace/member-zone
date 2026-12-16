@@ -260,9 +260,10 @@ rake membership:repair_dues    # correct dates and restore members who are still
 The repair writes the coverage date even when that is sooner than the stored one, and
 restores `inactive_member` and `overdue_member` whose corrected date still covers them.
 State-entry email is suppressed for the run. It skips banned, deceased, cancelled, and
-guest members — a guest's date is an access window someone set. A member who already
-expired from cancelled to inactive is skipped too, while that cancellation is still on
-file. Sponsored members with a date already in the past are listed and not changed. Run
+guest members — a guest's date is an access window someone set. A member whose
+cancellation is still on file can get a corrected date, but repair will not bring them
+back to current while that notice stands. Sponsored members with a date already in the
+past are listed and not changed. Run
 the preview first.
 
 ### Why a current member gets a grace period and nobody else does

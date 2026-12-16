@@ -107,9 +107,10 @@ class CashPaymentsController < AuthenticatedController
   # Rebuild the due date from whatever payments remain. Each cash payment keeps its own
   # plan, so deleting one does not fall back to the member's plan while an older cash
   # payment still covers a longer stretch. A guest's date is an access end someone set;
-  # editing the payment must not replace it or end the visit.
+  # editing the payment must not replace it or change state, but last_payment_date still
+  # matters when no end date was set.
   def recalculate_user_cash_dues!(user)
-    return if user.guest_member?
+    return sync_guest_cash_bookkeeping!(user) if user.guest_member?
 
     coverage = Membership::PaymentCoverage.new(user)
     paid_on = coverage.latest_paid_on
@@ -131,6 +132,11 @@ class CashPaymentsController < AuthenticatedController
     return if payment_locked?(user) || user.cancelled_member?
 
     user.transition_to!('inactive_member')
+  end
+
+  def sync_guest_cash_bookkeeping!(user)
+    paid_on = Membership::PaymentCoverage.new(user).latest_paid_on
+    user.update!(last_payment_date: paid_on)
   end
 
   def payment_locked?(user)
