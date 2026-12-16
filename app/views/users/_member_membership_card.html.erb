@@ -48,7 +48,9 @@
   <% end %>
 
   <% manage_membership_content = TextFragment.content_for('manage_your_membership') %>
-  <% if manage_membership_content.present? && current_user&.id == user.id %>
+  <% own_card = current_user&.id == user.id %>
+  <% cancellable = own_card && user.self_cancellable? %>
+  <% if own_card && (manage_membership_content.present? || cancellable) %>
     <button type="button" class="btn btn-outline-secondary btn-sm w-100"
             data-bs-toggle="modal" data-bs-target="#manageMembershipModal">
       <%= payment_due ? 'Update payment' : 'Manage membership' %>
@@ -62,7 +64,20 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <%= sanitize(manage_membership_content) %>
+            <% if manage_membership_content.present? %>
+              <%= sanitize(manage_membership_content) %>
+            <% end %>
+            <% if cancellable %>
+              <% if manage_membership_content.present? %>
+                <hr class="my-3">
+              <% end %>
+              <div class="h-section-label">Cancel membership</div>
+              <%= render 'membership_cancellations/explanation' %>
+              <p class="text-13 text-secondary mt-2 mb-0"><%= self_cancellation_effect_line(user) %></p>
+              <%= button_to 'Mark my membership as cancelled', cancel_my_membership_path,
+                            class: 'btn btn-outline-danger btn-sm mt-3',
+                            data: { turbo_confirm: 'Mark your membership as cancelled? This does not cancel your payments.' } %>
+            <% end %>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>

@@ -129,6 +129,8 @@ module MembershipPayments
     membership_cancelled_at.present?
   end
 
+  def self_cancellable? = Membership::SelfCancellation.eligible?(self)
+
   # Did this member tell us they were leaving, and stay gone? The question anything about to
   # mail them should ask. The ledger covers a notice nobody has processed yet.
   def cancellation_on_file?

@@ -573,12 +573,33 @@ unset, `Training` creation does not advance anyone out of `new_member`.
 
 ---
 
+## A member can record it themselves
+
+`Membership::SelfCancellation` is the member-facing caller of `settle_cancellation!`. It is
+what **Manage membership** posts, and what the button in a `payment_past_due` email posts.
+It does not touch their payments. A charge that arrives afterwards brings them back through
+`payment_revives?`, the same as any other cancellation.
+
+The email link is a `membership_cancellation` token, good for 30 days and invalidated when
+`last_payment_on` changes, so a reminder sent before a payment landed cannot cancel them
+afterwards. Opening the link does nothing — mail scanners follow links — and the page asks
+them to confirm. An overdue member, or a current member whose paid-through date has already
+passed, lands in `inactive_member` immediately, because a cancelled member does not get the
+payment grace. A member the nightly tick has already moved to `inactive_member` can still
+confirm: there is no state left to change, and `note_cancellation!` is what stops the lapse
+mail from treating them as someone who quietly stopped paying.
+
+The profile explanation is the `membership_self_cancellation` text fragment. The email
+paragraph is part of the `payment_past_due` template (`{{cancel_membership_url}}`), so both
+are editable without a deploy.
+
 ## Known gaps
 
-- **Cancellation is only detected automatically for Recharge.** PayPal and Ko-fi send no
-  cancellation signal, so a member who cancels there goes `overdue_member` →
-  `inactive_member` and gets reminders on the way. Staff can record it by hand from the
-  member page.
+- **Cancellation is only detected automatically for Recharge.** PayPal, Ko-fi, and Shopify
+  send no reliable cancellation signal, so a member who cancels there goes `overdue_member`
+  → `inactive_member` and gets reminders on the way until someone records it. The member
+  can record it themselves from Manage membership or from the past-due email, and staff can
+  record it from the member page. None of those cancel the payment plan.
 - **Recharge cancellations are reconciled on demand, not on a schedule.**
   `Recharge::SubscriptionSynchronizer` only looks back seven days, so a notice missed for
   longer needs `rake membership:process_cancellations`. The eligibility guard keeps the

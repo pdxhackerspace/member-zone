@@ -74,7 +74,11 @@ class MemberMailer < ApplicationMailer
     @organization = organization_name
     @days_overdue = days_overdue
 
-    extra_vars = { days_overdue: days_overdue ? " by #{days_overdue} days" : '' }
+    @cancel_membership_url = Membership::CancellationNoticeCopy.url_for(user)
+    extra_vars = {
+      days_overdue: days_overdue ? " by #{days_overdue} days" : '',
+      cancel_membership_url: @cancel_membership_url
+    }
 
     if send_from_template('payment_past_due', user, extra_vars)
       # Email sent from database template
@@ -731,7 +735,8 @@ class MemberMailer < ApplicationMailer
       member_username: user.username || 'Not set',
       organization_name: org,
       date: Date.current.strftime('%B %d, %Y'),
-      app_url: ENV.fetch('APP_BASE_URL', 'http://localhost:3000')
+      app_url: ENV.fetch('APP_BASE_URL', 'http://localhost:3000'),
+      cancel_membership_url: Membership::CancellationNoticeCopy.url_for(user)
     }
   end
 

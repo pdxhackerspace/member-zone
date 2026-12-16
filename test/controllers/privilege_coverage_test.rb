@@ -32,6 +32,8 @@ class PrivilegeCoverageTest < ActiveSupport::TestCase
     # The emailed 7-day link: the token reaches one member's place on one notice and signs
     # nobody in. Opening it does not clear the notice.
     'parking_clearances' => %w[show create],
+    # The emailed cancel link: token auth inside the action, same shape as parking clear.
+    'membership_cancellations' => %w[show create],
     # The API reference describes the API and grants nothing; clients read it before holding a token.
     'api/v1/specs' => %w[show],
     # Unknown /api/v1 paths, answered in the API's error envelope.
@@ -73,7 +75,7 @@ class PrivilegeCoverageTest < ActiveSupport::TestCase
     users messages profile_setup member_parking_permits user_links search
     training_catalog training_requests documents rag membership_plans trainings
     training_topics training_topic_links settings login_links notification_preferences
-    credentials api/v1/me api_tokens member_add_ons
+    credentials api/v1/me api_tokens member_add_ons membership_cancellations
     training_agreements training_agreement_acknowledgements training_topic_enforcements
     training_pauses
   ].freeze

@@ -7,6 +7,7 @@ class EmailTemplate < ApplicationRecord
     '{{organization_name}}' => 'Name of the organization',
     '{{date}}' => 'Current date',
     '{{days_overdue}}' => 'Number of days payment is overdue (payment emails only)',
+    '{{cancel_membership_url}}' => 'No-login link that marks membership cancelled, without cancelling payments',
     '{{reason}}' => 'Reason for action (cancellation, ban, or application rejection emails)',
     '{{app_url}}' => 'Base URL of the application',
     '{{training_topic}}' => 'Name of the training topic (training emails only)',
@@ -306,6 +307,7 @@ class EmailTemplate < ApplicationRecord
         <p>This is a friendly reminder that your {{organization_name}} membership payment is past due{{days_overdue}}.</p>
         <p>To keep your membership active and maintain access to our facilities and resources, please update your payment information or make a payment as soon as possible.</p>
         <p>If you're experiencing difficulties or need to discuss payment arrangements, please contact us — we're here to help.</p>
+        #{Membership::CancellationNoticeCopy.email_html}
         <p>Thank you for being part of our community!</p>
         <p>Best regards,<br>The {{organization_name}} Team</p>
       HTML
@@ -320,6 +322,7 @@ class EmailTemplate < ApplicationRecord
 
         If you're experiencing difficulties or need to discuss payment arrangements, please contact us — we're here to help.
 
+        #{Membership::CancellationNoticeCopy.email_text}
         Thank you for being part of our community!
 
         Best regards,
