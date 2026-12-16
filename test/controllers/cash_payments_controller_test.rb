@@ -291,6 +291,24 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @user.last_payment_date
   end
 
+  test 'editing cash does not expire a guest whose access date has passed' do
+    @user.cash_payments.destroy_all
+    access_until = 12.days.ago.change(usec: 0)
+    payment = CashPayment.create!(
+      user: @user, membership_plan: @plan, amount: 40, paid_on: Date.current, recorded_by: users(:one)
+    )
+    @user.update_columns(membership_state: 'guest_member', dues_due_at: access_until,
+                         membership_state_entered_at: 1.month.ago)
+
+    new_paid_on = 20.days.ago.to_date
+    patch cash_payment_path(payment), params: { cash_payment: { paid_on: new_paid_on, amount: 40 } }
+
+    @user.reload
+    assert_equal 'guest_member', @user.membership_state
+    assert_in_delta access_until, @user.dues_due_at, 1.second
+    assert_equal new_paid_on, @user.last_payment_date
+  end
+
   test 'deleting cash clears last payment date for a guest with no access end' do
     @user.cash_payments.destroy_all
     @user.update_columns(membership_state: 'guest_member', dues_due_at: nil, payment_type: 'cash')

@@ -134,9 +134,11 @@ class CashPaymentsController < AuthenticatedController
     user.transition_to!('inactive_member')
   end
 
+  # A normal save runs expiry resolution. A guest whose access end has already passed
+  # would be stored as inactive just because the cash payment was edited.
   def sync_guest_cash_bookkeeping!(user)
     paid_on = Membership::PaymentCoverage.new(user).latest_paid_on
-    user.update!(last_payment_date: paid_on)
+    user.update_columns(last_payment_date: paid_on, updated_at: Time.current)
   end
 
   def payment_locked?(user)
