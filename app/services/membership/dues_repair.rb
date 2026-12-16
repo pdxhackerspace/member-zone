@@ -3,9 +3,10 @@ module Membership
   # are still paid up but were expired off that wrong date. Preview first.
   #
   # Banned, deceased, cancelled, and guest members are skipped. A guest's date is an
-  # access window someone chose. Sponsored members with a past date are listed and left
-  # as they are: that date may be a leftover bill or a real end, and a person should
-  # decide which.
+  # access window someone chose. So is a cancellation that has already expired into
+  # inactive_member: the notice is still on file, and restoring them would undo it.
+  # Sponsored members with a past date are listed and left as they are: that date may
+  # be a leftover bill or a real end, and a person should decide which.
   class DuesRepair
     SKIP_STATES = %w[banned_member deceased_member cancelled_member guest_member].freeze
     RESTORABLE_STATES = %w[inactive_member overdue_member].freeze
@@ -48,6 +49,7 @@ module Membership
     def consider(user)
       return record_review(user) if user.sponsored_member?
       return if skip?(user)
+      return if skip_cancellation?(user)
 
       coverage = PaymentCoverage.new(user)
       return if coverage.latest_paid_on.blank?
@@ -63,6 +65,15 @@ module Membership
       return false unless user.membership_state.in?(SKIP_STATES)
 
       @skipped[user.membership_state] += 1
+      true
+    end
+
+    # cancelled_member expires to inactive_member, and the cancellation column stays.
+    # Restoring from the corrected date would clear that and give access back.
+    def skip_cancellation?(user)
+      return false unless user.cancellation_on_file?
+
+      @skipped['cancelled_member'] += 1
       true
     end
 

@@ -42,6 +42,9 @@ class MembershipCleanup
     actions = []
 
     all_payments = collect_payments(user)
+    # A guest's cash payment is not a bill. Counting it made a cash-only guest look paid
+    # and could replace their access end or bring them back to current.
+    all_payments = all_payments.reject { |payment| payment[:type] == 'cash' } if user.guest_member?
     latest = all_payments.last
 
     # 1. Sponsored users — always active (check is_sponsored flag, membership state, payment type, or sheet entry).
@@ -100,7 +103,13 @@ class MembershipCleanup
     end
 
     # 5. Record the payment and let User decide whether it still covers them.
-    record_latest_payment(user, latest, actions)
+    # Guests stay on the pre-cash rule: the latest processor payment and their own plan.
+    # PaymentCoverage would fold the cash back in and write over the access end.
+    if user.guest_member?
+      record_guest_payment(user, latest, effective_plan, actions)
+    else
+      record_latest_payment(user, latest, coverage_plan(user, latest), actions)
+    end
 
     if actions.any?
       plan_label = if effective_plan
@@ -114,19 +123,23 @@ class MembershipCleanup
     end
   end
 
-  def record_latest_payment(user, latest, actions)
+  def record_latest_payment(user, latest, plan, actions)
     attrs = { last_payment_date: latest[:time].to_date }
-    merge_extended_due_date!(attrs, user)
-    from_state = user.effective_membership_state
+    merge_extended_due_date!(attrs, user, plan)
+    note_payment_result(user, latest, attrs, actions)
+  end
 
-    if @dry_run
-      revives = user.payment_revives?(latest[:time])
-      user.assign_attributes(revives ? attrs.merge(membership_state: 'current_member') : attrs)
-      target = user.effective_membership_state
-    else
-      user.record_payment!(paid_at: latest[:time], **attrs)
-      target = user.membership_state
-    end
+  def record_guest_payment(user, latest, plan, actions)
+    attrs = {
+      last_payment_date: latest[:time].to_date,
+      dues_due_at: User.dues_due_at_from_payment_cycle(latest[:time].to_date, plan)
+    }
+    note_payment_result(user, latest, attrs, actions)
+  end
+
+  def note_payment_result(user, latest, attrs, actions)
+    from_state = user.effective_membership_state
+    target = apply_recorded_payment(user, latest, attrs)
     return if target == from_state
 
     if target == 'current_member'
@@ -138,10 +151,30 @@ class MembershipCleanup
     end
   end
 
+  def apply_recorded_payment(user, latest, attrs)
+    if @dry_run
+      revives = user.payment_revives?(latest[:time])
+      user.assign_attributes(revives ? attrs.merge(membership_state: 'current_member') : attrs)
+      user.effective_membership_state
+    else
+      user.record_payment!(paid_at: latest[:time], **attrs)
+      user.membership_state
+    end
+  end
+
+  # The plan cleanup would save for a member who has none yet. On a dry run that save
+  # has not happened, and coverage still has to measure processor payments against it.
+  def coverage_plan(user, latest)
+    return user.membership_plan if user.membership_plan_id.present?
+    return if latest[:amount].blank?
+
+    MembershipTaskHelpers.find_matching_plan(@plans, latest[:amount])
+  end
+
   # Extend a due date when payment history covers further. Never pull one earlier:
   # a shorter reading is how cash members lost time they had paid for.
-  def merge_extended_due_date!(attrs, user)
-    due_at = Membership::PaymentCoverage.new(user).dues_due_at
+  def merge_extended_due_date!(attrs, user, plan)
+    due_at = Membership::PaymentCoverage.new(user, plan: plan).dues_due_at
     return if due_at.blank?
     return if user.dues_due_at.present? && due_at.to_date <= user.dues_due_at.to_date
 

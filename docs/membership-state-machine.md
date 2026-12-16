@@ -247,8 +247,10 @@ member, and "overdue" only then. A sponsored or guest member sees "Access throug
 end date is set, and no date when it isn't. A cash member sees the plan their payment used.
 
 `membership:cleanup` counts cash. Without that, a member who only paid cash looked like
-they had never paid, and the task marked them inactive. `payments:link` counts cash when it
-resets dates, and it will not move a due date earlier.
+they had never paid, and the task marked them inactive. A guest is the exception: cash is
+not a bill for them, and the task leaves their access end alone. `payments:link` counts
+cash when it resets dates, and it will not move a due date earlier. The cleanup preview
+measures a plan it would match, even though the dry run has not saved that plan yet.
 
 ```bash
 rake membership:preview_dues   # dry run — dates that would change, and sponsored past dates
@@ -258,8 +260,10 @@ rake membership:repair_dues    # correct dates and restore members who are still
 The repair writes the coverage date even when that is sooner than the stored one, and
 restores `inactive_member` and `overdue_member` whose corrected date still covers them.
 State-entry email is suppressed for the run. It skips banned, deceased, cancelled, and
-guest members — a guest's date is an access window someone set. Sponsored members with a
-date already in the past are listed and not changed. Run the preview first.
+guest members — a guest's date is an access window someone set. A member who already
+expired from cancelled to inactive is skipped too, while that cancellation is still on
+file. Sponsored members with a date already in the past are listed and not changed. Run
+the preview first.
 
 ### Why a current member gets a grace period and nobody else does
 

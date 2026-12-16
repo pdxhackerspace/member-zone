@@ -258,6 +258,36 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 10.days.ago.to_date, event.occurred_at.to_date
   end
 
+  test 'editing a cash payment leaves a guest access date alone' do
+    @user.cash_payments.destroy_all
+    access_until = 3.months.from_now.change(usec: 0)
+    payment = CashPayment.create!(
+      user: @user, membership_plan: @plan, amount: 40, paid_on: Date.current, recorded_by: users(:one)
+    )
+    @user.update_columns(membership_state: 'guest_member', dues_due_at: access_until)
+
+    patch cash_payment_path(payment), params: { cash_payment: { paid_on: 10.days.ago.to_date, amount: 40 } }
+
+    @user.reload
+    assert_equal 'guest_member', @user.membership_state
+    assert_in_delta access_until, @user.dues_due_at, 1.second
+  end
+
+  test 'deleting a cash payment leaves a guest access date alone' do
+    @user.cash_payments.destroy_all
+    access_until = 3.months.from_now.change(usec: 0)
+    @user.update_columns(membership_state: 'guest_member', dues_due_at: access_until, payment_type: 'cash')
+    payment = CashPayment.create!(
+      user: @user, membership_plan: @plan, amount: 40, paid_on: Date.current, recorded_by: users(:one)
+    )
+
+    delete cash_payment_path(payment)
+
+    @user.reload
+    assert_equal 'guest_member', @user.membership_state
+    assert_in_delta access_until, @user.dues_due_at, 1.second
+  end
+
   test 'destroying last cash payment clears dates for cancelled members' do
     @user.cash_payments.destroy_all
     payment = CashPayment.create!(user: @user, membership_plan: @plan, amount: 100, paid_on: 10.days.ago.to_date,

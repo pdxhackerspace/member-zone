@@ -58,6 +58,18 @@ module Membership
       assert_equal guest_due.to_i, guest.reload.dues_due_at.to_i
     end
 
+    test 'does not restore a member who expired after cancelling' do
+      user = lapsed_cash_member
+      user.update_columns(membership_cancelled_at: Time.zone.local(2026, 10, 1))
+
+      DuesRepair.new(dry_run: false).call
+
+      user.reload
+      assert_equal 'inactive_member', user.membership_state
+      assert_equal Date.new(2026, 8, 1), user.dues_due_at.to_date
+      assert_predicate user, :cancellation_recorded?
+    end
+
     test 'lists sponsored members with a past date and does not change them' do
       user = create_user(membership_state: 'sponsored_member', payment_type: 'sponsored',
                          dues_due_at: Date.new(2026, 10, 5))
