@@ -40,34 +40,34 @@ module Membership
     def call
       return result(:ineligible) unless SOURCES.include?(@source)
 
-      @user.with_lock do
-        @user.reload
-        if @user.cancellation_recorded? || @user.cancelled_member?
+      skip_landing_email = false
+      previous_skip = Current.skip_membership_state_email
+      begin
+        @user.with_lock do
+          @user.reload
+          if @user.cancellation_recorded? || @user.cancelled_member?
+            WithdrawOverdueReminders.call(@user)
+            return result(:already_recorded)
+          end
+          return result(:ineligible) unless @user.self_cancellable?
+
+          from_state = @user.membership_state
+          skip_landing_email = @user.cancellation_landing_state == 'inactive_member'
+          Current.skip_membership_state_email = true if skip_landing_email
+
+          status = @user.settle_cancellation!(Time.current)
+          return result(:ineligible) unless status.in?(%i[cancelled noted])
+
+          write_journal(from_state)
           WithdrawOverdueReminders.call(@user)
-          return result(:already_recorded)
+          result(status)
         end
-        return result(:ineligible) unless @user.self_cancellable?
-
-        from_state = @user.membership_state
-        status = settle_with_notification_guard
-        return result(:ineligible) unless status.in?(%i[cancelled noted])
-
-        write_journal(from_state)
-        WithdrawOverdueReminders.call(@user)
-        result(status)
+      ensure
+        Current.skip_membership_state_email = previous_skip if skip_landing_email
       end
     end
 
     private
-
-    def settle_with_notification_guard
-      skip_email = @user.cancellation_landing_state == 'inactive_member'
-      previous_skip = Current.skip_membership_state_email
-      Current.skip_membership_state_email = true if skip_email
-      @user.settle_cancellation!(Time.current)
-    ensure
-      Current.skip_membership_state_email = previous_skip if skip_email
-    end
 
     def result(status)
       Result.new(status: status, user: @user)

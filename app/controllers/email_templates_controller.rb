@@ -208,8 +208,6 @@ class EmailTemplatesController < AuthenticatedController
   end
 
   def build_variables_for_user(user, extra = {})
-    MemberMailer.base_template_variables(user).merge(extra).tap do |variables|
-      MemberMailer.merge_template_extras!(variables, extra, user, action: @email_template.key)
-    end
+    MemberMailer.build_template_variables(user, extra, action: @email_template.key)
   end
 end
