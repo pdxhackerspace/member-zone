@@ -247,4 +247,64 @@ namespace :membership do
   task process_cancellations: :environment do
     MembershipCancellationReport.new(dry_run: false).run
   end
+
+  desc 'Preview dues dates corrected from payment history, and members a corrected date would restore'
+  task preview_dues: :environment do
+    print_dues_repair(Membership::DuesRepair.new(dry_run: true).call, dry_run: true)
+  end
+
+  desc 'Correct dues dates from payment history and restore members who are still paid up. No status email.'
+  task repair_dues: :environment do
+    print_dues_repair(Membership::DuesRepair.new(dry_run: false).call, dry_run: false)
+  end
+end
+
+def print_dues_repair(repair, dry_run:)
+  puts(dry_run ? 'PREVIEW — no changes will be made' : 'Repairing dues dates from payment history')
+  puts '=' * 60
+  print_dues_changes(repair.changes, dry_run)
+  print_dues_reviews(repair.reviews)
+  print_dues_skips(repair.skipped)
+  puts ''
+  puts "#{dry_run ? 'Would change' : 'Changed'}: #{repair.changes.size}"
+  puts "Sponsored dates to review: #{repair.reviews.size}"
+  puts(dry_run ? "Run 'rake membership:repair_dues' to apply." : 'Done.') if repair.changes.any? || repair.reviews.any?
+end
+
+def print_dues_changes(changes, dry_run)
+  puts ''
+  if changes.empty?
+    puts 'No dues dates to correct.'
+    return
+  end
+
+  verb = dry_run ? 'Would update' : 'Updated'
+  puts "#{verb} #{changes.size} #{'member'.pluralize(changes.size)}:"
+  changes.each do |result|
+    from_date = dues_date_label(result.from_due)
+    to_date = dues_date_label(result.to_due)
+    puts "  #{result.user.display_name}: #{from_date} → #{to_date} (#{result.from_state} → #{result.to_state})"
+  end
+end
+
+def print_dues_reviews(reviews)
+  return if reviews.empty?
+
+  puts ''
+  puts "Sponsored members with a past date (left unchanged, #{reviews.size}):"
+  reviews.each do |result|
+    puts "  #{result.user.display_name}: #{dues_date_label(result.from_due)}"
+  end
+end
+
+def print_dues_skips(skipped)
+  return if skipped.empty?
+
+  puts ''
+  puts 'Left alone:'
+  skipped.sort.each { |state, count| puts "  #{state}: #{count}" }
+end
+
+def dues_date_label(time)
+  time.present? ? time.to_date.to_s : 'none'
 end

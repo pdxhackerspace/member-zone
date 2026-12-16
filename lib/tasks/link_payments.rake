@@ -252,94 +252,40 @@ namespace :payments do
     users_updated
   end
 
-  # Helper method to update membership dates for all users with payments
+  # Helper method to update membership dates for all users with payments.
+  # Cash is included. Due dates come from Membership::PaymentCoverage and only move later.
   def update_membership_dates
     users_updated = 0
     users_skipped = 0
 
     User.find_each do |user|
-      # Collect all payment dates for this user
-      paypal_dates = user.paypal_payments
-                         .where.not(transaction_time: nil)
-                         .order(:transaction_time)
-                         .pluck(:transaction_time)
-      recharge_dates = user.recharge_payments.where.not(processed_at: nil).order(:processed_at).pluck(:processed_at)
-
-      # Skip if no payments
-      if paypal_dates.empty? && recharge_dates.empty?
+      updates = Membership::LinkedPaymentDates.new(user).updates
+      if updates.empty?
         users_skipped += 1
         next
       end
 
-      updates = {}
-
-      # Find earliest payment of each type
-      earliest_paypal = paypal_dates.first
-      earliest_recharge = recharge_dates.first
-
-      # Determine membership_start_date:
-      # Set to 1 month after the first payment of whichever type came first
-      earliest_payment = if earliest_paypal.present? && earliest_recharge.present?
-                           [earliest_paypal, earliest_recharge].min
-                         else
-                           earliest_paypal || earliest_recharge
-                         end
-
-      if earliest_payment.present?
-        start_date = (earliest_payment + 1.month).to_date
-        updates[:membership_start_date] = start_date if user.membership_start_date.nil?
-      end
-
-      # Find most recent payment of each type
-      latest_paypal = paypal_dates.last
-      latest_recharge = recharge_dates.last
-
-      # Determine membership_ended_date from the member's own payment window rather than a
-      # hardcoded day count.
-      latest_payment = if latest_paypal.present? && latest_recharge.present?
-                         [latest_paypal, latest_recharge].max
-                       else
-                         latest_paypal || latest_recharge
-                       end
-
-      if latest_payment.present?
-        window = user.payment_currency_window
-        if window && latest_payment.to_date < window.ago.to_date
-          updates[:membership_ended_date] = (latest_payment + 1.month).to_date
-        elsif user.membership_ended_date.present?
-          updates[:membership_ended_date] = nil
-        end
-
-        plan = user.membership_plan
-        if plan.present? && !user.membership_state.in?(%w[guest_member sponsored_member])
-          at = User.dues_due_at_from_payment_cycle(latest_payment.to_date, plan)
-          updates[:dues_due_at] = at if at
-        end
-      end
-
-      if updates.any?
-        Membership::ActiveStatus.assign_and_save!(user, updates)
-        users_updated += 1
-        if updates[:membership_start_date] || updates[:membership_ended_date]
-          start_str = if updates[:membership_start_date]
-                        updates[:membership_start_date].to_s
-                      else
-                        user.membership_start_date&.to_s || 'nil'
-                      end
-          end_str = if updates[:membership_ended_date]
-                      updates[:membership_ended_date].to_s
-                    else
-                      (updates.key?(:membership_ended_date) ? 'cleared' : (user.membership_ended_date&.to_s || 'nil'))
-                    end
-          puts "  #{user.display_name}: start=#{start_str}, ended=#{end_str}"
-        end
-      else
-        users_skipped += 1
-      end
+      Membership::ActiveStatus.assign_and_save!(user, updates)
+      users_updated += 1
+      print_membership_date_update(user, updates)
     end
 
     puts "  Users updated: #{users_updated}"
     puts "  Users skipped (no changes): #{users_skipped}"
+  end
+
+  def print_membership_date_update(user, updates)
+    return unless updates[:membership_start_date] || updates.key?(:membership_ended_date)
+
+    start_str = updates[:membership_start_date]&.to_s || user.membership_start_date&.to_s || 'nil'
+    end_str = if updates[:membership_ended_date]
+                updates[:membership_ended_date].to_s
+              elsif updates.key?(:membership_ended_date)
+                'cleared'
+              else
+                user.membership_ended_date&.to_s || 'nil'
+              end
+    puts "  #{user.display_name}: start=#{start_str}, ended=#{end_str}"
   end
 
   # Helper method to link membership plans based on PayPal transaction subjects

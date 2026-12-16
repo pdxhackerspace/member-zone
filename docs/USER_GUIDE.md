@@ -460,7 +460,7 @@ A member's standing is a single state, shown on their profile and filterable on 
 | Cancelled | Yes | They told us they are leaving; access runs to the end of what they paid for |
 | Inactive | No | Lapsed, cancelled and past their paid-through date, or approved and never trained |
 | Guest | Yes | Slack and software access, no dues |
-| Sponsored | Yes | Membership covered by someone else, no dues. Payments are recorded but do not change this standing |
+| Sponsored | Yes | Membership covered by someone else, no dues. Payments are recorded but do not change this standing. The membership card shows an access end when one was set, never a payment or an overdue notice |
 | Banned | No | Access revoked by an admin |
 | Deceased | No | — |
 | Undetermined | No | A legacy import nobody has matched to a real membership yet; shows up in the data-quality reports. A member who simply never paid is Inactive, not Undetermined |
@@ -468,6 +468,8 @@ A member's standing is a single state, shown on their profile and filterable on 
 Members move between states on their own as payments arrive, deadlines pass, and training is recorded. The nightly job at 4:00 AM applies anything that came due overnight.
 
 Only a payment makes someone Current. To mark a manually billed member as paid, use **Mark Dues Received** on the manual payments page or record a cash payment; both record a cash payment for them. A paying member you onboard without collecting cash starts as a New member until their first payment arrives.
+
+A cash payment is counted on the plan it was paid against, which can run longer than the member's usual plan. A later, smaller payment does not shorten time already paid for. On the membership card, that plan is the one they see. A paying member's card shows the next payment date. A sponsored or guest member's card shows "Access through" when their access has an end date, and no date otherwise.
 
 A member who cancels stays Cancelled until their paid-through date, then becomes Inactive. They come back only for a payment made after they cancelled. A card or PayPal charge has to come after the cancellation itself, so the renewal someone cancels straight after does not bring them back. A cash payment dated on the cancellation day or later does.
 

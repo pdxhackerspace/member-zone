@@ -118,14 +118,23 @@ check the result; a refused move is an ordinary answer, not an exception.
 | `ban!` | Admin bans | `banned_member` |
 | `unban!` | Admin lifts a ban | Recomputed from payment history |
 | `mark_deceased!` | Admin marks deceased | `deceased_member`, `payment_type: inactive` |
-| `mark_sponsored!` | Admin sponsors | `sponsored_member`, `is_sponsored: true` |
-| `unmark_sponsored!` | Sponsorship ends | Recomputed from payment history |
+| `mark_sponsored!` | Admin sponsors | `sponsored_member`. Clears a leftover payment date; keeps a deliberate access end |
+| `unmark_sponsored!` | Sponsorship ends | Due date recalculated from payments, then standing from that date |
 | `mark_guest!(duration_months:)` | Admin grants guest access | `guest_member` |
 | `expire_membership_state!` | A deadline passed | Whatever the deadline leads to |
 
 `unban!` and `unmark_sponsored!` both fall back to `state_from_payment_history`: current if
 the member's payments still cover them, inactive otherwise. Never `unknown` — we know what
 happened to them, and a member with nothing paying for them is inactive.
+
+`unmark_sponsored!` recalculates `dues_due_at` from payments before that check. The date
+left on a sponsored member is either blank or an access end, and a payment made while they
+were sponsored does not move it. Reading the old bill would mark them inactive on the day
+the sponsorship ended, including when a later payment still covers them.
+
+`mark_sponsored!` clears a payment date left over from before the sponsorship. It keeps an
+end that was chosen on purpose: the access end a guest already had, a duration submitted
+with the sponsorship (`sponsored_guest_duration_months`), or `access_until:` passed in.
 
 ## What a payment means
 
@@ -219,6 +228,43 @@ whenever the state changes. The rest run off `dues_paid_through_at`.
 plan never got one, so it falls back to their last payment plus the plan's billing window
 (32 days by default). Nil means nothing is counting down: a one-time plan, or no payment
 history to measure from.
+
+### How `dues_due_at` is chosen
+
+`Membership::PaymentCoverage` is the only calculation. A payment, a deleted or edited cash
+payment, the end of a sponsorship, `membership:cleanup`, and `payments:link` all use it.
+
+Every payment contributes an end date. PayPal, Recharge, and Ko-fi are measured on the
+member's plan. A cash payment is measured on the plan stored on that payment, which can be
+a longer personal plan than the one on the member. The due date is the latest of those
+ends. A smaller or backdated payment does not pull it earlier — time already paid for stays
+paid for. Deleting or editing a payment is the exception: the date is rebuilt from what
+remains, and it can move earlier when the payment that covered the extra time is gone.
+
+Sponsored and guest members are left out of that. Their date is an access end, not a bill,
+and a payment does not move it. The membership card says "Next payment" for a paying
+member, and "overdue" only then. A sponsored or guest member sees "Access through…" when an
+end date is set, and no date when it isn't. A cash member sees the plan their payment used.
+
+`membership:cleanup` counts cash. Without that, a member who only paid cash looked like
+they had never paid, and the task marked them inactive. Guests are skipped entirely — a
+payment on file is not a bill for them. `payments:link` counts
+cash when it resets dates, and it will not move a due date earlier. The cleanup preview
+measures a plan it would match, even though the dry run has not saved that plan yet.
+
+```bash
+rake membership:preview_dues   # dry run — dates that would change, and sponsored past dates
+rake membership:repair_dues    # correct dates and restore members who are still paid up
+```
+
+The repair writes the coverage date even when that is sooner than the stored one, and
+restores `inactive_member` and `overdue_member` whose corrected date still covers them.
+State-entry email is suppressed for the run. It skips banned, deceased, cancelled, and
+guest members — a guest's date is an access window someone set. A member whose
+cancellation is still on file can get a corrected date, but repair will not bring them
+back to current while that notice stands. Sponsored members with a date already in the
+past are listed and not changed. Run
+the preview first.
 
 ### Why a current member gets a grace period and nobody else does
 
