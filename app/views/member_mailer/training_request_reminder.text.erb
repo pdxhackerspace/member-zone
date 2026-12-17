@@ -1,0 +1,14 @@
+Training request still waiting
+
+Hello <%= @user.display_name %>,
+
+A request for <%= @training_topic %> from <%= @requester_name %> has been waiting <%= @request_age_days %> days.
+
+Email: <%= @requester_email %>
+<% if @requester_slack.present? %>
+Slack: <%= @requester_slack %>
+<% end %>
+
+Trainers: <%= @trainer_names %>
+
+Open this request: <%= @training_request_url %>

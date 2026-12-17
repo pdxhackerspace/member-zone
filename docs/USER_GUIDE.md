@@ -179,6 +179,16 @@ It goes to the token's **contact** — for a member's own token, the member. Whe
 
 **Timing** counts back from the expiry date: 14 days before, then every 7, at most 3. Extending a token moves its expiry and starts the sequence over.
 
+### Training request reminder
+
+Tells the trainers of a topic that a training request is still waiting. **This reminder ships disabled.** The email that goes out when the request is submitted is separate, and it still goes out whether or not this reminder is on.
+
+It goes to every active trainer of that topic, not to the member who asked. A trainer can opt out under **Training request reminders**; that does not stop the email they got when the request was submitted, and it does not stop the reminder for the other trainers.
+
+**Timing** counts from the day the member asked: 5 days, then every 5, with no limit. Recording the training, or dismissing the request, stops it, including a reminder that is still waiting for review. A new request starts its own sequence.
+
+**Email copy** is editable under Settings → Email templates (`Training Request Reminder`). Reminders wait in the outbound mail review queue for approval before they go out.
+
 ### Training resource updates
 
 Tells everyone trained in a topic, and everyone who can train it, when that topic's documents or links change. **This reminder ships disabled.**

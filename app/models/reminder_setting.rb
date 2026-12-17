@@ -179,6 +179,7 @@ class ReminderSetting < ApplicationRecord
       email_template_keys: %w[api_token_expiring_soon]
     },
     'add_on_unpaid' => AddOnUnpaidCatalog::ATTRIBUTES,
+    'training_request' => TrainingRequestCatalog::ATTRIBUTES,
     # Not a Schedule sequence. A new batch of changes would look like a new anchor and
     # send immediately, which is the opposite of a cap. The digest stamps its own rows.
     'training_resource_updates' => {

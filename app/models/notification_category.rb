@@ -121,6 +121,13 @@ class NotificationCategory
       reminder_key: nil,
       mailer_actions: %w[training_requested]
     },
+    'training_request_reminder' => {
+      name: 'Training request reminders',
+      description: 'Reminders while a training request you can train is still open.',
+      group: 'Training',
+      reminder_key: 'training_request',
+      mailer_actions: %w[training_request_reminder]
+    },
     # Mandatory: a member who switched this off could miss that a tool now requires training.
     'training_enforcement' => {
       name: 'Training enforcement changes',
