@@ -40,6 +40,15 @@ module Reminders
       assert_equal 0, TrainingRequestEligibility.total_awaiting
     end
 
+    test 'a request is not due when every trainer opted out' do
+      NotificationOptOut.opt_out!(@trainer, category: 'training_request_reminder', source: 'self_service')
+      request = open_request(ago: 10.days)
+
+      assert_not TrainingRequestEligibility.due?(request, now: @now)
+      assert_equal 0, TrainingRequestEligibility.count_due(now: @now)
+      assert_equal 1, TrainingRequestEligibility.total_awaiting
+    end
+
     test 'a topic with no active trainer is left alone' do
       @trainer.update_columns(active: false)
       request = open_request(ago: 10.days)

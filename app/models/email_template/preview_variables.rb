@@ -68,7 +68,7 @@ class EmailTemplate
         requester_email: 'alex@example.com',
         requester_slack: '@alex',
         recipient_role: 'trainer', training_request_url: "#{app_base_url}/training_requests/1/edit",
-        trainer_names: 'Trainer One, Trainer Two', request_age_days: '5',
+        trainer_names: 'Trainer One', request_age_days: '5', contact_details_text: "Email: a@b.c\nSlack: @a",
         contact_details: 'Email: alex@example.com<br>Slack: alex'
       }
     end

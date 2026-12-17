@@ -39,6 +39,7 @@ class EmailTemplate < ApplicationRecord
     '{{recipient_role}}' => 'Whether this notification is for a member or trainer',
     '{{trainer_names}}' => 'Comma-separated trainer names notified for a request',
     '{{contact_details}}' => 'Rendered contact details block for training request notifications',
+    '{{contact_details_text}}' => 'Plain-text contact lines for training request reminders',
     '{{request_age_days}}' => 'How many days a training request has been waiting (training request reminders only)',
     '{{training_request_url}}' => 'Link to open the training request (training request reminders only)',
     '{{days_since_approval}}' => 'Days since the member was approved (Slack signup and orientation reminders)',
@@ -165,6 +166,7 @@ class EmailTemplate < ApplicationRecord
       {{requester_slack}}
       {{trainer_names}}
       {{contact_details}}
+      {{contact_details_text}}
       {{request_age_days}}
       {{training_request_url}}
     ],
@@ -782,7 +784,7 @@ class EmailTemplate < ApplicationRecord
 
         A request for {{training_topic}} from {{requester_name}} has been waiting {{request_age_days}} days.
 
-        {{contact_details}}
+        {{contact_details_text}}
 
         Trainers: {{trainer_names}}
 

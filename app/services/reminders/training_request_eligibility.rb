@@ -76,15 +76,47 @@ module Reminders
       TrainingRequest.pending.where(WITH_ACTIVE_TRAINER_SQL)
     end
 
+    # The first copy of a batch that actually sends starts the clock. The other trainers'
+    # copies were queued at the same time, so sending those must not count as later reminders.
+    def self.record_queued_delivery!(request, queued_mail:, at:)
+      return if already_counted_this_batch?(request, queued_mail)
+
+      record_delivery!(request, at: at)
+    end
+
     def self.pending_reminder_mail?(request)
-      QueuedMail.where(status: %w[pending approved], sent_at: nil, mailer_action: MAILER_ACTION)
-                .exists?(["mailer_args ->> 'training_request_id' = ?", request.id.to_s])
+      pending_reminder_mail(request).exists?
+    end
+
+    # A request that was recorded or dismissed should not still be sitting in the review queue
+    # telling trainers it is waiting.
+    def self.withdraw_pending!(request)
+      pending_reminder_mail(request).find_each { |mail| mail.reject!(nil) }
+    end
+
+    def self.opted_out?(trainer)
+      Notifications::DeliveryGate.blocked?(mailer_action: MAILER_ACTION, user: trainer, email: trainer.email)
     end
 
     def self.active_trainer?(request)
-      request.training_topic.trainers.merge(User.active).any? { |trainer| trainer.email.present? }
+      request.training_topic.trainers.merge(User.active).any? do |trainer|
+        trainer.email.present? && !opted_out?(trainer)
+      end
     end
 
-    private_class_method :outstanding, :active_trainer?
+    def self.pending_reminder_mail(request)
+      QueuedMail.where(status: %w[pending approved], sent_at: nil, mailer_action: MAILER_ACTION)
+                .where("mailer_args ->> 'training_request_id' = ?", request.id.to_s)
+    end
+
+    def self.already_counted_this_batch?(request, queued_mail)
+      delivery = ReminderDelivery.state_for(REMINDER_KEY, request)
+      return false if delivery.nil? || delivery.last_sent_at.blank?
+      return false if delivery.restarted_by?(anchor(request))
+
+      queued_mail.created_at <= delivery.last_sent_at
+    end
+
+    private_class_method :outstanding, :active_trainer?, :pending_reminder_mail, :already_counted_this_batch?
   end
 end

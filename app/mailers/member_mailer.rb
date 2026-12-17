@@ -793,6 +793,7 @@ class MemberMailer < ApplicationMailer
     vars[:recipient_role] = extra_args[:recipient_role].to_s if extra_args.key?(:recipient_role)
     vars[:trainer_names] = extra_args[:trainer_names].to_s if extra_args.key?(:trainer_names)
     vars[:contact_details] = extra_args[:contact_details].to_s if extra_args.key?(:contact_details)
+    vars[:contact_details_text] = extra_args[:contact_details_text].to_s if extra_args.key?(:contact_details_text)
     vars[:request_age_days] = extra_args[:request_age_days].to_s if extra_args.key?(:request_age_days)
     vars[:training_request_url] = extra_args[:training_request_url].to_s if extra_args.key?(:training_request_url)
   end
@@ -870,6 +871,7 @@ class MemberMailer < ApplicationMailer
     @requester_slack = opts[:requester_slack]
     @trainer_names = opts[:trainer_names]
     @contact_details = opts[:contact_details]
+    @contact_details_text = opts[:contact_details_text]
     @request_age_days = opts[:request_age_days]
     @training_request_url = opts[:training_request_url]
   end
@@ -878,6 +880,7 @@ class MemberMailer < ApplicationMailer
     {
       training_topic: @training_topic, requester_name: @requester_name, requester_email: @requester_email,
       requester_slack: @requester_slack, trainer_names: @trainer_names, contact_details: @contact_details,
+      contact_details_text: @contact_details_text,
       request_age_days: @request_age_days, training_request_url: @training_request_url
     }
   end

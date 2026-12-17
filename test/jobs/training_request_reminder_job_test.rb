@@ -38,8 +38,9 @@ class TrainingRequestReminderJobTest < ActiveJob::TestCase
       membership_state: 'current_member'
     )
     TrainerCapability.create!(user: trainer, training_topic: topic)
-    request = TrainingRequest.create!(user: requester, training_topic: topic, status: 'pending',
-                                       share_contact_info: false)
+    request = TrainingRequest.create!(
+      user: requester, training_topic: topic, status: 'pending', share_contact_info: false
+    )
     request.update_columns(created_at: now - 6.days)
     request.reload
 

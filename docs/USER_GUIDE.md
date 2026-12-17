@@ -185,7 +185,7 @@ Tells the trainers of a topic that a training request is still waiting. **This r
 
 It goes to every active trainer of that topic, not to the member who asked. A trainer can opt out under **Training request reminders**; that does not stop the email they got when the request was submitted, and it does not stop the reminder for the other trainers.
 
-**Timing** counts from the day the member asked: 5 days, then every 5, with no limit. Recording the training, or dismissing the request, stops it. A new request starts its own sequence.
+**Timing** counts from the day the member asked: 5 days, then every 5, with no limit. Recording the training, or dismissing the request, stops it, including a reminder that is still waiting for review. A new request starts its own sequence.
 
 **Email copy** is editable under Settings → Email templates (`Training Request Reminder`). Reminders wait in the outbound mail review queue for approval before they go out.
 

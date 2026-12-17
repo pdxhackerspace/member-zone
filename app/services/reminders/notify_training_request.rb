@@ -39,7 +39,7 @@ module Reminders
 
     def trainers_for(request)
       request.training_topic.trainers.merge(User.active).order(:full_name, :id)
-             .select { |trainer| trainer.email.present? }
+             .select { |trainer| trainer.email.present? && !TrainingRequestEligibility.opted_out?(trainer) }
     end
 
     def deliver(request, trainer)

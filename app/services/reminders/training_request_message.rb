@@ -16,7 +16,8 @@ module Reminders
         training_topic: topic.name,
         requester_name: requester.display_name,
         trainer_names: trainer_names,
-        contact_details: contact_details,
+        contact_details: contact_lines.join('<br>'),
+        contact_details_text: contact_lines.join("\n"),
         request_age_days: age_days.to_s,
         training_request_url: training_request_url,
         training_request_id: @request.id,
@@ -36,17 +37,17 @@ module Reminders
     end
 
     def contact
-      MemberMailer.training_request_contact_fields(
+      @contact ||= MemberMailer.training_request_contact_fields(
         user: requester,
         share_contact_info: @request.share_contact_info
       )
     end
 
-    def contact_details
+    def contact_lines
       lines = ["Email: #{contact[:requester_email]}"]
       slack = contact[:requester_slack]
       lines << "Slack: #{slack}" if @request.share_contact_info && slack.present?
-      lines.join('<br>')
+      lines
     end
 
     def trainer_names

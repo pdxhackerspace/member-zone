@@ -51,7 +51,8 @@ module QueuedMailMailerArgs
 
     def training_request_reminder_args(extra_args)
       extra_args.slice(:training_topic, :requester_name, :requester_email, :requester_slack,
-                       :trainer_names, :contact_details, :request_age_days, :training_request_url)
+                       :trainer_names, :contact_details, :contact_details_text, :request_age_days,
+                       :training_request_url)
     end
   end
 

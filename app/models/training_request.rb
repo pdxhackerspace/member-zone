@@ -23,6 +23,8 @@ class TrainingRequest < ApplicationRecord
   scope :dismissed, -> { where.not(dismissed_at: nil) }
   scope :newest_first, -> { order(created_at: :desc) }
 
+  after_update :withdraw_pending_trainer_reminders, if: :saved_change_to_status?
+
   # Still waiting on a trainer. A reply does not remove a request; recording the
   # training or dismissing it does, and either one drops it for every trainer of the topic.
   scope :open_for_trainers, -> { pending }
@@ -90,5 +92,13 @@ class TrainingRequest < ApplicationRecord
     pending.where(user: user, training_topic: training_topic).find_each do |request|
       request.update!(status: 'responded', responded_by: responded_by, responded_at: Time.current)
     end
+  end
+
+  private
+
+  def withdraw_pending_trainer_reminders
+    return if pending?
+
+    Reminders::TrainingRequestEligibility.withdraw_pending!(self)
   end
 end

@@ -28,6 +28,10 @@ module QueuedMailReminderDeliveries
     if reminder_key == 'lapsed_access'
       Reminders::NotifyLapsedAccess.record_delivery!(subject, at: sent_time,
                                                               access_log_ids: recorded_access_log_ids)
+    elsif reminder_key == 'training_request'
+      # Every trainer gets a copy, and they share one sequence. Counting each copy would
+      # burn the interval once per trainer.
+      Reminders::TrainingRequestEligibility.record_queued_delivery!(subject, queued_mail: self, at: sent_time)
     else
       eligibility.record_delivery!(subject, at: sent_time)
     end

@@ -59,7 +59,8 @@ module Reminders
         NotifyTrainingRequest.call(now: @now)
       end
 
-      assert_equal [@trainer.email], ActionMailer::Base.deliveries.map { |mail| mail.to.first }
+      recipients = ActionMailer::Base.deliveries.map { |mail| mail.to.first }
+      assert_equal [@trainer.email], recipients
     end
 
     test 'sends nothing while the reminder is disabled' do
@@ -88,9 +89,31 @@ module Reminders
 
       delivery = ReminderDelivery.state_for('training_request', request)
       assert_equal 1, delivery.sent_count
+
+      other = QueuedMail.where(recipient: @other).order(:id).last
+      other.update!(status: 'approved')
+      other.deliver_now!
+
+      assert_equal 1, delivery.reload.sent_count
       assert_equal request, Reminders::Registry.subject_for(
         'training_request', recipient: @trainer, mailer_args: mail.mailer_args
       )
+    end
+
+    test 'rejects a held reminder when the request is closed' do
+      EmailTemplate.find_by!(key: 'training_request_reminder').update!(send_immediately: false)
+      request = open_request
+      NotifyTrainingRequest.call(now: @now)
+      mail = QueuedMail.where(recipient: @trainer).order(:id).last
+      mail.update!(status: 'approved')
+
+      request.dismiss_for_trainers!
+
+      assert_predicate mail.reload, :rejected?
+      assert_no_difference -> { ActionMailer::Base.deliveries.size } do
+        mail.deliver_now!
+      end
+      assert_nil ReminderDelivery.state_for('training_request', request)
     end
 
     test 'does not queue another copy while one is still unsent' do

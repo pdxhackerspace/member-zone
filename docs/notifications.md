@@ -125,7 +125,7 @@ Mail is delivered directly rather than through the review queue. The job records
 
 ## Training request reminders
 
-`training_request` reminds the active trainers of a topic that a request is still open. It ships disabled. The subject of the sequence is the `TrainingRequest`, counted from `created_at`, so every trainer of the topic shares one clock. Recording the training or dismissing the request ends it. Mail goes through the review queue: the job records an immediate send, and `QueuedMailReminderDeliveries` records a held message when it actually leaves. A request that already has an unsent reminder is skipped, so the next morning does not queue another copy. Trainers opt out through the `training_request_reminder` category, which does not cover the email sent when the request is first submitted.
+`training_request` reminds the active trainers of a topic that a request is still open. It ships disabled. The subject of the sequence is the `TrainingRequest`, counted from `created_at`, so every trainer of the topic shares one clock: the first copy of a batch that actually sends advances it, and the other trainers' copies of that same batch do not. Recording the training or dismissing the request ends it and rejects any reminder still waiting in the review queue. Mail goes through the review queue: the job records an immediate send, and `QueuedMailReminderDeliveries` records a held message when it actually leaves. A request that already has an unsent reminder is skipped, so the next morning does not queue another copy. A request whose trainers have all opted out is not due. Trainers opt out through the `training_request_reminder` category, which does not cover the email sent when the request is first submitted.
 
 ## Training resource updates
 
