@@ -173,8 +173,9 @@ class MemberMailer < ApplicationMailer
     end
   end
 
-  def training_request_reminder(user, **opts)
-    assign_training_request_reminder(user, opts)
+  # Keywords from the queue, or a positional hash when a pending message is rebuilt.
+  def training_request_reminder(user, opts = {}, **keywords)
+    assign_training_request_reminder(user, opts.to_h.merge(keywords).symbolize_keys)
     return if send_from_template('training_request_reminder', user, training_request_reminder_vars)
 
     mail(to: user.email, subject: "#{@organization}: Training request still waiting - #{@training_topic}")

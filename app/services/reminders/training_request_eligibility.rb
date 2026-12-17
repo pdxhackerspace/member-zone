@@ -113,10 +113,21 @@ module Reminders
       delivery = ReminderDelivery.state_for(REMINDER_KEY, request)
       return false if delivery.nil? || delivery.last_sent_at.blank?
       return false if delivery.restarted_by?(anchor(request))
+      return true if queued_mail.created_at <= delivery.last_sent_at
 
-      queued_mail.created_at <= delivery.last_sent_at
+      same_cycle?(delivery, queued_mail)
     end
 
-    private_class_method :outstanding, :active_trainer?, :pending_reminder_mail, :already_counted_this_batch?
+    # A retry can be created a moment after the immediate send was stamped. It is still this
+    # cycle until the interval has elapsed.
+    def self.same_cycle?(delivery, queued_mail)
+      interval_days = ReminderSetting.for_key(REMINDER_KEY).interval_days
+      return false if interval_days.blank?
+
+      queued_mail.created_at < delivery.last_sent_at + interval_days.days
+    end
+
+    private_class_method :outstanding, :active_trainer?, :pending_reminder_mail,
+                         :already_counted_this_batch?, :same_cycle?
   end
 end

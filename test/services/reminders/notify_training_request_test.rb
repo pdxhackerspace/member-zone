@@ -3,6 +3,7 @@ require 'test_helper'
 module Reminders
   class NotifyTrainingRequestTest < ActiveSupport::TestCase
     setup do
+      ActionMailer::Base.deliveries.clear
       @now = Time.zone.local(2026, 8, 10, 8, 0, 0)
       travel_to @now
       set_reminder_cadence('training_request', enabled: true, start_offset_days: 5, interval_days: 5,
@@ -126,6 +127,35 @@ module Reminders
       end
     end
 
+    test 'a retry created after the immediate stamp is the same reminder' do
+      request = open_request
+      TrainingRequestEligibility.record_delivery!(request, at: @now)
+
+      held_copy(request, at: @now + 1.minute).deliver_now!
+
+      assert_equal 1, ReminderDelivery.state_for('training_request', request).sent_count
+    end
+
+    test 'a copy queued once the interval has passed counts as the next reminder' do
+      request = open_request
+      TrainingRequestEligibility.record_delivery!(request, at: @now - 5.days)
+
+      held_copy(request, at: @now).deliver_now!
+
+      assert_equal 2, ReminderDelivery.state_for('training_request', request).sent_count
+    end
+
+    test 'rebuilds a queued reminder when the template is disabled' do
+      EmailTemplate.find_by!(key: 'training_request_reminder').update!(enabled: false)
+      open_request
+      NotifyTrainingRequest.call(now: @now)
+      mail = QueuedMail.find_by!(recipient: @trainer, mailer_action: 'training_request_reminder')
+
+      mail.regenerate!
+
+      assert_includes mail.reload.body_text, 'Reminder Mill'
+    end
+
     test 'leaves a request alone once the training is recorded' do
       request = open_request
       request.update!(status: 'responded', responded_at: @now)
@@ -136,6 +166,16 @@ module Reminders
     end
 
     private
+
+    def held_copy(request, at:)
+      mail = QueuedMail.create!(
+        to: @trainer.email, subject: 'Still waiting', body_html: '<p>Waiting</p>', body_text: 'Waiting',
+        reason: 'Training request still waiting', mailer_action: 'training_request_reminder',
+        status: 'approved', recipient: @trainer, mailer_args: { 'training_request_id' => request.id }
+      )
+      mail.update_columns(created_at: at)
+      mail
+    end
 
     def open_request
       requester = make_member(email: 'needs-mill@example.com', name: 'Needs Mill')

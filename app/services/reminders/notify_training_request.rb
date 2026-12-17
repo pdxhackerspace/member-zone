@@ -55,7 +55,9 @@ module Reminders
     def record(request, results)
       return unless results.any?(QueuedMail::ImmediateDelivery)
 
-      TrainingRequestEligibility.record_delivery!(request, at: @now)
+      # Stamp after the copies exist. A retry queued during this run is created after the
+      # job's start time, and using that earlier time would make the retry look like a new cycle.
+      TrainingRequestEligibility.record_delivery!(request, at: Time.current)
     end
   end
 end
