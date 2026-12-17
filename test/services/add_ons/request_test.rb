@@ -79,6 +79,19 @@ module AddOns
       end
     end
 
+    test 'a member in a complimentary group gets the add-on free' do
+      group = application_groups(:sample_group)
+      add_ons(:shelf).complimentary_groups << group
+      group.users << @member
+
+      holding = Request.call(user: @member, add_on: add_ons(:shelf), by: @member,
+                             plan: membership_plans(:supplementary_storage))
+
+      assert_predicate holding, :persisted?
+      assert_predicate holding, :complimentary?
+      assert_nil holding.membership_plan
+    end
+
     test 'a member cannot make a priced add-on complimentary' do
       holding = Request.call(user: @member, add_on: add_ons(:shelf), by: @member, complimentary: true)
 

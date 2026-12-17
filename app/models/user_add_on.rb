@@ -10,6 +10,10 @@ class UserAddOn < ApplicationRecord
   belongs_to :approved_by, class_name: 'User', optional: true
   belongs_to :recharge_subscription, optional: true
 
+  # Group removal can clear complimentary without a replacement plan. The staff form
+  # still has to choose one.
+  attr_accessor :allow_missing_plan
+
   enum :status, { pending: 'pending', active: 'active', ended: 'ended', declined: 'declined' }, validate: true
   enum :payment_status, {
     not_tracked: 'not_tracked', paid: 'paid', unpaid: 'unpaid', lapsed: 'lapsed'
@@ -70,6 +74,7 @@ class UserAddOn < ApplicationRecord
       return
     end
 
+    return if membership_plan_id.blank? && allow_missing_plan
     return errors.add(:membership_plan, 'must be chosen') if membership_plan_id.blank?
     return if add_on.add_on_plans.exists?(membership_plan_id: membership_plan_id)
 

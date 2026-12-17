@@ -94,6 +94,28 @@
   </div>
 
   <div class="col-12">
+    <div class="h-section-label mb-2">Complimentary groups</div>
+    <%= hidden_field_tag "add_on[complimentary_group_ids][]", "" %>
+    <% if groups.any? %>
+      <% groups.each do |group| %>
+        <div class="form-check">
+          <%= check_box_tag "add_on[complimentary_group_ids][]", group.id,
+                            add_on.complimentary_group_ids.include?(group.id),
+                            id: "add_on_group_#{group.id}", class: "form-check-input" %>
+          <%= label_tag "add_on_group_#{group.id}", "#{group.name} · #{group.application.name}",
+                        class: "form-check-label" %>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="text-13 text-secondary mb-0">No groups yet.</p>
+    <% end %>
+    <div class="form-text">
+      Members of a checked group are not charged for this add-on when they already hold it.
+      Adding or removing someone turns complimentary on or off and emails them. It does not give them a unit.
+    </div>
+  </div>
+
+  <div class="col-12">
     <%= f.submit((add_on.persisted? ? 'Save add-on' : 'Create add-on'), class: 'btn btn-primary btn-sm') %>
     <% if add_on.persisted? %>
       <%= link_to "Back", add_ons_path, class: "btn btn-outline-secondary btn-sm ms-2" %>

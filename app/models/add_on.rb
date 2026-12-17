@@ -4,6 +4,8 @@ class AddOn < ApplicationRecord
 
   has_many :add_on_plans, dependent: :destroy, autosave: true
   has_many :membership_plans, through: :add_on_plans
+  has_many :add_on_complimentary_groups, dependent: :destroy, autosave: true
+  has_many :complimentary_groups, through: :add_on_complimentary_groups, source: :application_group
   has_many :add_on_units, dependent: :destroy
   has_many :user_add_ons, dependent: :restrict_with_error
 
@@ -56,6 +58,13 @@ class AddOn < ApplicationRecord
     user_add_ons.holding.count
   end
 
+  def complimentary_for?(user)
+    # The association may already be loaded from before this request added a group.
+    ApplicationRecord.uncached do
+      complimentary_groups.reload.any? { |group| group.effective_members.exists?(user.id) }
+    end
+  end
+
   # Checked plans arrive with a blank hidden field. Build the joins here so an invalid
   # plan is a validation error on save, rather than the association writer raising.
   def membership_plan_ids=(ids)
@@ -63,6 +72,16 @@ class AddOn < ApplicationRecord
     add_on_plans.each { |join| join.mark_for_destruction unless wanted.include?(join.membership_plan_id) }
     kept = add_on_plans.reject(&:marked_for_destruction?).map(&:membership_plan_id)
     (wanted - kept).each { |plan_id| add_on_plans.build(membership_plan_id: plan_id) }
+  end
+
+  # Same blank-hidden-field shape as the plans. Saving the add-on writes the joins.
+  def complimentary_group_ids=(ids)
+    wanted = Array(ids).compact_blank.map(&:to_i).uniq
+    add_on_complimentary_groups.each do |join|
+      join.mark_for_destruction unless wanted.include?(join.application_group_id)
+    end
+    kept = add_on_complimentary_groups.reject(&:marked_for_destruction?).map(&:application_group_id)
+    (wanted - kept).each { |group_id| add_on_complimentary_groups.build(application_group_id: group_id) }
   end
 
   private

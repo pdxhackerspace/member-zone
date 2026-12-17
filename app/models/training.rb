@@ -61,6 +61,8 @@ class Training < ApplicationRecord
 
   def sync_trained_in_group
     Authentik::ApplicationGroupMembershipSyncJob.perform_later(%w[trained_in])
+    groups = ApplicationGroup.where(member_source: 'trained_in', training_topic_id: training_topic_id)
+    AddOns::ComplimentarySync.call(trainee, groups: groups)
   end
 
   def clear_pending_training_requests
