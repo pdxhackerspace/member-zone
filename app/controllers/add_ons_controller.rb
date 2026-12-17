@@ -25,9 +25,7 @@ class AddOnsController < AuthenticatedController
   def update
     previous_group_ids = @add_on.complimentary_group_ids
     if @add_on.update(add_on_params)
-      @add_on.reload
-      group_ids = previous_group_ids | @add_on.complimentary_group_ids
-      AddOns::ComplimentarySync.add_on(@add_on, group_ids: group_ids)
+      AddOns::ComplimentarySync.add_on(@add_on, previous_group_ids: previous_group_ids)
       redirect_to edit_add_on_path(@add_on), notice: 'Add-on updated.'
     else
       @units = @add_on.add_on_units.ordered

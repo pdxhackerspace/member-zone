@@ -25,10 +25,24 @@ class ApplicationGroup < ApplicationRecord
 
   before_save :clear_authentik_group_id_if_name_changed
   before_save :clear_irrelevant_associations
+  after_update :sync_complimentary_after_definition_change
+  before_destroy :remember_complimentary_links, prepend: true
+  after_destroy :revoke_linked_complimentary_holdings
 
   scope :with_authentik_group_id, -> { where.not(authentik_group_id: [nil, '']) }
   scope :ordered_by_name, -> { order(:name) }
   scope :with_member_sources, ->(*sources) { where(member_source: sources.flatten) }
+
+  # This group plus every group that copies it, including copies of those copies.
+  def self.with_sync_dependents(groups)
+    ids = Array(groups).map(&:id)
+    frontier = ids
+    until frontier.empty?
+      frontier = where(member_source: 'sync_group', sync_with_group_id: frontier).where.not(id: ids).pluck(:id)
+      ids.concat(frontier)
+    end
+    where(id: ids)
+  end
 
   # Groups that hang off the built-in Member Zone application: the provisioned ones
   # (active members, training, and so on) and the hand-managed custom core groups.
@@ -57,6 +71,10 @@ class ApplicationGroup < ApplicationRecord
 
   def uses_default_group?
     member_source != 'manual'
+  end
+
+  def covers?(user)
+    effective_members.exists?(user.id)
   end
 
   def effective_members
@@ -148,6 +166,24 @@ class ApplicationGroup < ApplicationRecord
   end
 
   def sync_add_on_complimentary(user)
-    AddOns::ComplimentarySync.call(user, groups: [self, *sync_dependents])
+    AddOns::ComplimentarySync.call(user, groups: [self])
+  end
+
+  def remember_complimentary_links
+    @complimentary_add_on_ids = add_on_complimentary_groups.pluck(:add_on_id)
+    @complimentary_member_ids = users.ids
+  end
+
+  def revoke_linked_complimentary_holdings
+    AddOn.where(id: @complimentary_add_on_ids).find_each do |add_on|
+      AddOns::ComplimentarySync.group_removed(add_on, self, member_ids: @complimentary_member_ids)
+    end
+  end
+
+  def sync_complimentary_after_definition_change
+    return unless saved_change_to_member_source? || saved_change_to_sync_with_group_id? ||
+                  saved_change_to_training_topic_id?
+
+    AddOns::ComplimentarySync.definition_changed(self)
   end
 end
