@@ -117,6 +117,29 @@ module Reminders
       assert_nil ReminderDelivery.state_for('training_request', request)
     end
 
+    test 'rejects a held reminder when the request is deleted' do
+      request = open_request
+      mail = held_copy(request, at: @now)
+      mail.update!(status: 'pending')
+
+      request.destroy!
+
+      assert_predicate mail.reload, :rejected?
+      assert_no_difference -> { ActionMailer::Base.deliveries.size } do
+        mail.deliver_now!
+      end
+    end
+
+    test 'rejects a held reminder when the topic is deleted' do
+      request = open_request
+      mail = held_copy(request, at: @now)
+
+      @topic.destroy!
+
+      assert_not TrainingRequest.exists?(request.id)
+      assert_predicate mail.reload, :rejected?
+    end
+
     test 'does not queue another copy while one is still unsent' do
       EmailTemplate.find_by!(key: 'training_request_reminder').update!(send_immediately: false)
       open_request
