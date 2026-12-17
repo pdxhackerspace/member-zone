@@ -70,15 +70,15 @@ class User < ApplicationRecord
   end
 
   # A past-due reminder's "I've cancelled" link. It dies on its own, and a payment
-  # recorded after the email was sent invalidates it, so the link cannot cancel someone
-  # who has since paid. The date alone is not enough: a payment on that same day does
-  # not move last_payment_on.
+  # recorded on or after the last paid-on date invalidates it, so the link cannot
+  # cancel someone who has since paid. The date alone is not enough: a payment on
+  # that same day does not move last_payment_on. Linking an older PayPal or Recharge
+  # charge also attaches its siblings, and those rows are not payments recorded since.
   MEMBERSHIP_CANCELLATION_LINK_TTL = 30.days
   generates_token_for :membership_cancellation, expires_in: MEMBERSHIP_CANCELLATION_LINK_TTL do
     [
       last_payment_on,
-      paypal_payments.maximum(:id),
-      recharge_payments.maximum(:id),
+      cancellation_link_sequence,
       cash_payments.maximum(:id),
       id && KofiPayment.where(user_id: id).maximum(:id)
     ].join(':')
@@ -617,6 +617,10 @@ class User < ApplicationRecord
     # Set payment_type to 'paypal'
     updates[:payment_type] = 'paypal' if payment_type != 'paypal'
 
+    # A charge on or after the last paid-on date retires the cancellation link. The
+    # siblings linked below are not recorded, so they must not retire it.
+    note_cancellation_link_payment!(payment.transaction_time, updates)
+
     # Update payment dates, membership status, and try to match plan
     apply_payment_updates({ time: payment.transaction_time, amount: payment.amount }, updates, first_seen: true)
 
@@ -656,6 +660,8 @@ class User < ApplicationRecord
         updates[:recharge_most_recent_payment_date] = payment.processed_at
       end
     end
+
+    note_cancellation_link_payment!(payment.processed_at, updates)
 
     # Update payment dates, membership status, and try to match plan
     apply_payment_updates({ time: payment.processed_at, amount: payment.amount }, updates, first_seen: true)
@@ -846,6 +852,15 @@ class User < ApplicationRecord
     end
 
     updates
+  end
+
+  # Older than the last paid-on date means this charge was already on the books. A
+  # payment on that date still counts: last_payment_on does not move for it.
+  def note_cancellation_link_payment!(paid_at, updates)
+    return if paid_at.blank?
+    return if last_payment_on.present? && paid_at.to_date < last_payment_on
+
+    updates[:cancellation_link_sequence] = cancellation_link_sequence.to_i + 1
   end
 
   # Link all Recharge payments with the given customer_id to this user.
