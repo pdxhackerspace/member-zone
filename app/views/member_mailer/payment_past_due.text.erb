@@ -8,6 +8,7 @@ To keep your membership active and maintain access to our facilities and resourc
 
 If you're experiencing difficulties or need to discuss payment arrangements, please contact us — we're here to help.
 
+<%= Membership::CancellationNoticeCopy.email_text(url: @cancel_membership_url) %>
 Thank you for being part of our community!
 
 Best regards,

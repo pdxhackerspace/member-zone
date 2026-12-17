@@ -36,11 +36,40 @@ class UserDuesDueAtTest < ActiveSupport::TestCase
 
   test 'apply_payment_updates sets dues_due_at for paying member' do
     user = users(:cash_payer)
+    user.cash_payments.destroy_all
     user.update_columns(dues_due_at: nil, last_payment_date: nil)
     paid_on = Date.new(2025, 6, 1)
     updates = user.apply_payment_updates({ time: paid_on.midday, amount: 100.0 }, { payment_type: 'cash' })
     assert updates[:dues_due_at].present?
     assert_equal Date.new(2025, 7, 1), updates[:dues_due_at].to_date
+  end
+
+  test 'a later smaller payment does not shorten coverage from a cash plan' do
+    user = users(:cash_payer)
+    user.cash_payments.destroy_all
+    monthly = membership_plans(:monthly_standard)
+    user.update!(membership_plan: monthly, dues_due_at: nil, last_payment_date: nil, payment_type: 'cash')
+    six_month = MembershipPlan.create!(
+      name: "Six month #{SecureRandom.hex(4)}", cost: 200, billing_frequency: 'custom_days',
+      billing_period_days: 180, plan_type: 'primary', manual: true, visible: false, user: user
+    )
+    paid_on = Date.new(2026, 7, 1)
+    CashPayment.create!(user: user, membership_plan: six_month, amount: 200, paid_on: paid_on, recorded_by: users(:one))
+    cash_updates = user.apply_payment_updates(
+      { time: paid_on, amount: 200 }, { payment_type: 'cash' }, billing_plan: six_month
+    )
+    user.update!(cash_updates)
+
+    later = Time.zone.local(2026, 8, 1, 12)
+    user.paypal_payments.create!(
+      paypal_id: "PP-#{SecureRandom.hex(4)}", transaction_time: later, amount: 50,
+      currency: 'USD', status: 'Completed'
+    )
+    paypal_updates = user.apply_payment_updates({ time: later, amount: 50 }, { payment_type: 'paypal' })
+    user.update!(paypal_updates)
+
+    assert_equal monthly.id, user.reload.membership_plan_id
+    assert_equal Date.new(2026, 12, 28), user.dues_due_at.to_date
   end
 
   test 'apply_payment_updates does not set dues_due_at for sponsored member' do
@@ -88,13 +117,14 @@ class UserDuesDueAtTest < ActiveSupport::TestCase
     assert_equal Date.new(2025, 12, 14), user.dues_due_at.to_date
   end
 
-  test 'on_recharge_payment_linked sets dues_due_at from plan cycle' do
+  test 'on_recharge_payment_linked keeps coverage from a later payment' do
     user = users(:one)
     plan = membership_plans(:monthly_standard)
     user.update!(membership_plan: plan, membership_state: 'current_member', payment_type: 'recharge')
     user.on_recharge_payment_linked(recharge_payments(:recharge_payment))
     user.reload
-    assert_equal Date.new(2025, 12, 13), user.dues_due_at.to_date
+    # The Nov 13 charge would land on Dec 13. The Nov 14 PayPal payment covers a day further.
+    assert_equal Date.new(2025, 12, 14), user.dues_due_at.to_date
   end
 
   test 'sponsored_guest_duration_months zero clears dues_due_at for guest' do

@@ -37,7 +37,7 @@ class EmailTemplate
 
     def membership
       {
-        days_overdue: ' by 14 days',
+        days_overdue: ' by 14 days', cancel_membership_url: "#{app_base_url}/membership/cancel/sample-token",
         reason: '<p><strong>Reason:</strong> Example reason</p>',
         support_email: 'info@example.com'
       }

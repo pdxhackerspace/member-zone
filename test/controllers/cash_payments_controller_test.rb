@@ -258,6 +258,72 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 10.days.ago.to_date, event.occurred_at.to_date
   end
 
+  test 'editing a cash payment leaves a guest access date alone' do
+    @user.cash_payments.destroy_all
+    access_until = 3.months.from_now.change(usec: 0)
+    payment = CashPayment.create!(
+      user: @user, membership_plan: @plan, amount: 40, paid_on: Date.current, recorded_by: users(:one)
+    )
+    @user.update_columns(membership_state: 'guest_member', dues_due_at: access_until)
+
+    new_paid_on = 10.days.ago.to_date
+    patch cash_payment_path(payment), params: { cash_payment: { paid_on: new_paid_on, amount: 40 } }
+
+    @user.reload
+    assert_equal 'guest_member', @user.membership_state
+    assert_in_delta access_until, @user.dues_due_at, 1.second
+    assert_equal new_paid_on, @user.last_payment_date
+  end
+
+  test 'deleting a cash payment leaves a guest access date alone' do
+    @user.cash_payments.destroy_all
+    access_until = 3.months.from_now.change(usec: 0)
+    @user.update_columns(membership_state: 'guest_member', dues_due_at: access_until, payment_type: 'cash')
+    payment = CashPayment.create!(
+      user: @user, membership_plan: @plan, amount: 40, paid_on: Date.current, recorded_by: users(:one)
+    )
+
+    delete cash_payment_path(payment)
+
+    @user.reload
+    assert_equal 'guest_member', @user.membership_state
+    assert_in_delta access_until, @user.dues_due_at, 1.second
+    assert_nil @user.last_payment_date
+  end
+
+  test 'editing cash does not expire a guest whose access date has passed' do
+    @user.cash_payments.destroy_all
+    access_until = 12.days.ago.change(usec: 0)
+    payment = CashPayment.create!(
+      user: @user, membership_plan: @plan, amount: 40, paid_on: Date.current, recorded_by: users(:one)
+    )
+    @user.update_columns(membership_state: 'guest_member', dues_due_at: access_until,
+                         membership_state_entered_at: 1.month.ago)
+
+    new_paid_on = 20.days.ago.to_date
+    patch cash_payment_path(payment), params: { cash_payment: { paid_on: new_paid_on, amount: 40 } }
+
+    @user.reload
+    assert_equal 'guest_member', @user.membership_state
+    assert_in_delta access_until, @user.dues_due_at, 1.second
+    assert_equal new_paid_on, @user.last_payment_date
+  end
+
+  test 'deleting cash clears last payment date for a guest with no access end' do
+    @user.cash_payments.destroy_all
+    @user.update_columns(membership_state: 'guest_member', dues_due_at: nil, payment_type: 'cash')
+    payment = CashPayment.create!(
+      user: @user, membership_plan: @plan, amount: 40, paid_on: Date.current, recorded_by: users(:one)
+    )
+
+    delete cash_payment_path(payment)
+
+    @user.reload
+    assert_equal 'guest_member', @user.membership_state
+    assert_nil @user.dues_due_at
+    assert_nil @user.last_payment_date
+  end
+
   test 'destroying last cash payment clears dates for cancelled members' do
     @user.cash_payments.destroy_all
     payment = CashPayment.create!(user: @user, membership_plan: @plan, amount: 100, paid_on: 10.days.ago.to_date,
@@ -403,6 +469,31 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @user.membership_ended_date
   end
 
+  test 'deleting a later cash payment keeps coverage from an older payment plan' do
+    @user.cash_payments.destroy_all
+    @user.update!(membership_plan: membership_plans(:monthly_standard), membership_state: 'current_member',
+                  payment_type: 'cash', dues_due_at: nil)
+    six_month = personal_plan('Six month delete', 180)
+    short_plan = personal_plan('Short delete', 30)
+    older_on = 150.days.ago.to_date
+    CashPayment.create!(
+      user: @user, membership_plan: six_month, amount: 200, paid_on: older_on, recorded_by: users(:one)
+    )
+    middle = CashPayment.create!(
+      user: @user, membership_plan: short_plan, amount: 40, paid_on: 20.days.ago.to_date, recorded_by: users(:one)
+    )
+    latest = CashPayment.create!(
+      user: @user, membership_plan: short_plan, amount: 40, paid_on: 5.days.ago.to_date, recorded_by: users(:one)
+    )
+
+    delete cash_payment_path(latest)
+
+    assert_redirected_to cash_payments_path
+    @user.reload
+    assert CashPayment.exists?(middle.id)
+    assert_equal older_on + 180.days, @user.dues_due_at.to_date
+  end
+
   test 'deletes cash payment' do
     assert_difference('CashPayment.count', -1) do
       delete cash_payment_path(@payment)
@@ -420,6 +511,13 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
         password: 'localpassword123'
       }
     }
+  end
+
+  def personal_plan(name, days)
+    MembershipPlan.create!(
+      name: "#{name} #{SecureRandom.hex(3)}", cost: 40, billing_frequency: 'custom_days',
+      billing_period_days: days, plan_type: 'primary', manual: true, visible: false, user: @user
+    )
   end
 
   def post_cash_payment(paid_on: Date.current)

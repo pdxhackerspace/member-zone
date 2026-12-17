@@ -69,6 +69,14 @@ class User < ApplicationRecord
     email
   end
 
+  # A past-due reminder's "I've cancelled" link. It dies on its own, and a payment
+  # recorded after the email was sent invalidates it, so the link cannot cancel someone
+  # who has since paid. last_payment_on covers a cash date and a processor charge alike.
+  MEMBERSHIP_CANCELLATION_LINK_TTL = 30.days
+  generates_token_for :membership_cancellation, expires_in: MEMBERSHIP_CANCELLATION_LINK_TTL do
+    last_payment_on&.to_s
+  end
+
   PROFILE_VISIBILITY_OPTIONS = %w[public members private].freeze
 
   # The settings by which a member has opted into being shown to other members. 'private'
@@ -655,13 +663,24 @@ class User < ApplicationRecord
     ensure_recharge_payment_events(payment.customer_id)
   end
 
+  # Sponsored and guest dates are access ends, not bills, so a payment leaves them alone.
+  # Everyone else takes the furthest coverage across every payment. A cash payment is
+  # measured on its own plan (billing_plan); nothing here pulls a due date earlier.
   def merge_dues_due_at_after_payment!(updates, paid_on, billing_plan: nil)
     state = updates[:membership_state] || membership_state
     return if state.in?(%w[guest_member sponsored_member banned_member deceased_member])
 
-    anchor = [last_payment_date, paid_on, updates[:last_payment_date]].compact.max
-    plan = billing_plan || MembershipPlan.find_by(id: updates[:membership_plan_id] || membership_plan_id)
-    updates[:dues_due_at] = User.dues_due_at_from_payment_cycle(anchor, plan)
+    plan_id = updates[:membership_plan_id] || membership_plan_id
+    member_plan = MembershipPlan.find_by(id: plan_id) if plan_id.present?
+    coverage = Membership::PaymentCoverage.new(
+      self, extra: { paid_on: paid_on, plan: billing_plan }, plan: member_plan
+    )
+    calculated = coverage.dues_due_at
+    if calculated
+      updates[:dues_due_at] = [dues_due_at, calculated].compact.max
+    elsif member_plan&.billing_frequency == 'one-time'
+      updates[:dues_due_at] = nil
+    end
   end
 
   def maybe_match_plan_from_payment_amount!(updates, payment_amount)

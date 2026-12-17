@@ -55,6 +55,64 @@ class MembershipStateHelperTest < ActionView::TestCase
     assert_nil member_cancellation_line(user.reload)
   end
 
+  test 'a sponsored member with an end date sees access through, not a payment' do
+    travel_to Time.zone.local(2026, 6, 15, 12) do
+      user = member(state: 'sponsored_member', dues_due_at: 10.days.from_now)
+
+      label, phrase, note = member_dues_line(user)
+
+      assert_equal 'Access through', label
+      assert_equal 10.days.from_now.to_date.strftime('%b %-d'), phrase
+      assert_equal 'in 10 days', note
+      assert_nil member_cancellation_line(user)
+    end
+  end
+
+  test 'a guest whose access date has passed is not called overdue' do
+    travel_to Time.zone.local(2026, 6, 15, 12) do
+      user = member(state: 'guest_member', dues_due_at: 1.month.from_now)
+      user.update_columns(dues_due_at: 12.days.ago, membership_state: 'guest_member')
+
+      label, _phrase, note = member_dues_line(user.reload)
+
+      assert_equal 'Access through', label
+      assert_nil note
+    end
+  end
+
+  test 'a sponsored member with no end date has no dues line' do
+    user = member(state: 'sponsored_member', dues_due_at: nil)
+
+    assert_nil member_dues_line(user)
+  end
+
+  test 'a paying member whose payment date has passed is overdue' do
+    travel_to Time.zone.local(2026, 6, 15, 12) do
+      user = member(state: 'current_member', dues_due_at: 4.days.ago)
+
+      label, _phrase, note = member_dues_line(user)
+
+      assert_equal 'Next payment', label
+      assert_equal '4 days overdue', note
+    end
+  end
+
+  test 'a cash member sees the plan their payment used' do
+    user = users(:cash_payer)
+    user.cash_payments.destroy_all
+    monthly = membership_plans(:monthly_standard)
+    user.update!(membership_plan: monthly)
+    paid_plan = MembershipPlan.create!(
+      name: "Six month #{SecureRandom.hex(4)}", cost: 200, billing_frequency: 'custom_days',
+      billing_period_days: 180, plan_type: 'primary', manual: true, visible: false, user: user
+    )
+    CashPayment.create!(
+      user: user, membership_plan: paid_plan, amount: 200, paid_on: Date.new(2026, 7, 1), recorded_by: users(:one)
+    )
+
+    assert_equal paid_plan, member_card_plan(user.reload)
+  end
+
   # A sponsorship granted after the fact says more about where they stand than the notice.
   test 'a cancellation superseded by a sponsorship is not shown' do
     user = member(state: 'cancelled_member', dues_due_at: 1.month.from_now)

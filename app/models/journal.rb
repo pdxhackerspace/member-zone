@@ -46,6 +46,7 @@ class Journal < ApplicationRecord
     key_fob_removed
     subscription_created
     subscription_cancelled
+    membership_self_cancelled
     parking_permit_issued
     parking_ticket_issued
     parking_notice_expired

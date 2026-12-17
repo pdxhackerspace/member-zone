@@ -1,6 +1,8 @@
 # How a membership state is written and coloured. Colour is reserved for states an admin
 # might need to do something about; the ordinary case is left neutral.
 module MembershipStateHelper
+  include MembershipCardHelper
+
   # Reads better than humanize, which would render "New member" and "Provisional member"
   # without saying what distinguishes them.
   MEMBERSHIP_STATE_LABELS = {
@@ -65,6 +67,30 @@ module MembershipStateHelper
   # A cancellation only describes where someone stands until something replaces it. A
   # sponsorship or guest pass granted afterwards says more than the older notice.
   CANCELLATION_STANDS_STATES = %w[cancelled_member inactive_member].freeze
+
+  # What confirming a self-cancellation will do, said before the member commits to it.
+  def self_cancellation_effect_line(user)
+    return 'Your access has already ended. Confirming records that you cancelled.' if user.inactive_member?
+    if user.cancellation_landing_state == 'inactive_member'
+      return 'The date you paid through has passed, so confirming ends your access now.'
+    end
+
+    through = user.dues_paid_through_at
+    return 'You keep access. We do not have an end date on record.' if through.blank?
+
+    "You keep access until #{through.to_date.strftime('%b %-d, %Y')}."
+  end
+
+  # After a self-cancellation is already on file — for confirmation pages revisiting the link.
+  def self_cancellation_access_line(user)
+    return 'Your access has ended.' if user.inactive_member?
+
+    through = user.dues_paid_through_at
+    return 'Your access has ended.' if through.present? && through <= Time.current
+    return nil if through.blank?
+
+    "You keep access until #{through.to_date.strftime('%b %-d, %Y')}."
+  end
 
   # What the membership card says in place of "Next payment" once a member has cancelled.
   # There is no next payment — the subscription will not renew — so the date that matters

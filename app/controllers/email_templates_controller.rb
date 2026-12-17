@@ -208,13 +208,6 @@ class EmailTemplatesController < AuthenticatedController
   end
 
   def build_variables_for_user(user, extra = {})
-    {
-      member_name: user.display_name,
-      member_email: user.email || 'Not provided',
-      member_username: user.username || 'Not set',
-      organization_name: ENV.fetch('ORGANIZATION_NAME', 'Member Zone'),
-      date: Date.current.strftime('%B %d, %Y'),
-      app_url: ENV.fetch('APP_BASE_URL', 'http://localhost:3000')
-    }.merge(extra)
+    MemberMailer.build_template_variables(user, extra, action: @email_template.key)
   end
 end

@@ -8,6 +8,8 @@
 
 <p>If you're experiencing difficulties or need to discuss payment arrangements, please contact us — we're here to help.</p>
 
+<%= raw Membership::CancellationNoticeCopy.email_html(url: @cancel_membership_url) %>
+
 <p>Thank you for being part of our community!</p>
 
 <p>Best regards,<br>

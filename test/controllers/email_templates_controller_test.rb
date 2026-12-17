@@ -324,6 +324,22 @@ class EmailTemplatesControllerTest < ActionDispatch::IntegrationTest
     TEXT
   end
 
+  test 'test send renders cancel membership url for past due templates' do
+    template = EmailTemplate.create!(
+      key: 'payment_past_due_test_send',
+      name: 'Payment past due test send',
+      subject: 'Reminder',
+      body_html: Membership::CancellationNoticeCopy.email_html,
+      body_text: Membership::CancellationNoticeCopy.email_text,
+      enabled: true
+    )
+
+    post test_send_email_template_path(template)
+
+    assert_redirected_to email_templates_path
+    assert_match 'Test email queued', flash[:notice]
+  end
+
   test 'update leaves plain text unchanged when checkbox is unchecked' do
     patch email_template_path(@template), params: {
       email_template: {
