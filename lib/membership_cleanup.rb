@@ -129,7 +129,7 @@ class MembershipCleanup
 
   def note_payment_result(user, latest, attrs, actions)
     from_state = user.effective_membership_state
-    target = apply_recorded_payment(user, latest, attrs)
+    target = apply_recorded_payment(user, attrs)
     return if target == from_state
 
     if target == 'current_member'
@@ -141,13 +141,16 @@ class MembershipCleanup
     end
   end
 
-  def apply_recorded_payment(user, latest, attrs)
+  def apply_recorded_payment(user, attrs)
+    # The row that sorts last is not the revival clock. Cash is midnight, so a charge
+    # later that day would hide a cash payment on the cancellation day.
+    paid_at = Membership::PaymentCoverage.new(user).latest_revival_at
     if @dry_run
-      revives = user.payment_revives?(latest[:time])
+      revives = user.payment_revives?(paid_at)
       user.assign_attributes(revives ? attrs.merge(membership_state: 'current_member') : attrs)
       user.effective_membership_state
     else
-      user.record_payment!(paid_at: latest[:time], **attrs)
+      user.record_payment!(paid_at: paid_at, **attrs)
       user.membership_state
     end
   end

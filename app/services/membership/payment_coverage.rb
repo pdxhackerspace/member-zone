@@ -20,6 +20,19 @@ module Membership
       contributions.filter_map { |contribution| contribution[:paid_on] }.max
     end
 
+    # The moment payment_revives? should see for the latest payment. Cash is a date, so a
+    # payment on the cancellation day counts. A processor charge is a time, so one earlier
+    # that day does not.
+    def latest_revival_at
+      latest_date = latest_paid_on
+      return nil if latest_date.blank?
+
+      on_day = contributions.select { |contribution| contribution[:paid_on] == latest_date }
+      return latest_date if on_day.any? { |contribution| contribution[:cash] }
+
+      on_day.filter_map { |contribution| contribution[:paid_at] }.max
+    end
+
     # The plan on the cash payment that covers the member furthest, when that payment
     # is what the due date comes from. Paying members keep their own plan.
     def cash_plan
@@ -69,7 +82,8 @@ module Membership
       @user.cash_payments.filter_map do |payment|
         next if payment.paid_on.blank?
 
-        { paid_on: payment.paid_on.to_date, plan: payment.membership_plan, cash: true }
+        { paid_on: payment.paid_on.to_date, paid_at: payment.paid_on.to_date,
+          plan: payment.membership_plan, cash: true }
       end
     end
 
@@ -77,13 +91,15 @@ module Membership
       paid_on = @extra&.fetch(:paid_on, nil)
       return [] if paid_on.blank?
 
-      [{ paid_on: paid_on.to_date, plan: @extra[:plan], cash: @extra[:plan]&.manual? || false }]
+      cash = @extra[:plan]&.manual? || false
+      paid_at = cash || paid_on.instance_of?(Date) ? paid_on.to_date : paid_on
+      [{ paid_on: paid_on.to_date, paid_at: paid_at, plan: @extra[:plan], cash: cash }]
     end
 
     def dated(time)
       return nil if time.blank?
 
-      { paid_on: time.to_date, plan: nil, cash: false }
+      { paid_on: time.to_date, paid_at: time, plan: nil, cash: false }
     end
   end
 end

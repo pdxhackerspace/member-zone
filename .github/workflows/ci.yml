@@ -57,6 +57,11 @@ jobs:
 
       - name: Install libvips
         run: |
+          # The runner image includes a packages.microsoft.com source this job never
+          # installs from. A 403 from that host fails apt-get update before libvips.
+          while IFS= read -r source; do
+            sudo rm -f "$source"
+          done < <(grep -lr 'packages.microsoft.com' /etc/apt/sources.list.d || true)
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y libvips
 
