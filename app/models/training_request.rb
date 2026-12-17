@@ -24,7 +24,7 @@ class TrainingRequest < ApplicationRecord
   scope :newest_first, -> { order(created_at: :desc) }
 
   after_update :withdraw_pending_trainer_reminders, if: :saved_change_to_status?
-  before_destroy :withdraw_trainer_reminders
+  before_destroy :withdraw_trainer_reminders_for_deletion
 
   # Still waiting on a trainer. A reply does not remove a request; recording the
   # training or dismissing it does, and either one drops it for every trainer of the topic.
@@ -100,10 +100,14 @@ class TrainingRequest < ApplicationRecord
   def withdraw_pending_trainer_reminders
     return if pending?
 
-    withdraw_trainer_reminders
+    Reminders::TrainingRequestEligibility.withdraw_pending!(self)
   end
 
-  def withdraw_trainer_reminders
+  # The daily job holds this row while it queues mail. Lock it before rejecting
+  # reminders, and keep the lock until the delete commits, so that job cannot
+  # insert a copy after the rejection and before the row is gone.
+  def withdraw_trainer_reminders_for_deletion
+    lock!
     Reminders::TrainingRequestEligibility.withdraw_pending!(self)
   end
 end
