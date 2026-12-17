@@ -72,8 +72,8 @@ class User < ApplicationRecord
   # A past-due reminder's "I've cancelled" link. It dies on its own, and a payment
   # recorded on or after the last paid-on date invalidates it, so the link cannot
   # cancel someone who has since paid. The date alone is not enough: a payment on
-  # that same day does not move last_payment_on. Linking an older PayPal or Recharge
-  # charge also attaches its siblings, and those rows are not payments recorded since.
+  # that same day does not move last_payment_on. Linking an older charge also attaches
+  # its siblings. One of those on or after the last paid-on date retires the link too.
   MEMBERSHIP_CANCELLATION_LINK_TTL = 30.days
   generates_token_for :membership_cancellation, expires_in: MEMBERSHIP_CANCELLATION_LINK_TTL do
     [
@@ -857,10 +857,27 @@ class User < ApplicationRecord
   # Older than the last paid-on date means this charge was already on the books. A
   # payment on that date still counts: last_payment_on does not move for it.
   def note_cancellation_link_payment!(paid_at, updates)
-    return if paid_at.blank?
-    return if last_payment_on.present? && paid_at.to_date < last_payment_on
+    return unless payment_retires_cancellation_link?(paid_at)
 
     updates[:cancellation_link_sequence] = cancellation_link_sequence.to_i + 1
+  end
+
+  def payment_retires_cancellation_link?(paid_at)
+    return false if paid_at.blank?
+    return true if last_payment_on.blank?
+
+    paid_at.to_date >= last_payment_on
+  end
+
+  # update_all skips callbacks, so a sibling dated on or after the last paid-on date
+  # would otherwise stay invisible to the cancellation link.
+  def link_unlinked_payments!(relation, column)
+    unlinked = relation.where(user_id: nil)
+    retires_link = unlinked.where.not(column => nil).pluck(column).any? do |paid_at|
+      payment_retires_cancellation_link?(paid_at)
+    end
+    unlinked.update_all(user_id: id)
+    update!(cancellation_link_sequence: cancellation_link_sequence.to_i + 1) if retires_link
   end
 
   # Link all Recharge payments with the given customer_id to this user.
@@ -868,10 +885,7 @@ class User < ApplicationRecord
   def link_all_recharge_payments_by_customer_id(customer_id)
     return if customer_id.blank?
 
-    # Find all unlinked payments with this customer_id and link them
-    # Use update_all to avoid triggering the after_save callback again
-    RechargePayment.where(customer_id: customer_id.to_s, user_id: nil)
-                   .update_all(user_id: id)
+    link_unlinked_payments!(RechargePayment.where(customer_id: customer_id.to_s), :processed_at)
   end
 
   # Link all PayPal payments with the given payer_id to this user.
@@ -879,10 +893,7 @@ class User < ApplicationRecord
   def link_all_paypal_payments_by_payer_id(payer_id)
     return if payer_id.blank?
 
-    # Find all unlinked payments with this payer_id and link them
-    # Use update_all to avoid triggering the after_save callback again
-    PaypalPayment.where(payer_id: payer_id.to_s, user_id: nil)
-                 .update_all(user_id: id)
+    link_unlinked_payments!(PaypalPayment.where(payer_id: payer_id.to_s), :transaction_time)
   end
 
   # Find or create PaymentEvent records for all PayPal payments with the given payer_id.

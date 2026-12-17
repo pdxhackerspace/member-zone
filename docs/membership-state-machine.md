@@ -628,8 +628,8 @@ It does not touch their payments. A charge that arrives afterwards brings them b
 
 The email link is a `membership_cancellation` token, good for 30 days and invalidated when
 a payment on or after the last paid-on date is recorded, including one that does not move
-that date. Linking an older PayPal or Recharge charge does not, even though that also
-attaches its unlinked siblings. A reminder sent before a payment landed cannot cancel
+that date. Linking an older PayPal or Recharge charge does not, unless a sibling it
+attaches is itself on or after that date. A reminder sent before a payment landed cannot cancel
 them afterwards. Opening the link does nothing — mail scanners follow links — and the page asks
 them to confirm. An overdue member, or a current member whose paid-through date has already
 passed, lands in `inactive_member` immediately, because a cancelled member does not get the
