@@ -342,11 +342,9 @@ class CashPaymentsControllerTest < ActionDispatch::IntegrationTest
   test 'editing cash does not revive a cancellation using an earlier same-day charge' do
     @user.cash_payments.destroy_all
     cancelled_at = Time.current.change(hour: 15)
-    PaypalPayment.insert!(
-      paypal_id: "PP-#{SecureRandom.hex(4)}", transaction_time: cancelled_at - 5.hours,
-      amount: 50, currency: 'USD', status: 'Completed', user_id: @user.id,
-      created_at: Time.current, updated_at: Time.current
-    )
+    PaypalPayment.insert!({ paypal_id: "PP-#{SecureRandom.hex(4)}", transaction_time: cancelled_at - 5.hours,
+                            amount: 50, currency: 'USD', status: 'Completed', user_id: @user.id,
+                            created_at: Time.current, updated_at: Time.current })
     payment = CashPayment.create!(
       user: @user, membership_plan: @plan, amount: 40, paid_on: 10.days.ago.to_date, recorded_by: users(:one)
     )
