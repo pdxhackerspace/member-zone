@@ -61,6 +61,20 @@ class Training < ApplicationRecord
 
   def sync_trained_in_group
     Authentik::ApplicationGroupMembershipSyncJob.perform_later(%w[trained_in])
+    groups = ApplicationGroup.where(member_source: 'trained_in', training_topic_id: training_topic_id)
+    AddOns::ComplimentarySync.call(trainee, groups: groups, previously_covered: previously_trained_in?)
+  end
+
+  def previously_trained_in?
+    return other_active_trainings? if previously_new_record?
+    return other_active_trainings? || !paused? if destroyed?
+    return other_active_trainings? || paused_at_before_last_save.blank? if saved_change_to_paused_at?
+
+    other_active_trainings?
+  end
+
+  def other_active_trainings?
+    Training.active.where(trainee_id: trainee_id, training_topic_id: training_topic_id).where.not(id: id).exists?
   end
 
   def clear_pending_training_requests

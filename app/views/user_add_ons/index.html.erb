@@ -70,7 +70,9 @@
               <td class="text-secondary"><%= holding.add_on.category %></td>
               <td><%= holding.display_identifier.presence || tag.span("—", class: "text-secondary") %></td>
               <td>
-                <% if holding.membership_plan %>
+                <% if holding.complimentary? || holding.add_on.free? %>
+                  <span class="text-secondary">Free</span>
+                <% elsif holding.membership_plan %>
                   <div><%= holding.membership_plan.name %></div>
                   <%= list_money_tag(holding.membership_plan.cost) %>
                 <% else %>

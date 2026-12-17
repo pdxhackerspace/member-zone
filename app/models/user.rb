@@ -781,6 +781,7 @@ class User < ApplicationRecord
   after_update_commit :journal_updated!
   after_update_commit :sync_authentik_user_if_needed
   after_update_commit :sync_application_group_memberships_on_update
+  after_update_commit :sync_complimentary_add_ons
   after_update_commit :enqueue_mailing_geocoding_if_needed
   after_update_commit :enqueue_access_controller_sync_on_key_access_change
 
@@ -1135,6 +1136,30 @@ class User < ApplicationRecord
     else
       Authentik::ProvisionUserJob.perform_later(id)
     end
+  end
+
+  def sync_complimentary_add_ons
+    return if Current.skip_authentik_sync
+
+    sources = complimentary_group_sources
+    return if sources.empty?
+
+    AddOns::ComplimentarySync.call(self, groups: ApplicationGroup.where(member_source: sources))
+  end
+
+  def complimentary_group_sources
+    sources = []
+    sources << 'active_members' if saved_change_to_active?
+    sources << 'admin_members' if saved_change_to_is_admin?
+    sources.concat(unbanned_group_sources)
+    sources.uniq
+  end
+
+  def unbanned_group_sources
+    return [] unless saved_change_to_membership_status?
+
+    old_status, new_status = saved_change_to_membership_status
+    old_status == 'banned' || new_status == 'banned' ? %w[unbanned_members active_members] : []
   end
 
   def sync_application_group_memberships_on_create

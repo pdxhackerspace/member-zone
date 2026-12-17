@@ -51,6 +51,20 @@ class AddOnsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to add_ons_path
   end
 
+  test 'a catalog add-on can name the groups that get it free' do
+    sign_in_as_admin
+    group = application_groups(:sample_group)
+
+    get add_ons_path
+    assert_select 'label', text: 'Sample Group · Sample Application'
+
+    patch add_on_path(add_ons(:locker)), params: {
+      add_on: { complimentary_group_ids: ['', group.id] }
+    }
+
+    assert_equal [group], add_ons(:locker).reload.complimentary_groups
+  end
+
   test 'a held add-on cannot be deleted' do
     sign_in_as_admin
 

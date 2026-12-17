@@ -26,5 +26,7 @@ class TrainerCapability < ApplicationRecord
 
   def sync_can_train_group
     Authentik::ApplicationGroupMembershipSyncJob.perform_later(%w[can_train])
+    groups = ApplicationGroup.where(member_source: 'can_train', training_topic_id: training_topic_id)
+    AddOns::ComplimentarySync.call(user, groups: groups, previously_covered: destroyed?)
   end
 end
