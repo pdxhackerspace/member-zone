@@ -3,8 +3,9 @@ module AddOns
   # already holds. It does not assign an add-on. A change emails the member.
   # A staff grant stays until that member's coverage by a linked group changes.
   class ComplimentarySync
-    def self.call(user, groups:)
-      new(user, ApplicationGroup.with_sync_dependents(groups)).apply_membership
+    def self.call(user, groups:, previously_covered: nil)
+      expanded = ApplicationGroup.with_sync_dependents(groups)
+      new(user, expanded, previously_covered).apply_membership
     end
 
     def self.add_on(add_on, previous_group_ids:)
@@ -34,13 +35,21 @@ module AddOns
     end
 
     def self.definition_changed(group)
-      groups = ApplicationGroup.with_sync_dependents([group])
-      add_on_ids = AddOnComplimentaryGroup.where(application_group_id: groups.select(:id)).distinct.pluck(:add_on_id)
+      affected_ids = ApplicationGroup.with_sync_dependents([group]).pluck(:id)
+      add_on_ids = AddOnComplimentaryGroup.where(application_group_id: affected_ids).distinct.pluck(:add_on_id)
       AddOn.where(id: add_on_ids).find_each do |add_on|
-        add_on.user_add_ons.holding.find_each do |holding|
-          update_holding(holding, add_on.complimentary_for?(holding.user))
-        end
+        add_on.user_add_ons.holding.find_each { |holding| sync_definition(holding, group, affected_ids) }
       end
+    end
+
+    def self.sync_definition(holding, group, affected_ids)
+      user = holding.user
+      linked_ids = holding.add_on.complimentary_group_ids
+      unaffected = linked_ids - affected_ids
+      now = covered?(user, linked_ids)
+      was = (linked_ids.intersect?(affected_ids) && group.covered_before_definition_change?(user)) ||
+            covered?(user, unaffected)
+      sync_coverage(holding, was: was, now: now)
     end
 
     def self.sync_coverage(holding, was:, now:)
@@ -67,18 +76,38 @@ module AddOns
       true
     end
 
-    def initialize(user, groups)
+    def initialize(user, groups, previously_covered)
       @user = user
       @group_ids = groups.map(&:id)
+      @previously_covered = previously_covered
     end
 
     def apply_membership
       return if @user.nil? || @group_ids.empty?
 
-      holdings.each { |holding| self.class.update_holding(holding, holding.add_on.complimentary_for?(@user)) }
+      holdings.each { |holding| sync_holding(holding) }
     end
 
     private
+
+    def sync_holding(holding)
+      linked_ids = holding.add_on.complimentary_group_ids
+      changed_ids = @group_ids & linked_ids
+      return if changed_ids.empty?
+
+      self.class.sync_coverage(holding, was: was_covered?(linked_ids, changed_ids),
+                                        now: self.class.covered?(@user, linked_ids))
+    end
+
+    def was_covered?(linked_ids, changed_ids)
+      unchanged = linked_ids - changed_ids
+      was_changed = @previously_covered.nil? ? changed_group_covered_before?(changed_ids) : @previously_covered
+      was_changed || self.class.covered?(@user, unchanged)
+    end
+
+    def changed_group_covered_before?(changed_ids)
+      ApplicationGroup.where(id: changed_ids).any? { |group| group.covered_before?(@user) }
+    end
 
     def holdings
       add_on_ids = ApplicationRecord.uncached do

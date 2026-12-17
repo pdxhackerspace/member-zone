@@ -11,8 +11,8 @@ class ApplicationGroup < ApplicationRecord
                              dependent: :restrict_with_error, inverse_of: :sync_with_group
   has_many :add_on_complimentary_groups, dependent: :destroy
   has_and_belongs_to_many :users,
-                          after_add: %i[queue_authentik_membership_sync sync_add_on_complimentary],
-                          after_remove: %i[queue_authentik_membership_sync sync_add_on_complimentary]
+                          after_add: %i[queue_authentik_membership_sync sync_complimentary_on_join],
+                          after_remove: %i[queue_authentik_membership_sync sync_complimentary_on_leave]
 
   validates :name, presence: true
   validates :authentik_name, presence: true,
@@ -75,6 +75,23 @@ class ApplicationGroup < ApplicationRecord
 
   def covers?(user)
     effective_members.exists?(user.id)
+  end
+
+  # Coverage before this user's active, admin, or ban status was saved.
+  def covered_before?(user)
+    case member_source
+    when 'active_members' then user.active_before_last_save
+    when 'admin_members' then user.is_admin_before_last_save
+    when 'unbanned_members' then unbanned_before?(user)
+    when 'all_members' then !user.service_account_before_last_save
+    when 'sync_group' then sync_with_group&.covered_before?(user) || false
+    else covers?(user)
+    end
+  end
+
+  # Coverage before member_source, the copied group, or the training topic changed.
+  def covered_before_definition_change?(user)
+    self.class.instantiate(attributes_before_definition_change).covers?(user)
   end
 
   def effective_members
@@ -165,8 +182,12 @@ class ApplicationGroup < ApplicationRecord
     Authentik::ApplicationGroupMembershipSyncJob.perform_later([member_source])
   end
 
-  def sync_add_on_complimentary(user)
-    AddOns::ComplimentarySync.call(user, groups: [self])
+  def sync_complimentary_on_join(user)
+    AddOns::ComplimentarySync.call(user, groups: [self], previously_covered: false)
+  end
+
+  def sync_complimentary_on_leave(user)
+    AddOns::ComplimentarySync.call(user, groups: [self], previously_covered: true)
   end
 
   def remember_complimentary_links
@@ -185,5 +206,15 @@ class ApplicationGroup < ApplicationRecord
                   saved_change_to_training_topic_id?
 
     AddOns::ComplimentarySync.definition_changed(self)
+  end
+
+  def unbanned_before?(user)
+    !user.service_account_before_last_save && user.membership_status_before_last_save != 'banned'
+  end
+
+  def attributes_before_definition_change
+    saved_changes.each_with_object(attributes.dup) do |(name, change), attrs|
+      attrs[name] = change.first if attrs.key?(name)
+    end
   end
 end
