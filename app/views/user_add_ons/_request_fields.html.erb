@@ -25,6 +25,16 @@
   </div>
 <% end %>
 
+<% if local_assigns[:manage] && plans.any? %>
+  <div class="form-check mb-3">
+    <%= hidden_field_tag "user_add_on[complimentary]", "0" %>
+    <%= check_box_tag "user_add_on[complimentary]", "1", user_add_on.complimentary?,
+                      class: "form-check-input", id: "user_add_on_complimentary" %>
+    <%= label_tag "user_add_on_complimentary", "Complimentary", class: "form-check-label" %>
+    <div class="form-text">No charge for this member. The same unit still cannot be given to anyone else.</div>
+  </div>
+<% end %>
+
 <div class="mb-3">
   <div class="form-label">Payment</div>
   <% if plans.none? %>
@@ -36,7 +46,8 @@
     <% plans.each do |plan| %>
       <div class="form-check">
         <%= radio_button_tag "user_add_on[membership_plan_id]", plan.id, user_add_on.membership_plan_id == plan.id,
-                             class: "form-check-input", required: true, id: "user_add_on_plan_#{plan.id}" %>
+                             class: "form-check-input", required: !local_assigns[:manage],
+                             id: "user_add_on_plan_#{plan.id}" %>
         <%= label_tag "user_add_on_plan_#{plan.id}",
                       "#{plan.name} · #{number_to_currency(plan.cost)} / #{plan.billing_label}",
                       class: "form-check-label" %>

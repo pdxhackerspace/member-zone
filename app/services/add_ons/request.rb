@@ -11,6 +11,7 @@ module AddOns
       @add_on = add_on
       @by = by
       @plan = choice[:plan]
+      @complimentary = choice[:complimentary]
       @unit = choice[:unit]
       @identifier = choice[:identifier]
       @notes = choice[:notes]
@@ -38,7 +39,8 @@ module AddOns
     def build
       @user.user_add_ons.new(
         add_on: @add_on,
-        membership_plan: @plan,
+        membership_plan: staff_complimentary? ? nil : @plan,
+        complimentary: staff_complimentary?,
         add_on_unit: inventory? ? @unit : nil,
         identifier: free_text? ? @identifier : nil,
         status: opening_status,
@@ -54,6 +56,11 @@ module AddOns
 
     def assigned_by_staff?
       @by&.can?(:'add_ons.assign')
+    end
+
+    # Members cannot comp themselves. A posted flag is ignored unless staff assigned it.
+    def staff_complimentary?
+      assigned_by_staff? && @complimentary.present?
     end
 
     def inventory?
