@@ -1565,6 +1565,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.date "started_on"
     t.date "ended_on"
     t.bigint "approved_by_id"
+    t.boolean "complimentary", default: false, null: false
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

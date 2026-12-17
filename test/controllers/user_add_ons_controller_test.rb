@@ -70,6 +70,22 @@ class UserAddOnsControllerTest < ActionDispatch::IntegrationTest
     assert_predicate holding.reload, :ended?
   end
 
+  test 'staff can assign a priced add-on as complimentary' do
+    sign_in_as_admin
+    member = users(:two)
+
+    post user_add_ons_path(user_id: member.id), params: {
+      user_add_on: { add_on_id: add_ons(:shelf).id, complimentary: '1',
+                     membership_plan_id: membership_plans(:supplementary_storage).id }
+    }
+
+    holding = member.user_add_ons.order(:id).last
+    assert_redirected_to user_path(member)
+    assert_predicate holding, :complimentary?
+    assert_nil holding.membership_plan_id
+    assert_predicate holding, :payment_not_tracked?
+  end
+
   test 'a plain member cannot see every add-on' do
     sign_in_as_plain_member
 

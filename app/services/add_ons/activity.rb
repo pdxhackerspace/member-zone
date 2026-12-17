@@ -12,7 +12,7 @@ module AddOns
       {
         'Add-on' => holding.add_on.name,
         'Identifier' => holding.display_identifier.presence,
-        'Payment' => holding.membership_plan&.name,
+        'Payment' => (holding.complimentary? ? 'Complimentary' : holding.membership_plan&.name),
         'Cost' => holding.cost_label,
         'Status' => holding.status.to_s.humanize,
         'Notes' => holding.notes.presence
