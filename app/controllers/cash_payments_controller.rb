@@ -113,15 +113,15 @@ class CashPaymentsController < AuthenticatedController
     return sync_guest_cash_bookkeeping!(user) if user.guest_member?
 
     coverage = Membership::PaymentCoverage.new(user)
-    paid_on = coverage.latest_paid_on
-    if paid_on.blank?
+    paid_at = coverage.latest_revival_at
+    if paid_at.blank?
       clear_dues_without_payments!(user)
       return
     end
 
-    attrs = { last_payment_date: paid_on }
+    attrs = { last_payment_date: paid_at.to_date }
     attrs[:dues_due_at] = coverage.dues_due_at if coverage.dues_due_at && !payment_locked?(user)
-    revived = user.record_payment!(paid_at: paid_on, **attrs)
+    revived = user.record_payment!(paid_at: paid_at, **attrs)
     return if revived || payment_locked?(user) || user.cancelled_member?
 
     MembershipStateResolution::MAX_EXPIRY_HOPS.times { break unless user.expire_membership_state! }

@@ -25,6 +25,33 @@ class MembershipCleanupTest < ActiveSupport::TestCase
     assert_equal 'sponsored_member', user.membership_state
   end
 
+  test 'cleanup revives a cancelled member who paid cash on the cancellation day' do
+    cancelled_at = Time.current.change(hour: 15)
+    user = cancelled_member('cleanup-cash-same-day', cancelled_at: cancelled_at)
+    plan = cash_plan(user, 'Cleanup same day')
+    CashPayment.create!(
+      user: user, membership_plan: plan, amount: 40, paid_on: cancelled_at.to_date, recorded_by: user
+    )
+
+    MembershipCleanup.new(dry_run: false).run
+
+    assert_equal 'current_member', user.reload.membership_state
+  end
+
+  test 'cleanup revives same-day cash when a later charge that day sorts last' do
+    cancelled_at = Time.current.change(hour: 15)
+    user = cancelled_member('cleanup-cash-beside-charge', cancelled_at: cancelled_at)
+    plan = cash_plan(user, 'Cleanup beside charge')
+    CashPayment.create!(
+      user: user, membership_plan: plan, amount: 40, paid_on: cancelled_at.to_date, recorded_by: user
+    )
+    paypal_payment(user, "PP-SAME-DAY-#{SecureRandom.hex(4)}", cancelled_at - 5.hours)
+
+    MembershipCleanup.new(dry_run: false).run
+
+    assert_equal 'current_member', user.reload.membership_state
+  end
+
   test 'cleanup does not revive a cancelled member with a payment from before they cancelled' do
     user = cancelled_member('cleanup-cancelled', cancelled_at: 2.days.ago)
     paypal_payment(user, 'PP-BEFORE-CANCEL', 5.days.ago)
@@ -127,6 +154,13 @@ class MembershipCleanupTest < ActiveSupport::TestCase
     user.update_columns(membership_state: 'cancelled_member', membership_cancelled_at: cancelled_at,
                         membership_state_entered_at: cancelled_at)
     user
+  end
+
+  def cash_plan(user, name)
+    MembershipPlan.create!(
+      name: "#{name} #{SecureRandom.hex(4)}", cost: 40, billing_frequency: 'custom_days',
+      billing_period_days: 30, plan_type: 'primary', manual: true, visible: false, user: user
+    )
   end
 
   def paypal_payment(user, paypal_id, at, amount = 40.0)
