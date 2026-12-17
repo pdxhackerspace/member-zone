@@ -1,5 +1,7 @@
 module AddOnsHelper
   def add_on_payment_tag(user_add_on)
+    return tag.span('Complimentary', class: 'text-secondary') if user_add_on.complimentary?
+
     case user_add_on.payment_status
     when 'paid'
       tag.span(class: 'text-secondary') do

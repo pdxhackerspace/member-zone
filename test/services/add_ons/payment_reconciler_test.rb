@@ -24,6 +24,18 @@ module AddOns
       assert_equal 'current_member', @user.reload.membership_state
     end
 
+    test 'a complimentary holding does not take a paid slot' do
+      @holding.update!(complimentary: true, membership_plan: nil)
+      other = hold_shelf(@user, created_at: 1.day.from_now)
+      subscribe(@user, @product, quantity: 1)
+
+      PaymentReconciler.call(@user)
+
+      assert_predicate @holding.reload, :payment_not_tracked?
+      assert_predicate other.reload, :payment_paid?
+      assert_equal 0, @user.reload.unclaimed_add_on_payments_count
+    end
+
     test 'quantity multiplies and one subscription can cover several holdings' do
       newer = hold_shelf(@user, created_at: 1.day.from_now)
       subscribe(@user, @product, quantity: 2)

@@ -67,6 +67,25 @@ module AddOns
       assert @member.supplementary_plans.exists?(membership_plans(:supplementary_storage).id)
     end
 
+    test 'staff can assign a priced add-on as complimentary without attaching a plan' do
+      assert_no_difference -> { UserSupplementaryPlan.count } do
+        holding = Request.call(user: @member, add_on: add_ons(:shelf), by: @staff, complimentary: true,
+                               plan: membership_plans(:supplementary_storage))
+
+        assert_predicate holding, :persisted?
+        assert_predicate holding, :complimentary?
+        assert_nil holding.membership_plan
+        assert_predicate holding, :payment_not_tracked?
+      end
+    end
+
+    test 'a member cannot make a priced add-on complimentary' do
+      holding = Request.call(user: @member, add_on: add_ons(:shelf), by: @member, complimentary: true)
+
+      assert_not holding.persisted?
+      assert_includes holding.errors[:membership_plan], 'must be chosen'
+    end
+
     test 'inventory takes a free unit' do
       holding = Request.call(user: users(:one), add_on: add_ons(:cabinet), by: @staff, unit: add_on_units(:cabinet_two))
 

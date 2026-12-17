@@ -89,12 +89,13 @@ class UserAddOnsController < AuthenticatedController
   end
 
   def request_fields
-    params.expect(user_add_on: %i[add_on_id membership_plan_id add_on_unit_id identifier notes])
+    params.expect(user_add_on: %i[add_on_id membership_plan_id add_on_unit_id identifier notes complimentary])
   end
 
   def update_fields
-    raw = params.expect(user_add_on: %i[membership_plan_id add_on_unit_id identifier notes])
-    raw[:membership_plan_id] = raw[:membership_plan_id].presence
+    raw = params.expect(user_add_on: %i[membership_plan_id add_on_unit_id identifier notes complimentary])
+    raw[:complimentary] = ActiveModel::Type::Boolean.new.cast(raw[:complimentary]).present?
+    raw[:membership_plan_id] = raw[:complimentary] ? nil : raw[:membership_plan_id].presence
     raw[:add_on_unit_id] = raw[:add_on_unit_id].presence
     raw
   end
