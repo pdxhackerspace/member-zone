@@ -1,0 +1,12 @@
+<h1>Training request still waiting</h1>
+<p>Hello <%= @user.display_name %>,</p>
+<p>
+  A request for <strong><%= @training_topic %></strong> from <%= @requester_name %>
+  has been waiting <%= @request_age_days %> days.
+</p>
+<p>Email: <%= @requester_email %></p>
+<% if @requester_slack.present? %>
+  <p>Slack: <%= @requester_slack %></p>
+<% end %>
+<p>Trainers: <%= @trainer_names %></p>
+<p><a href="<%= @training_request_url %>">Open this request</a></p>

@@ -57,6 +57,14 @@ class EmailTemplatePreviewVariablesTest < ActiveSupport::TestCase
     assert_includes rendered[:body_html], '/users/johndoe'
   end
 
+  test 'the training request reminder text keeps contact lines and drops html breaks' do
+    rendered = default_template('training_request_reminder').preview
+
+    assert_not_includes rendered[:body_text], '<br>'
+    assert_includes rendered[:body_text], "Email: a@b.c\nSlack: @a"
+    assert_includes rendered[:body_html], 'Email: alex@example.com<br>Slack: alex'
+  end
+
   test 'the slack signup preview keeps the paragraph break the template relies on' do
     rendered = default_template('slack_signup_reminder').preview
 

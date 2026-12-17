@@ -28,6 +28,7 @@ class UserAddOn < ApplicationRecord
   validate :unit_belongs_to_add_on
 
   before_validation :normalize_identifier
+  before_validation :clear_plan_when_complimentary
 
   scope :holding, -> { where(status: HOLDING_STATUSES) }
 
@@ -40,6 +41,8 @@ class UserAddOn < ApplicationRecord
   end
 
   def cost_label
+    return 'Complimentary' if complimentary?
+
     if membership_plan
       "$#{format('%.2f', membership_plan.cost)} / #{membership_plan.billing_label}"
     elsif add_on.free?
@@ -55,8 +58,12 @@ class UserAddOn < ApplicationRecord
     self.identifier = identifier.to_s.strip.presence
   end
 
+  def clear_plan_when_complimentary
+    self.membership_plan = nil if complimentary?
+  end
+
   def payment_option_matches_add_on
-    return if add_on.nil?
+    return if add_on.nil? || complimentary?
 
     unless add_on.priced?
       errors.add(:membership_plan, 'is not a payment option for this add-on') if membership_plan_id.present?

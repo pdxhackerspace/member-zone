@@ -1,6 +1,7 @@
 module AddOns
   # What one member's active Shopify subscriptions pay for, and which holdings that covers.
-  # Claims of a plan that any product maps to are tracked. Everything else is not tracked.
+  # Claims of a plan that any product maps to are tracked. A complimentary holding is
+  # not a claim, and everything else is not tracked.
   # Oldest holdings are covered first. Surplus units are paid-for add-ons nobody has claimed.
   class PaymentCoverage
     Update = Data.define(:holding, :status, :subscription_id)
@@ -48,7 +49,8 @@ module AddOns
     end
 
     def claims
-      @claims ||= @user.user_add_ons.select(&:active?).select { |holding| plan_id_for(holding) }
+      @claims ||= @user.user_add_ons.select(&:active?).reject(&:complimentary?)
+                       .select { |holding| plan_id_for(holding) }
     end
 
     def plan_id_for(holding)

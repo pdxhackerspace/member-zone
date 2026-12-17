@@ -93,6 +93,23 @@ class UserAddOnTest < ActiveSupport::TestCase
     assert user_add_ons(:locker_ended).valid?
   end
 
+  test 'a complimentary holding of a priced add-on needs no plan' do
+    holding = UserAddOn.new(user: users(:two), add_on: add_ons(:shelf), status: 'active', complimentary: true,
+                            membership_plan: membership_plans(:supplementary_storage))
+
+    assert_predicate holding, :valid?
+    assert_nil holding.membership_plan
+    assert_equal 'Complimentary', holding.cost_label
+  end
+
+  test 'a complimentary holding still keeps its unit exclusive' do
+    holding = UserAddOn.new(user: users(:one), add_on: add_ons(:cabinet), add_on_unit: add_on_units(:cabinet_one),
+                            status: 'active', complimentary: true)
+
+    assert_not holding.valid?
+    assert_includes holding.errors[:add_on_unit_id], 'has already been taken'
+  end
+
   test 'two open holdings cannot share a unit' do
     duplicate = user_add_ons(:cabinet_held).dup
     duplicate.user = users(:one)

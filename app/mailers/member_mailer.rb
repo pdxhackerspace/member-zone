@@ -173,6 +173,14 @@ class MemberMailer < ApplicationMailer
     end
   end
 
+  # Keywords from the queue, or a positional hash when a pending message is rebuilt.
+  def training_request_reminder(user, opts = {}, **keywords)
+    assign_training_request_reminder(user, opts.to_h.merge(keywords).symbolize_keys)
+    return if send_from_template('training_request_reminder', user, training_request_reminder_vars)
+
+    mail(to: user.email, subject: "#{@organization}: Training request still waiting - #{@training_topic}")
+  end
+
   def training_requested(user, opts = {})
     assign_training_requested_instance_vars(user, opts)
     extra_vars = training_requested_template_vars
@@ -786,6 +794,9 @@ class MemberMailer < ApplicationMailer
     vars[:recipient_role] = extra_args[:recipient_role].to_s if extra_args.key?(:recipient_role)
     vars[:trainer_names] = extra_args[:trainer_names].to_s if extra_args.key?(:trainer_names)
     vars[:contact_details] = extra_args[:contact_details].to_s if extra_args.key?(:contact_details)
+    vars[:contact_details_text] = extra_args[:contact_details_text].to_s if extra_args.key?(:contact_details_text)
+    vars[:request_age_days] = extra_args[:request_age_days].to_s if extra_args.key?(:request_age_days)
+    vars[:training_request_url] = extra_args[:training_request_url].to_s if extra_args.key?(:training_request_url)
   end
 
   def self.merge_slack_signup_template_keys!(vars, extra_args)
@@ -850,6 +861,29 @@ class MemberMailer < ApplicationMailer
     return if send_from_template(template_key, user, extras)
 
     mail(to: user.email, subject: "#{@organization}: #{subject}")
+  end
+
+  def assign_training_request_reminder(user, opts)
+    @user = user
+    @organization = organization_name
+    @training_topic = opts[:training_topic]
+    @requester_name = opts[:requester_name]
+    @requester_email = opts[:requester_email]
+    @requester_slack = opts[:requester_slack]
+    @trainer_names = opts[:trainer_names]
+    @contact_details = opts[:contact_details]
+    @contact_details_text = opts[:contact_details_text]
+    @request_age_days = opts[:request_age_days]
+    @training_request_url = opts[:training_request_url]
+  end
+
+  def training_request_reminder_vars
+    {
+      training_topic: @training_topic, requester_name: @requester_name, requester_email: @requester_email,
+      requester_slack: @requester_slack, trainer_names: @trainer_names, contact_details: @contact_details,
+      contact_details_text: @contact_details_text,
+      request_age_days: @request_age_days, training_request_url: @training_request_url
+    }
   end
 
   def assign_training_requested_instance_vars(user, opts)

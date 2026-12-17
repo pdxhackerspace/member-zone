@@ -18,7 +18,8 @@ module Reminders
         'lapsed_access' => LapsedAccessEligibility,
         'staff_application' => StaleApplicationEligibility,
         'api_token_expiry' => ApiTokenExpiryEligibility,
-        'add_on_unpaid' => AddOnUnpaidEligibility
+        'add_on_unpaid' => AddOnUnpaidEligibility,
+        'training_request' => TrainingRequestEligibility
       }[reminder_key.to_s]
     end
 
@@ -37,6 +38,7 @@ module Reminders
       when 'application_link' then ApplicationVerification.find_by(id: args['application_verification_id'])
       when 'api_token_expiry' then ApiToken.find_by(id: args['api_token_id'])
       when 'add_on_unpaid' then UserAddOn.find_by(id: args['user_add_on_id'])
+      when 'training_request' then TrainingRequest.find_by(id: args['training_request_id'])
       else recipient
       end
     end

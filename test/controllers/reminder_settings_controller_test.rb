@@ -564,6 +564,27 @@ class ReminderSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_nil setting.max_reminders
   end
 
+  test 'index lists the training request reminder off, every five days, with no limit' do
+    get reminder_settings_url
+
+    assert_response :success
+    assert_match 'Training request reminder', response.body
+    assert_match '5 days after the request, then every 5 days, with no limit', response.body
+    assert_select 'input#reminder_enabled_training_request:not([checked])'
+    assert_select 'input#reminder_start_offset_days_training_request[value=?]', '5'
+    assert_select 'input#reminder_interval_days_training_request[value=?]', '5'
+    assert_select 'input#reminder_max_reminders_training_request[value]', count: 0
+    assert_select 'input#reminder_allow_opt_out_training_request[checked]'
+  end
+
+  test 'training request reminder show lists requests that are due' do
+    get reminder_setting_url('training_request')
+
+    assert_response :success
+    assert_match 'No training requests are due for a reminder right now.', response.body
+    assert_match '5 days after the request, then every 5 days, with no limit', response.body
+  end
+
   private
 
   def sign_in_as_admin
