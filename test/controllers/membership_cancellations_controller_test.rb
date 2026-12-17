@@ -49,6 +49,47 @@ class MembershipCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'current_member', @member.reload.membership_state
   end
 
+  test 'linking an older paypal payment and its siblings leaves the link working' do
+    @member.update_columns(last_payment_date: Date.current)
+    token = @member.generate_token_for(:membership_cancellation)
+    payer_id = "PAYER-#{SecureRandom.hex(4)}"
+    older = PaypalPayment.create!(
+      paypal_id: "PP-OLD-#{SecureRandom.hex(4)}", payer_id: payer_id, transaction_time: 40.days.ago,
+      amount: 40, currency: 'USD', status: 'Completed'
+    )
+    sibling = PaypalPayment.create!(
+      paypal_id: "PP-SIB-#{SecureRandom.hex(4)}", payer_id: payer_id, transaction_time: 20.days.ago,
+      amount: 40, currency: 'USD', status: 'Completed'
+    )
+
+    older.update!(user: @member)
+
+    assert_equal @member.id, sibling.reload.user_id
+    assert_equal Date.current, @member.reload.last_payment_on
+    get membership_cancellation_path(token)
+    assert_response :success
+  end
+
+  test 'a newer sibling attached with an older paypal payment stops the link' do
+    @member.update_columns(last_payment_date: Date.current)
+    token = @member.generate_token_for(:membership_cancellation)
+    payer_id = "PAYER-#{SecureRandom.hex(4)}"
+    older = PaypalPayment.create!(
+      paypal_id: "PP-OLD-#{SecureRandom.hex(4)}", payer_id: payer_id, transaction_time: 40.days.ago,
+      amount: 40, currency: 'USD', status: 'Completed'
+    )
+    PaypalPayment.create!(
+      paypal_id: "PP-NEW-#{SecureRandom.hex(4)}", payer_id: payer_id, transaction_time: Time.current,
+      amount: 40, currency: 'USD', status: 'Completed'
+    )
+
+    older.update!(user: @member)
+
+    assert_equal Date.current, @member.reload.last_payment_on
+    get membership_cancellation_path(token)
+    assert_response :not_found
+  end
+
   test 'a payment that does not move the last payment date stops the link' do
     @member.update_columns(last_payment_date: Date.current)
     token = @member.generate_token_for(:membership_cancellation)
