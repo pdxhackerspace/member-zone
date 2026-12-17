@@ -127,18 +127,20 @@ module Reminders
       end
     end
 
-    test 'a retry created after the immediate stamp is the same reminder' do
+    test 'a retry queued before the immediate stamp is the same reminder' do
       request = open_request
-      TrainingRequestEligibility.record_delivery!(request, at: @now)
+      mail = held_copy(request, at: @now)
+      TrainingRequestEligibility.record_delivery!(request, at: @now + 1.second)
 
-      held_copy(request, at: @now + 1.minute).deliver_now!
+      mail.deliver_now!
 
       assert_equal 1, ReminderDelivery.state_for('training_request', request).sent_count
     end
 
-    test 'a copy queued once the interval has passed counts as the next reminder' do
+    test 'a reminder queued after the last send counts even if the interval is lengthened' do
       request = open_request
       TrainingRequestEligibility.record_delivery!(request, at: @now - 5.days)
+      ReminderSetting.find_by!(key: 'training_request').update!(interval_days: 30)
 
       held_copy(request, at: @now).deliver_now!
 

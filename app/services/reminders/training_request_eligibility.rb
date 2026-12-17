@@ -109,25 +109,16 @@ module Reminders
                 .where("mailer_args ->> 'training_request_id' = ?", request.id.to_s)
     end
 
+    # Copies queued in the same run exist before the sequence is stamped, so their
+    # created_at is at or before last_sent_at. A later cycle is queued after that stamp.
     def self.already_counted_this_batch?(request, queued_mail)
       delivery = ReminderDelivery.state_for(REMINDER_KEY, request)
       return false if delivery.nil? || delivery.last_sent_at.blank?
       return false if delivery.restarted_by?(anchor(request))
-      return true if queued_mail.created_at <= delivery.last_sent_at
 
-      same_cycle?(delivery, queued_mail)
+      queued_mail.created_at <= delivery.last_sent_at
     end
 
-    # A retry can be created a moment after the immediate send was stamped. It is still this
-    # cycle until the interval has elapsed.
-    def self.same_cycle?(delivery, queued_mail)
-      interval_days = ReminderSetting.for_key(REMINDER_KEY).interval_days
-      return false if interval_days.blank?
-
-      queued_mail.created_at < delivery.last_sent_at + interval_days.days
-    end
-
-    private_class_method :outstanding, :active_trainer?, :pending_reminder_mail,
-                         :already_counted_this_batch?, :same_cycle?
+    private_class_method :outstanding, :active_trainer?, :pending_reminder_mail, :already_counted_this_batch?
   end
 end
