@@ -113,6 +113,44 @@ class UserAddOnsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test 'the list shows free for a complimentary holding and a free add-on' do
+    user_add_ons(:locker_active).update!(complimentary: true)
+    add_ons(:storage_bin).update!(cost_mode: 'free')
+    sign_in_as_admin
+
+    get user_add_ons_path
+
+    assert_response :success
+    assert_select 'td', text: 'Free', minimum: 2
+  end
+
+  test 'the assign form offers complimentary for an add-on with no payment plan' do
+    sign_in_as_admin
+
+    get new_user_add_on_path(user_id: users(:two).id, add_on_id: add_ons(:locker).id)
+
+    assert_response :success
+    assert_select 'label', text: 'Complimentary'
+  end
+
+  test 'the assign form offers complimentary for a priced add-on' do
+    sign_in_as_admin
+
+    get new_user_add_on_path(user_id: users(:two).id, add_on_id: add_ons(:shelf).id)
+
+    assert_response :success
+    assert_select 'label', text: 'Complimentary'
+  end
+
+  test 'editing a holding offers complimentary' do
+    sign_in_as_admin
+
+    get edit_user_add_on_path(user_add_ons(:locker_active))
+
+    assert_response :success
+    assert_select 'label', text: 'Complimentary'
+  end
+
   test 'staff can still assign a disabled add-on' do
     sign_in_as_admin
 

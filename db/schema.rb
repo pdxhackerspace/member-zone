@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -119,6 +119,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "add_on_complimentary_groups", force: :cascade do |t|
+    t.bigint "add_on_id", null: false
+    t.bigint "application_group_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["add_on_id", "application_group_id"], name: "index_add_on_complimentary_groups_on_add_on_and_group", unique: true
+    t.index ["add_on_id"], name: "index_add_on_complimentary_groups_on_add_on_id"
+    t.index ["application_group_id"], name: "index_add_on_complimentary_groups_on_application_group_id"
   end
 
   create_table "add_on_plans", force: :cascade do |t|
@@ -1712,6 +1722,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   add_foreign_key "access_logs", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "add_on_complimentary_groups", "add_ons"
+  add_foreign_key "add_on_complimentary_groups", "application_groups"
   add_foreign_key "add_on_plans", "add_ons"
   add_foreign_key "add_on_plans", "membership_plans"
   add_foreign_key "add_on_units", "add_ons"

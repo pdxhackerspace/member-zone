@@ -10,7 +10,8 @@
 <div class="card shadow-sm border-0 mb-3" data-controller="add-on-fields">
   <div class="card-body">
     <div class="h-section-label mb-3">New add-on</div>
-    <%= render "form", add_on: @add_on, plans: @plans, categories: @categories %>
+    <%= render "form", add_on: @add_on, plans: @plans, categories: @categories,
+                      groups: @complimentary_groups %>
   </div>
 </div>
 

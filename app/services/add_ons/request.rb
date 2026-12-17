@@ -39,8 +39,8 @@ module AddOns
     def build
       @user.user_add_ons.new(
         add_on: @add_on,
-        membership_plan: staff_complimentary? ? nil : @plan,
-        complimentary: staff_complimentary?,
+        membership_plan: comped? ? nil : @plan,
+        complimentary: comped?,
         add_on_unit: inventory? ? @unit : nil,
         identifier: free_text? ? @identifier : nil,
         status: opening_status,
@@ -61,6 +61,10 @@ module AddOns
     # Members cannot comp themselves. A posted flag is ignored unless staff assigned it.
     def staff_complimentary?
       assigned_by_staff? && @complimentary.present?
+    end
+
+    def comped?
+      staff_complimentary? || @add_on.complimentary_for?(@user)
     end
 
     def inventory?

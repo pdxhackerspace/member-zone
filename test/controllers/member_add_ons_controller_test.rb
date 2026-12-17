@@ -21,7 +21,12 @@ class MemberAddOnsControllerTest < ActionDispatch::IntegrationTest
     get new_member_add_on_path(add_on_id: add_ons(:locker).id)
     assert_response :success
     assert_select 'label', text: 'Locker number'
+    assert_select 'label', text: 'Complimentary', count: 0
     assert_select 'div', text: 'TBD'
+
+    get new_member_add_on_path(add_on_id: add_ons(:shelf).id)
+    assert_response :success
+    assert_select 'label', text: 'Complimentary', count: 0
 
     assert_difference -> { member.user_add_ons.count }, 1 do
       post member_add_ons_path, params: {

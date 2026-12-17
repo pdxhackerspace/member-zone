@@ -23,7 +23,11 @@ class AddOnsController < AuthenticatedController
   end
 
   def update
+    previous_group_ids = @add_on.complimentary_group_ids
     if @add_on.update(add_on_params)
+      @add_on.reload
+      group_ids = previous_group_ids | @add_on.complimentary_group_ids
+      AddOns::ComplimentarySync.add_on(@add_on, group_ids: group_ids)
       redirect_to edit_add_on_path(@add_on), notice: 'Add-on updated.'
     else
       @units = @add_on.add_on_units.ordered
@@ -55,11 +59,12 @@ class AddOnsController < AuthenticatedController
   def load_form_lists
     @plans = MembershipPlan.supplementary.shared.ordered
     @categories = AddOn.distinct.order(:category).pluck(:category)
+    @complimentary_groups = ApplicationGroup.includes(:application).ordered_by_name
   end
 
   def add_on_params
     params.expect(add_on: [:name, :description, :category, :approval_mode, :identifier_mode,
                            :identifier_label, :identifier_example, :visible, :cost_mode, :display_order,
-                           { membership_plan_ids: [] }])
+                           { membership_plan_ids: [], complimentary_group_ids: [] }])
   end
 end

@@ -9,9 +9,10 @@ class ApplicationGroup < ApplicationRecord
   belongs_to :sync_with_group, class_name: 'ApplicationGroup', optional: true, inverse_of: :sync_dependents
   has_many :sync_dependents, class_name: 'ApplicationGroup', foreign_key: :sync_with_group_id,
                              dependent: :restrict_with_error, inverse_of: :sync_with_group
+  has_many :add_on_complimentary_groups, dependent: :destroy
   has_and_belongs_to_many :users,
-                          after_add: :queue_authentik_membership_sync,
-                          after_remove: :queue_authentik_membership_sync
+                          after_add: %i[queue_authentik_membership_sync sync_add_on_complimentary],
+                          after_remove: %i[queue_authentik_membership_sync sync_add_on_complimentary]
 
   validates :name, presence: true
   validates :authentik_name, presence: true,
@@ -144,5 +145,9 @@ class ApplicationGroup < ApplicationRecord
     return if Current.skip_authentik_sync
 
     Authentik::ApplicationGroupMembershipSyncJob.perform_later([member_source])
+  end
+
+  def sync_add_on_complimentary(user)
+    AddOns::ComplimentarySync.call(user, groups: [self, *sync_dependents])
   end
 end
