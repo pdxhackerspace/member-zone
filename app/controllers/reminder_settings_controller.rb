@@ -4,6 +4,7 @@ class ReminderSettingsController < AdminController
   include ParkingArrivalReminderData
   include ApiTokenExpiryReminderData
   include TrainingResourceUpdatesReminderData
+  include TrainingRequestReminderData
 
   PER_PAGE = 50
 
@@ -17,7 +18,8 @@ class ReminderSettingsController < AdminController
     'lapsed_access' => Reminders::NotifyLapsedAccess,
     'staff_application' => MembershipApplications::NotifyDirectorsOfStaleApplications,
     'api_token_expiry' => Reminders::NotifyApiTokenExpiry,
-    'training_resource_updates' => TrainingResources::SendDigest
+    'training_resource_updates' => TrainingResources::SendDigest,
+    'training_request' => Reminders::NotifyTrainingRequest
   }.freeze
 
   # The one template that headlines each reminder's card, where its own list of templates is
@@ -33,7 +35,8 @@ class ReminderSettingsController < AdminController
     'lapsed_access' => 'lapsed_access_reminder',
     'staff_application' => 'staff_application_reminder',
     'api_token_expiry' => 'api_token_expiring_soon',
-    'training_resource_updates' => 'training_resources_updated'
+    'training_resource_updates' => 'training_resources_updated',
+    'training_request' => 'training_request_reminder'
   }.freeze
 
   before_action :set_reminder_setting, only: %i[show update send_now]
@@ -112,7 +115,8 @@ class ReminderSettingsController < AdminController
       'lapsed_access' => lapsed_access_counts,
       'staff_application' => staff_application_counts,
       'api_token_expiry' => api_token_expiry_counts,
-      'training_resource_updates' => training_resource_update_counts
+      'training_resource_updates' => training_resource_update_counts,
+      'training_request' => training_request_counts
     }
   end
 
@@ -200,6 +204,7 @@ class ReminderSettingsController < AdminController
     when 'staff_application' then load_staff_application_show_data
     when 'api_token_expiry' then load_api_token_expiry_show_data
     when 'training_resource_updates' then load_training_resource_updates_show_data
+    when 'training_request' then load_training_request_show_data
     end
   end
 

@@ -1,0 +1,138 @@
+require 'test_helper'
+
+module Reminders
+  class NotifyTrainingRequestTest < ActiveSupport::TestCase
+    setup do
+      @now = Time.zone.local(2026, 8, 10, 8, 0, 0)
+      travel_to @now
+      set_reminder_cadence('training_request', enabled: true, start_offset_days: 5, interval_days: 5,
+                                               max_reminders: nil)
+      EmailTemplate.where(key: 'training_request_reminder').delete_all
+      EmailTemplate.create!(
+        key: 'training_request_reminder',
+        name: 'Training Request Reminder',
+        subject: '{{organization_name}}: Training request still waiting - {{training_topic}}',
+        body_html: '<p>{{training_topic}} from {{requester_name}} waiting {{request_age_days}} days</p>' \
+                   '<p>{{training_request_url}}</p>',
+        body_text: '{{training_topic}} from {{requester_name}} waiting {{request_age_days}} days ' \
+                   '{{training_request_url}}',
+        enabled: true,
+        send_immediately: true
+      )
+      @topic = TrainingTopic.create!(name: 'Reminder Mill', offered_to_members: true)
+      @trainer = make_member(email: 'mill-trainer@example.com', name: 'Mill Trainer')
+      @other = make_member(email: 'mill-other@example.com', name: 'Other Trainer')
+      TrainerCapability.create!(user: @trainer, training_topic: @topic)
+      TrainerCapability.create!(user: @other, training_topic: @topic)
+    end
+
+    test 'emails every active trainer and records the request once' do
+      request = open_request
+
+      assert_difference -> { ActionMailer::Base.deliveries.size }, 2 do
+        NotifyTrainingRequest.call(now: @now)
+      end
+
+      delivery = ReminderDelivery.state_for('training_request', request)
+      assert_equal @now, delivery.last_sent_at
+      assert_equal 1, delivery.sent_count
+      assert_equal [@trainer.email, @other.email].sort, ActionMailer::Base.deliveries.map { |mail| mail.to.first }.sort
+    end
+
+    test 'says how long the request has been waiting and links to it' do
+      request = open_request
+
+      NotifyTrainingRequest.call(now: @now)
+
+      body = ActionMailer::Base.deliveries.last.to_s
+      assert_match 'Reminder Mill', body
+      assert_match 'Needs Mill', body
+      assert_match 'waiting 6 days', body
+      assert_match "training_requests/#{request.id}/edit", body
+    end
+
+    test 'skips a trainer who opted out and still reminds the others' do
+      open_request
+      NotificationOptOut.opt_out!(@other, category: 'training_request_reminder')
+
+      assert_difference -> { ActionMailer::Base.deliveries.size }, 1 do
+        NotifyTrainingRequest.call(now: @now)
+      end
+
+      assert_equal [@trainer.email], ActionMailer::Base.deliveries.map { |mail| mail.to.first }
+    end
+
+    test 'sends nothing while the reminder is disabled' do
+      ReminderSetting.find_by!(key: 'training_request').update!(enabled: false)
+      open_request
+
+      assert_no_difference -> { ActionMailer::Base.deliveries.size } do
+        NotifyTrainingRequest.call(now: @now)
+      end
+    end
+
+    test 'does not record a send until held mail actually goes out' do
+      EmailTemplate.find_by!(key: 'training_request_reminder').update!(send_immediately: false)
+      request = open_request
+
+      assert_difference 'QueuedMail.count', 2 do
+        assert_no_difference -> { ActionMailer::Base.deliveries.size } do
+          NotifyTrainingRequest.call(now: @now)
+        end
+      end
+      assert_nil ReminderDelivery.state_for('training_request', request)
+
+      mail = QueuedMail.where(recipient: @trainer).order(:id).last
+      mail.update!(status: 'approved')
+      mail.deliver_now!
+
+      delivery = ReminderDelivery.state_for('training_request', request)
+      assert_equal 1, delivery.sent_count
+      assert_equal request, Reminders::Registry.subject_for(
+        'training_request', recipient: @trainer, mailer_args: mail.mailer_args
+      )
+    end
+
+    test 'does not queue another copy while one is still unsent' do
+      EmailTemplate.find_by!(key: 'training_request_reminder').update!(send_immediately: false)
+      open_request
+      NotifyTrainingRequest.call(now: @now)
+
+      assert_no_difference 'QueuedMail.count' do
+        NotifyTrainingRequest.call(now: @now + 1.day)
+      end
+    end
+
+    test 'leaves a request alone once the training is recorded' do
+      request = open_request
+      request.update!(status: 'responded', responded_at: @now)
+
+      assert_no_difference -> { ActionMailer::Base.deliveries.size } do
+        NotifyTrainingRequest.call(now: @now)
+      end
+    end
+
+    private
+
+    def open_request
+      requester = make_member(email: 'needs-mill@example.com', name: 'Needs Mill')
+      request = TrainingRequest.create!(
+        user: requester,
+        training_topic: @topic,
+        status: 'pending',
+        share_contact_info: true
+      )
+      request.update_columns(created_at: @now - 6.days)
+      request.reload
+    end
+
+    def make_member(email:, name:)
+      User.create!(
+        email: email,
+        full_name: name,
+        username: email.split('@').first,
+        membership_state: 'current_member'
+      )
+    end
+  end
+end

@@ -160,6 +160,14 @@ Sidekiq.configure_server do |config|
     active_job: true
   )
 
+  # Training Request Reminder - Daily at 8:25am (cadence enforced per request)
+  Sidekiq::Cron::Job.create(
+    name: 'Training Request Reminder - Daily at 8:25am',
+    cron: '25 8 * * *',
+    class: 'TrainingRequestReminderJob',
+    active_job: true
+  )
+
   # Login Link Expiration - Daily at 8am
   Sidekiq::Cron::Job.create(
     name: 'Login Link Expiration - Daily at 8am',

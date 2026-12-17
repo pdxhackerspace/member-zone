@@ -44,8 +44,14 @@ module QueuedMailMailerArgs
       actions = %w[add_on_requested add_on_added add_on_changed add_on_removed
                    add_on_approved add_on_declined add_on_payment_needed add_on_payment_lapsed]
       return [user, extra_args.slice(*AddOnMailVariables::KEYS)] if actions.include?(action.to_s)
+      return [user, training_request_reminder_args(extra_args)] if action.to_s == 'training_request_reminder'
 
       [user]
+    end
+
+    def training_request_reminder_args(extra_args)
+      extra_args.slice(:training_topic, :requester_name, :requester_email, :requester_slack,
+                       :trainer_names, :contact_details, :request_age_days, :training_request_url)
     end
   end
 

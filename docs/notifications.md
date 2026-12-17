@@ -6,7 +6,7 @@ Member-facing emails are grouped into **notification categories**. Each category
 
 Members manage optional notices at `/profile/notifications`. Preferences are stored in `notification_opt_outs` (one row per user, category, and channel). Absence of a row means subscribed.
 
-Reminder-backed categories (`payment_overdue`, `orientation`, `slack_signup`, `parking_notices`, `parking_arrival`, `application_link`) can be disabled for opt-out on the admin **Reminders** page via `reminder_settings.allow_opt_out`. The scheduled parking expiration reminders default to mandatory, as does `staff_application`, which goes to reviewers rather than to members. The arrival reminder is optional: a member can hush the email they get when they badge in without hushing the expiration sequence.
+Reminder-backed categories (`payment_overdue`, `orientation`, `slack_signup`, `parking_notices`, `parking_arrival`, `application_link`, `training_request_reminder`) can be disabled for opt-out on the admin **Reminders** page via `reminder_settings.allow_opt_out`. The scheduled parking expiration reminders default to mandatory, as does `staff_application`, which goes to reviewers rather than to members. The arrival reminder is optional: a member can hush the email they get when they badge in without hushing the expiration sequence.
 
 ## Reminder cadence
 
@@ -32,6 +32,7 @@ The **anchor** is the timestamp a reminder counts from, and each `Reminders::*El
 | `lapsed_access` | the earliest visit not yet mentioned | +0, daily, unlimited |
 | `staff_application` | `submitted_at` or `created_at` | +7, every 3, unlimited |
 | `api_token_expiry` | `api_tokens.expires_at` | −14, every 7, max 3 |
+| `training_request` | `training_requests.created_at` | +5, every 5, unlimited |
 
 `Reminders::Schedule` turns those numbers into dates (`next_due_at`, `due?`, `exhausted?`) and `Reminders::DeliveryScope` expresses the same predicates as a `LEFT JOIN` so candidate queries narrow in SQL instead of loading every row. Eligibility services keep only their domain questions — is the member still overdue, is the notice cleared, does the applicant still have no application — and `extend Reminders::Cadence` for the timing.
 
@@ -121,6 +122,10 @@ Two windows remain open by design. A worker that dies between the handoff and th
 The pace is `reminder_settings.repeat_after_minutes` (120 by default; 0 means every arrival), read from the last send on `reminder_deliveries`. The day-counted columns are unused. A notice issued inside that window is left out, because the issued email has only just gone out, and a notice that already has a clearance request is left out too. One email lists every notice that remains, and each notice gets its own no-login link (`/parking_clear/:token`, valid 7 days) that opens a page with one button. The link itself does not clear anything. A notice flagged as needing staff clearance offers "Request clearance" instead.
 
 Mail is delivered directly rather than through the review queue. The job records the send when it hands the message off. Members hush it from the `parking_arrival` notification category; that does not hush `parking_notices`.
+
+## Training request reminders
+
+`training_request` reminds the active trainers of a topic that a request is still open. It ships disabled. The subject of the sequence is the `TrainingRequest`, counted from `created_at`, so every trainer of the topic shares one clock. Recording the training or dismissing the request ends it. Mail goes through the review queue: the job records an immediate send, and `QueuedMailReminderDeliveries` records a held message when it actually leaves. A request that already has an unsent reminder is skipped, so the next morning does not queue another copy. Trainers opt out through the `training_request_reminder` category, which does not cover the email sent when the request is first submitted.
 
 ## Training resource updates
 

@@ -83,6 +83,13 @@
           · <span class="text-secondary"><%= @staff_application_awaiting_count %> pending review total</span>
         <% end %>
       </div>
+    <% elsif @reminder_setting.key == 'training_request' %>
+      <div class="text-13 text-secondary mt-1">
+        <span class="fw-medium text-body"><%= @training_request_due_count %></span> would be emailed on the next run
+        <% if @training_request_awaiting_count > @training_request_due_count %>
+          · <span class="text-secondary"><%= @training_request_awaiting_count %> still waiting total</span>
+        <% end %>
+      </div>
     <% end %>
     <div class="text-12 text-secondary mt-1">Cadence: <%= @reminder_setting.cadence_description %></div>
     <%= render 'reminder_email_templates', reminder: @reminder_setting,
@@ -526,3 +533,4 @@
 <% end %>
 <%= render 'parking_arrival' if @reminder_setting.key == 'parking_arrival' %>
 <%= render 'training_resource_updates' if @reminder_setting.key == 'training_resource_updates' %>
+<%= render 'training_request' if @reminder_setting.key == 'training_request' %>

@@ -39,6 +39,8 @@ class EmailTemplate < ApplicationRecord
     '{{recipient_role}}' => 'Whether this notification is for a member or trainer',
     '{{trainer_names}}' => 'Comma-separated trainer names notified for a request',
     '{{contact_details}}' => 'Rendered contact details block for training request notifications',
+    '{{request_age_days}}' => 'How many days a training request has been waiting (training request reminders only)',
+    '{{training_request_url}}' => 'Link to open the training request (training request reminders only)',
     '{{days_since_approval}}' => 'Days since the member was approved (Slack signup and orientation reminders)',
     '{{slack_link_url}}' => 'URL to associate a Slack account (Slack signup nag only; blank when unavailable)',
     '{{slack_link_html}}' => 'Slack self-link paragraph for HTML bodies (blank when unavailable)',
@@ -153,6 +155,18 @@ class EmailTemplate < ApplicationRecord
       {{recipient_role}}
       {{trainer_names}}
       {{contact_details}}
+    ],
+    'training_request_reminder' => %w[
+      {{member_name}}
+      {{organization_name}}
+      {{training_topic}}
+      {{requester_name}}
+      {{requester_email}}
+      {{requester_slack}}
+      {{trainer_names}}
+      {{contact_details}}
+      {{request_age_days}}
+      {{training_request_url}}
     ],
     'parking_arrival_reminder' => %w[
       {{member_name}} {{organization_name}} {{date}} {{notice_count}} {{notices_html}} {{notices_text}}
@@ -747,6 +761,32 @@ class EmailTemplate < ApplicationRecord
         Trainers notified: {{trainer_names}}
 
         You can respond in Member Zone from your profile dashboard.
+      TEXT
+    },
+    'training_request_reminder' => {
+      name: 'Training Request Reminder',
+      description: 'Sent to trainers while a training request is still waiting',
+      subject: '{{organization_name}}: Training request still waiting - {{training_topic}}',
+      body_html: <<~HTML,
+        <h1>Training request still waiting</h1>
+        <p>Hello {{member_name}},</p>
+        <p>A request for <strong>{{training_topic}}</strong> from {{requester_name}} has been waiting {{request_age_days}} days.</p>
+        <p>{{contact_details}}</p>
+        <p>Trainers: {{trainer_names}}</p>
+        <p><a href="{{training_request_url}}">Open this request</a></p>
+      HTML
+      body_text: <<~TEXT
+        Training request still waiting
+
+        Hello {{member_name}},
+
+        A request for {{training_topic}} from {{requester_name}} has been waiting {{request_age_days}} days.
+
+        {{contact_details}}
+
+        Trainers: {{trainer_names}}
+
+        Open this request: {{training_request_url}}
       TEXT
     },
     'training_completed' => {
