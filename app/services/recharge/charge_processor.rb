@@ -39,8 +39,10 @@ module Recharge
       record.user = user
       record.save!
       ChargeIssueStore.resolve(attrs[:recharge_id])
-      ChargeIssueStore.resolve_prior_failures(user_id: record.user_id, customer_id: attrs[:customer_id],
-                                              before: record.processed_at)
+      ChargeIssueStore.resolve_prior_failures(
+        user_id: record.user_id, customer_id: attrs[:customer_id], before: record.processed_at,
+        subscription_ids: ChargeIssueStore.subscription_ids_for(attrs[:raw_attributes] || record.raw_attributes)
+      )
       remember_payment(record, is_new:, previously_linked: user_was_linked)
       file_payment_event(record, attrs) if is_new
       journal_link(user, record) if user && !user_was_linked && record.user_id.present?

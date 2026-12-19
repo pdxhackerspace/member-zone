@@ -57,10 +57,27 @@ module Recharge
       old_id = "ch-old-#{SecureRandom.hex(4)}"
       sync_charges([charge_attrs(old_id, 3.days.ago).merge(status: 'ERROR',
                                                            error_type: 'CLOSED_MAX_RETRIES_REACHED',
-                                                           last_attempt_at: 3.days.ago)])
-      sync_charges([charge_attrs("ch-new-#{SecureRandom.hex(4)}", Time.current)])
+                                                           last_attempt_at: 3.days.ago,
+                                                           raw_attributes: membership_charge_raw)])
+      sync_charges([charge_attrs("ch-new-#{SecureRandom.hex(4)}", Time.current).merge(
+        raw_attributes: membership_charge_raw
+      )])
 
       assert RechargeChargeIssue.find_by!(recharge_id: old_id).resolved?
+    end
+
+    test 'a later add-on payment does not clear a membership charge failure' do
+      old_id = "ch-member-#{SecureRandom.hex(4)}"
+      sync_charges([charge_attrs(old_id, 3.days.ago).merge(status: 'ERROR',
+                                                           error_type: 'CLOSED_MAX_RETRIES_REACHED',
+                                                           last_attempt_at: 3.days.ago,
+                                                           raw_attributes: membership_charge_raw)])
+      sync_charges([charge_attrs("ch-addon-#{SecureRandom.hex(4)}", Time.current).merge(
+        raw_attributes: { 'customer' => { 'id' => @user.recharge_customer_id },
+                          'line_items' => [{ 'subscription_id' => 'sub-addon' }] }
+      )])
+
+      assert_not RechargeChargeIssue.find_by!(recharge_id: old_id).resolved?
     end
 
     test 'syncing charges does not clear a customer id that still has a subscription' do
@@ -111,6 +128,11 @@ module Recharge
       )
       payment.update_columns(user_id: @user.id)
       payment
+    end
+
+    def membership_charge_raw
+      { 'customer' => { 'id' => @user.recharge_customer_id },
+        'line_items' => [{ 'subscription_id' => 'sub-membership' }] }
     end
 
     def charge_attrs(recharge_id, processed_at)

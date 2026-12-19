@@ -19,14 +19,21 @@ module Recharge
       link_payments
       link_issues
       link_subscriptions
-      replay_cancellations unless active_subscription?
+      replay_cancellations unless active_membership_subscription?
       @user
     end
 
     private
 
     def linked_elsewhere?
-      User.where(recharge_customer_id: @customer_id).where.not(id: @user.id).exists?
+      return true if User.where(recharge_customer_id: @customer_id).where.not(id: @user.id).exists?
+
+      owned_elsewhere?(RechargeSubscription) || owned_elsewhere?(RechargePayment) ||
+        owned_elsewhere?(RechargeChargeIssue)
+    end
+
+    def owned_elsewhere?(model)
+      model.where(customer_id: @customer_id).where.not(user_id: [nil, @user.id]).exists?
     end
 
     def link_subscriptions
@@ -41,26 +48,42 @@ module Recharge
       RechargeSubscription.where(customer_id: @customer_id, user_id: [nil, @user.id])
     end
 
-    def active_subscription?
-      RechargeSubscription.exists?(customer_id: @customer_id, status: 'ACTIVE')
+    def active_membership_subscription?
+      RechargeSubscription.where(customer_id: @customer_id, status: 'ACTIVE')
+                          .includes(recharge_product: :entitlements)
+                          .any?(&:membership_subscription?)
     end
 
     def replay_subscription(sub)
       status = sub.status.to_s.upcase
       return unless status.in?(%w[CANCELLED EXPIRED DELETED])
-      return if sub.cancelled_at.blank?
 
-      SubscriptionCancellation.call(user: @user, subscription: cancellation_hash(sub), source: 'link')
+      cancelled_at = cancellation_time(sub)
+      return if cancelled_at.blank?
+
+      SubscriptionCancellation.call(user: @user, subscription: cancellation_hash(sub, cancelled_at), source: 'link')
     end
 
-    def cancellation_hash(sub)
+    # Expiry often has no cancelled_at. The Recharge updated_at on the stored payload is
+    # the expiry, not the moment we happened to sync the row.
+    def cancellation_time(sub)
+      return sub.cancelled_at if sub.cancelled_at.present?
+      return unless sub.status.to_s.upcase == 'EXPIRED'
+
+      raw = sub.raw_attributes.is_a?(Hash) ? sub.raw_attributes['updated_at'] : nil
+      Time.zone.parse(raw.to_s) if raw.present?
+    rescue ArgumentError
+      nil
+    end
+
+    def cancellation_hash(sub, cancelled_at)
       {
         recharge_subscription_id: sub.recharge_id,
         customer_id: sub.customer_id,
         email: @user.email,
         product_title: sub.product_title,
         price: sub.price,
-        cancelled_at: sub.cancelled_at,
+        cancelled_at: cancelled_at,
         cancellation_reason: sub.raw_attributes.is_a?(Hash) ? sub.raw_attributes['cancellation_reason'] : nil
       }
     end

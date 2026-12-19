@@ -244,6 +244,20 @@ module Recharge
       assert_equal 'current_member', user.reload.membership_state
     end
 
+    test 'cancelling an ignored product does not cancel membership' do
+      user = User.create!(authentik_id: 'recharge-cancel-ignored', full_name: 'Ignored Cancel',
+                          membership_state: 'current_member', payment_type: 'recharge',
+                          dues_due_at: 20.days.from_now)
+      product = map_shelf(ignored: true)
+      subscription = subscribe(user, product, status: 'CANCELLED', recharge_id: 'ignored-cancel')
+
+      assert_equal :ignored, SubscriptionCancellation.call(
+        user: user, subscription: { recharge_subscription_id: subscription.recharge_id, cancelled_at: 1.hour.ago },
+        source: 'test'
+      )
+      assert_equal 'current_member', user.reload.membership_state
+    end
+
     test 'cancelling one membership subscription leaves another active one alone' do
       user = User.create!(authentik_id: 'recharge-cancel-other', full_name: 'Other Sub',
                           membership_state: 'current_member', payment_type: 'recharge',
@@ -256,6 +270,8 @@ module Recharge
         source: 'test'
       )
       assert_equal 'current_member', user.reload.membership_state
+      assert user.payment_events.exists?(event_type: 'subscription_cancelled',
+                                         external_id: 'recharge-sub-ending-sub-subscription_cancelled')
     end
   end
 end

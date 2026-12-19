@@ -14,11 +14,12 @@ class RechargeSubscription < ApplicationRecord
     status.to_s.casecmp('active').zero?
   end
 
-  # Unmapped products still count as membership. Only a mapped add-on that does not
-  # include membership is excluded, so a locker cancellation cannot end dues.
+  # Unmapped products still count as membership. Ignored products and mapped add-ons
+  # that do not include membership do not, so a locker cancellation cannot end dues.
   def membership_subscription?
     product = recharge_product
     return true if product.nil? || product.includes_membership?
+    return false if product.ignored?
 
     product.entitlements.empty?
   end

@@ -15,7 +15,7 @@ module Recharge
     end
 
     def call
-      return :ignored if skip_membership_cancel?
+      return skip_standing_change if skip_membership_cancel?
 
       event_is_new = create_payment_event
       return :superseded if @user.returned_after?(cancelled_at)
@@ -77,6 +77,14 @@ module Recharge
       return false if record.nil?
 
       !record.membership_subscription? || other_active_membership?(record)
+    end
+
+    # Keep the subscription_cancelled event when another membership plan is still live,
+    # so a later reactivation of this same subscription can be recognized as a return.
+    # Add-on and ignored products do not file a dues cancellation.
+    def skip_standing_change
+      create_payment_event if stored_subscription&.membership_subscription?
+      :ignored
     end
 
     def stored_subscription

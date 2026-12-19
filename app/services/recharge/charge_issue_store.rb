@@ -16,10 +16,14 @@ module Recharge
       issue
     end
 
-    # A later successful charge is a new Recharge id. Close older failures for that
-    # customer so a recovered member does not keep a max-retry alert.
-    def self.resolve_prior_failures(user_id:, customer_id:, before:)
-      scope = RechargeChargeIssue.unresolved
+    # A later successful charge is a new Recharge id. Close older ERROR issues for the
+    # same subscription so a recovered member does not keep a max-retry alert. An add-on
+    # payment must not clear a membership failure.
+    def self.resolve_prior_failures(user_id:, customer_id:, before:, subscription_ids:)
+      ids = Array(subscription_ids).map(&:to_s).compact_blank
+      return if ids.empty?
+
+      scope = RechargeChargeIssue.failing
       scope = if user_id.present?
                 scope.where(user_id: user_id)
               elsif customer_id.present?
@@ -28,7 +32,15 @@ module Recharge
                 return
               end
       scope = scope.where('COALESCE(last_attempt_at, created_at) < ?', before) if before.present?
-      scope.update_all(resolved_at: Time.current, updated_at: Time.current)
+      matching = scope.select { |issue| subscription_ids_for(issue.raw_attributes).intersect?(ids) }
+      RechargeChargeIssue.where(id: matching.map(&:id)).update_all(resolved_at: Time.current, updated_at: Time.current)
+    end
+
+    def self.subscription_ids_for(raw)
+      raw = raw.to_h.stringify_keys
+      ids = [raw['subscription_id']]
+      Array(raw['line_items']).each { |item| ids << item['subscription_id'] if item.is_a?(Hash) }
+      ids.compact_blank.map(&:to_s).uniq
     end
 
     def upsert(attrs)

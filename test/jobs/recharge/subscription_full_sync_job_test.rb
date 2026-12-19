@@ -15,6 +15,16 @@ module Recharge
       assert_equal 'DELETED', missing.reload.status
     end
 
+    test 'does not delete a subscription stored after the full read started' do
+      client = FakeClient.new([], create_during_fetch: true)
+
+      with_recharge_enabled do
+        stub_client(client) { SubscriptionFullSyncJob.new.perform }
+      end
+
+      assert_equal 'ACTIVE', RechargeSubscription.find_by!(recharge_id: 'concurrent-sub').status
+    end
+
     private
 
     def with_recharge_enabled
@@ -35,11 +45,15 @@ module Recharge
     end
 
     class FakeClient
-      def initialize(subscriptions)
+      def initialize(subscriptions, create_during_fetch: false)
         @subscriptions = subscriptions
+        @create_during_fetch = create_during_fetch
       end
 
       def all_subscriptions
+        if @create_during_fetch
+          RechargeSubscription.create!(recharge_id: 'concurrent-sub', status: 'ACTIVE', last_synced_at: Time.current)
+        end
         @subscriptions
       end
     end
