@@ -53,6 +53,36 @@ module Recharge
       assert RechargeChargeIssue.find_by!(recharge_id: recharge_id).resolved?
     end
 
+    test 'a later SUCCESS resolves an older failure on a previous charge id' do
+      old_id = "ch-old-#{SecureRandom.hex(4)}"
+      sync_charges([charge_attrs(old_id, 3.days.ago).merge(status: 'ERROR',
+                                                           error_type: 'CLOSED_MAX_RETRIES_REACHED',
+                                                           last_attempt_at: 3.days.ago)])
+      sync_charges([charge_attrs("ch-new-#{SecureRandom.hex(4)}", Time.current)])
+
+      assert RechargeChargeIssue.find_by!(recharge_id: old_id).resolved?
+    end
+
+    test 'syncing charges does not clear a customer id that still has a subscription' do
+      @user.update_columns(recharge_customer_id: @user.recharge_customer_id, recharge_most_recent_payment_date: nil)
+      RechargeSubscription.create!(recharge_id: "sub-#{SecureRandom.hex(4)}", status: 'ACTIVE', user: @user,
+                                   customer_id: @user.recharge_customer_id)
+
+      sync_charges([])
+
+      assert_equal @user.recharge_customer_id, @user.reload.recharge_customer_id
+    end
+
+    test 'a refund of a charge we never stored keeps the payment and does not change standing' do
+      recharge_id = "ch-refund-#{SecureRandom.hex(4)}"
+      sync_charges([charge_attrs(recharge_id, Time.current).merge(status: 'REFUNDED')])
+
+      payment = RechargePayment.find_by!(recharge_id: recharge_id)
+      assert_equal 'REFUNDED', payment.status
+      assert_equal @user.id, payment.user_id
+      assert_equal 'inactive_member', @user.reload.membership_state
+    end
+
     private
 
     def sync_charges(charges)

@@ -133,7 +133,7 @@ module Recharge
     def expired_as_cancelled(sub)
       return sub unless sub[:status].to_s.upcase == 'EXPIRED'
 
-      sub.merge(cancelled_at: sub[:cancelled_at] || sub[:updated_at] || Time.current)
+      sub.merge(cancelled_at: sub[:cancelled_at] || sub[:updated_at])
     end
 
     def handle_cancelled(sub)

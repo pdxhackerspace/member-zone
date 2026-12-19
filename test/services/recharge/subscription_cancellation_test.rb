@@ -1,7 +1,10 @@
 require 'test_helper'
+require_relative '../../support/add_on_payment_helper'
 
 module Recharge
   class SubscriptionCancellationTest < ActiveSupport::TestCase
+    include AddOnPaymentHelper
+
     test 'records a cancellation and keeps the member active until paid through' do
       user = User.create!(
         authentik_id: 'recharge-cancel',
@@ -225,6 +228,34 @@ module Recharge
       assert_equal 'current_member', user.membership_state
       assert_nil user.membership_cancelled_at
       assert_equal 1, user.payment_events.where(event_type: 'subscription_cancelled').count
+    end
+
+    test 'cancelling an add-on subscription does not cancel membership' do
+      user = User.create!(authentik_id: 'recharge-cancel-addon', full_name: 'Add-on Cancel',
+                          membership_state: 'current_member', payment_type: 'recharge',
+                          dues_due_at: 20.days.from_now)
+      product = map_shelf
+      subscription = subscribe(user, product, status: 'CANCELLED', recharge_id: 'addon-cancel')
+
+      assert_equal :ignored, SubscriptionCancellation.call(
+        user: user, subscription: { recharge_subscription_id: subscription.recharge_id, cancelled_at: 1.hour.ago },
+        source: 'test'
+      )
+      assert_equal 'current_member', user.reload.membership_state
+    end
+
+    test 'cancelling one membership subscription leaves another active one alone' do
+      user = User.create!(authentik_id: 'recharge-cancel-other', full_name: 'Other Sub',
+                          membership_state: 'current_member', payment_type: 'recharge',
+                          dues_due_at: 20.days.from_now)
+      ending = RechargeSubscription.create!(recharge_id: 'ending-sub', status: 'CANCELLED', user: user)
+      RechargeSubscription.create!(recharge_id: 'still-active', status: 'ACTIVE', user: user)
+
+      assert_equal :ignored, SubscriptionCancellation.call(
+        user: user, subscription: { recharge_subscription_id: ending.recharge_id, cancelled_at: 1.hour.ago },
+        source: 'test'
+      )
+      assert_equal 'current_member', user.reload.membership_state
     end
   end
 end

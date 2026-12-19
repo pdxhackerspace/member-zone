@@ -10,8 +10,9 @@ class RechargeChargeIssue < ApplicationRecord
 
   scope :unresolved, -> { where(resolved_at: nil) }
   scope :unmatched, -> { unresolved.where(user_id: nil) }
-  scope :max_retries, -> { unresolved.where(error_type: 'CLOSED_MAX_RETRIES_REACHED') }
-  scope :retrying, -> { unresolved.where.not(next_retry_at: nil).where.not(error_type: 'CLOSED_MAX_RETRIES_REACHED') }
+  scope :failing, -> { unresolved.where(status: 'ERROR') }
+  scope :max_retries, -> { failing.where(error_type: 'CLOSED_MAX_RETRIES_REACHED') }
+  scope :retrying, -> { failing.where.not(next_retry_at: nil).where.not(error_type: 'CLOSED_MAX_RETRIES_REACHED') }
 
   def resolved?
     resolved_at.present?

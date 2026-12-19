@@ -45,6 +45,19 @@ module Recharge
       assert_includes kinds, :active_but_failing
     end
 
+    test 'a queued charge is not treated as a payment failure' do
+      user = recharge_member('audit-queued')
+      RechargeSubscription.create!(recharge_id: "sub-#{user.id}", status: 'ACTIVE', user: user,
+                                   customer_id: user.recharge_customer_id, next_charge_at: 10.days.from_now,
+                                   last_synced_at: Time.current)
+      RechargeChargeIssue.create!(recharge_id: "ch-#{user.id}", user: user, customer_id: user.recharge_customer_id,
+                                  status: 'QUEUED', attempts: 0)
+
+      kinds = StandingAudit.call.select { |finding| finding.user == user }.map(&:kind)
+
+      assert_not_includes kinds, :active_but_failing
+    end
+
     test 'an active subscription not seen recently is a finding' do
       user = recharge_member('audit-unseen')
       RechargeSubscription.create!(recharge_id: "sub-#{user.id}", status: 'ACTIVE', user: user,

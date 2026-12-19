@@ -33,4 +33,15 @@ class RechargeUnmatchedControllerTest < ActionDispatch::IntegrationTest
     assert_equal @subscription.customer_id, @user.reload.recharge_customer_id
     assert_equal @user.id, @subscription.reload.user_id
   end
+
+  test 'lists a matched charge that hit max retries' do
+    issue = RechargeChargeIssue.create!(recharge_id: "max-#{SecureRandom.hex(4)}", user: @user,
+                                        customer_id: 'cust-max', status: 'ERROR',
+                                        error_type: 'CLOSED_MAX_RETRIES_REACHED', attempts: 4)
+
+    get recharge_unmatched_path
+
+    assert_response :success
+    assert_match issue.recharge_id, response.body
+  end
 end

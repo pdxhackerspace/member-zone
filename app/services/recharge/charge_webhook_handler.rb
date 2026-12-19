@@ -19,7 +19,7 @@ module Recharge
       attrs = ChargeNormalizer.call(@charge)
       processor = ChargeProcessor.new
       result = processor.call(attrs)
-      apply_membership(attrs, processor) if @topic == 'charge/paid' && result == :saved
+      apply_membership(attrs, processor) if @topic == 'charge/paid'
       journal_max_retries(attrs) if @topic == 'charge/max_retries_reached'
       { status: 'processed', action: @topic.tr('/', '_'), result: result.to_s }
     end
@@ -29,7 +29,7 @@ module Recharge
     def apply_membership(attrs, processor)
       payment = RechargePayment.find_by(recharge_id: attrs[:recharge_id])
       return if payment&.user.blank?
-      return unless processor.new_payments_by_user_id[payment.user_id] == payment
+      return unless membership_pending?(payment, processor)
 
       user = payment.user
       updates = user.apply_payment_updates({ time: payment.processed_at, amount: payment.amount }, first_seen: true)
@@ -38,6 +38,13 @@ module Recharge
         recharge_most_recent_payment_date: payment.processed_at,
         recharge_customer_id: attrs[:customer_id].presence || user.recharge_customer_id
       )
+    end
+
+    def membership_pending?(payment, processor)
+      return true if processor.new_payments_by_user_id[payment.user_id] == payment
+
+      recorded = payment.user.recharge_most_recent_payment_date
+      recorded.blank? || (payment.processed_at.present? && recorded < payment.processed_at)
     end
 
     def journal_max_retries(attrs)

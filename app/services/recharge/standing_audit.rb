@@ -11,11 +11,13 @@ module Recharge
       new.call
     end
 
+    def self.no_active_subscription_count
+      new.paying_without_subscription.size
+    end
+
     def call
       paying_without_subscription + stale_next_charge + failing_active + unseen_subscriptions
     end
-
-    private
 
     def paying_without_subscription
       recharge_paying_members.filter_map do |user|
@@ -26,6 +28,8 @@ module Recharge
                                 state: user.effective_membership_state })
       end
     end
+
+    private
 
     def stale_next_charge
       RechargeSubscription.active.includes(:user).filter_map do |sub|
@@ -66,7 +70,7 @@ module Recharge
     end
 
     def unresolved_issue_for(sub)
-      scope = RechargeChargeIssue.unresolved
+      scope = RechargeChargeIssue.failing
       return scope.find_by(user_id: sub.user_id) if sub.user_id.present?
 
       scope.find_by(customer_id: sub.customer_id) if sub.customer_id.present?

@@ -7,6 +7,8 @@ class RechargeUnmatchedController < AuthenticatedController
   def index
     @subscriptions = RechargeSubscription.where(user_id: nil).ordered
     @issues = RechargeChargeIssue.unmatched.order(updated_at: :desc)
+    @max_retries = RechargeChargeIssue.max_retries.includes(:user).order(updated_at: :desc)
+    @retrying = RechargeChargeIssue.retrying.includes(:user).order(updated_at: :desc)
     @subscription_count = @subscriptions.count
     @issue_count = @issues.count
   end
@@ -20,6 +22,8 @@ class RechargeUnmatchedController < AuthenticatedController
 
     Recharge::UnmatchedLinker.call(user: user, customer_id: customer_id)
     redirect_to recharge_unmatched_path, notice: "Linked to #{user.display_name}."
+  rescue ArgumentError => e
+    redirect_to recharge_unmatched_path, alert: e.message
   end
 
   private

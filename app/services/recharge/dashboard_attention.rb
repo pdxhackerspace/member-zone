@@ -25,7 +25,7 @@ module Recharge
     private
 
     def no_subscription_count
-      StandingAudit.call.count { |finding| finding.kind == :no_active_subscription }
+      StandingAudit.no_active_subscription_count
     end
   end
 end

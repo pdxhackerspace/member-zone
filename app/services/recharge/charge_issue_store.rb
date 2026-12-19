@@ -16,14 +16,30 @@ module Recharge
       issue
     end
 
+    # A later successful charge is a new Recharge id. Close older failures for that
+    # customer so a recovered member does not keep a max-retry alert.
+    def self.resolve_prior_failures(user_id:, customer_id:, before:)
+      scope = RechargeChargeIssue.unresolved
+      scope = if user_id.present?
+                scope.where(user_id: user_id)
+              elsif customer_id.present?
+                scope.where(customer_id: customer_id.to_s)
+              else
+                return
+              end
+      scope = scope.where('COALESCE(last_attempt_at, created_at) < ?', before) if before.present?
+      scope.update_all(resolved_at: Time.current, updated_at: Time.current)
+    end
+
     def upsert(attrs)
       attrs = attrs.to_h.symbolize_keys
       return if attrs[:recharge_id].blank?
+      return resolve_successful(attrs[:recharge_id]) if successful_payment?(attrs[:recharge_id])
 
       record = RechargeChargeIssue.find_or_initialize_by(recharge_id: attrs[:recharge_id].to_s)
       record.assign_attributes(issue_attributes(attrs))
       record.user = match_user(attrs) || record.user
-      record.resolved_at = nil
+      record.resolved_at = skipped?(attrs) ? (record.resolved_at || Time.current) : nil
       record.last_synced_at = Time.current
       record.save!
       record
@@ -62,6 +78,18 @@ module Recharge
       return if normalized.blank?
 
       User.by_any_email(normalized).first
+    end
+
+    def successful_payment?(recharge_id)
+      RechargePayment.exists?(recharge_id: recharge_id.to_s)
+    end
+
+    def resolve_successful(recharge_id)
+      self.class.resolve(recharge_id)
+    end
+
+    def skipped?(attrs)
+      attrs[:status].to_s.upcase == 'SKIPPED'
     end
   end
 end

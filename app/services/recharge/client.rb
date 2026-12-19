@@ -90,7 +90,7 @@ module Recharge
         break unless more_pages?(payload, items.size)
 
         page += 1
-        break if page > MAX_PAGES
+        raise "Recharge #{endpoint} exceeded #{MAX_PAGES} pages" if page > MAX_PAGES
       end
 
       Rails.logger.info("[Recharge::Client] Finished #{endpoint}. Total: #{results.size}")

@@ -476,7 +476,7 @@ when :unread_messages %>
 <% when :recharge_max_retries %>
   <div>
     <i class="bi bi-x-circle-fill text-danger me-1"></i>
-    <%= link_to recharge_unmatched_path, class: "text-decoration-none fw-semibold" do %>
+    <%= link_to recharge_unmatched_path(show: 'failures'), class: "text-decoration-none fw-semibold" do %>
       <strong><%= @recharge_attention.max_retries %></strong>
       Recharge <%= 'charge'.pluralize(@recharge_attention.max_retries) %> hit max retries
     <% end %>
@@ -490,8 +490,10 @@ when :unread_messages %>
 <% when :recharge_retrying %>
   <div>
     <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
-    <strong><%= @recharge_attention.retrying %></strong>
-    Recharge <%= 'charge'.pluralize(@recharge_attention.retrying) %> failing with a retry scheduled
+    <%= link_to recharge_unmatched_path(show: 'failures'), class: "text-decoration-none fw-semibold" do %>
+      <strong><%= @recharge_attention.retrying %></strong>
+      Recharge <%= 'charge'.pluralize(@recharge_attention.retrying) %> failing with a retry scheduled
+    <% end %>
   </div>
 <% when :recharge_unmatched %>
   <div>

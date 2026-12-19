@@ -32,6 +32,23 @@ module Recharge
       assert RechargeChargeIssue.find_by!(recharge_id: recharge_id).resolved?
     end
 
+    test 'a stale ERROR does not reopen a charge that already succeeded' do
+      recharge_id = "ch-stale-#{SecureRandom.hex(4)}"
+      RechargePayment.create!(recharge_id: recharge_id, status: 'SUCCESS', amount: 40, currency: 'USD',
+                              processed_at: 1.day.ago, user: @user)
+      ChargeIssueStore.upsert(error_attrs(recharge_id))
+
+      issue = RechargeChargeIssue.find_by(recharge_id: recharge_id)
+      assert issue.nil? || issue.resolved?
+    end
+
+    test 'a SKIPPED charge is stored resolved' do
+      recharge_id = "ch-skip-#{SecureRandom.hex(4)}"
+      ChargeIssueStore.upsert(error_attrs(recharge_id).merge(status: 'SKIPPED'))
+
+      assert RechargeChargeIssue.find_by!(recharge_id: recharge_id).resolved?
+    end
+
     private
 
     def error_attrs(recharge_id)

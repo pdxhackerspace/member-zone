@@ -13,26 +13,42 @@ module Recharge
 
     def call
       raise ArgumentError, 'customer_id is required' if @customer_id.blank?
+      raise ArgumentError, 'That Recharge customer is already linked to another member.' if linked_elsewhere?
 
       @user.update!(recharge_customer_id: @customer_id)
-      link_subscriptions
-      link_issues
       link_payments
+      link_issues
+      link_subscriptions
+      replay_cancellations unless active_subscription?
       @user
     end
 
     private
 
+    def linked_elsewhere?
+      User.where(recharge_customer_id: @customer_id).where.not(id: @user.id).exists?
+    end
+
     def link_subscriptions
-      RechargeSubscription.where(customer_id: @customer_id).find_each do |sub|
-        sub.update!(user: @user)
-        replay_subscription(sub)
-      end
+      attachable_subscriptions.find_each { |sub| sub.update!(user: @user) }
+    end
+
+    def replay_cancellations
+      attachable_subscriptions.find_each { |sub| replay_subscription(sub) }
+    end
+
+    def attachable_subscriptions
+      RechargeSubscription.where(customer_id: @customer_id, user_id: [nil, @user.id])
+    end
+
+    def active_subscription?
+      RechargeSubscription.exists?(customer_id: @customer_id, status: 'ACTIVE')
     end
 
     def replay_subscription(sub)
       status = sub.status.to_s.upcase
       return unless status.in?(%w[CANCELLED EXPIRED DELETED])
+      return if sub.cancelled_at.blank?
 
       SubscriptionCancellation.call(user: @user, subscription: cancellation_hash(sub), source: 'link')
     end
@@ -44,7 +60,7 @@ module Recharge
         email: @user.email,
         product_title: sub.product_title,
         price: sub.price,
-        cancelled_at: sub.cancelled_at || sub.last_synced_at || Time.current,
+        cancelled_at: sub.cancelled_at,
         cancellation_reason: sub.raw_attributes.is_a?(Hash) ? sub.raw_attributes['cancellation_reason'] : nil
       }
     end

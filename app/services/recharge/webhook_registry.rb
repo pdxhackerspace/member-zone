@@ -46,9 +46,10 @@ module Recharge
 
     def inspect_hooks
       hooks = @client.webhooks
-      missing = EXPECTED_TOPICS - hooks.map { |hook| hook['topic'].to_s }
-      wrong = hooks.select { |hook| address_mismatch?(hook) }
-      Result.new(ok: missing.empty? && wrong.empty?, missing_topics: missing, wrong_address: wrong,
+      ours = hooks.reject { |hook| address_mismatch?(hook) }
+      missing = EXPECTED_TOPICS - ours.map { |hook| hook['topic'].to_s }
+      wrong = hooks.select { |hook| address_mismatch?(hook) && missing.include?(hook['topic'].to_s) }
+      Result.new(ok: missing.empty?, missing_topics: missing, wrong_address: wrong,
                  expected_address: expected_address, checked_at: Time.current, error: nil)
     end
 

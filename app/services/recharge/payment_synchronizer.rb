@@ -90,6 +90,8 @@ module Recharge
       end
 
       users_without_payments = User.where.missing(:recharge_payments)
+                                   .where.missing(:recharge_subscriptions)
+                                   .where.missing(:recharge_charge_issues)
                                    .where(
                                      'users.recharge_most_recent_payment_date IS NOT NULL ' \
                                      'OR users.recharge_customer_id IS NOT NULL'

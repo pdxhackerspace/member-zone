@@ -15,6 +15,8 @@ module Recharge
     end
 
     def call
+      return :ignored if skip_membership_cancel?
+
       event_is_new = create_payment_event
       return :superseded if @user.returned_after?(cancelled_at)
       return :already_processed if cancellation_already_processed?
@@ -66,6 +68,27 @@ module Recharge
 
     def subscription_id
       @subscription[:recharge_subscription_id] || @subscription['id']
+    end
+
+    # An add-on ending is not a dues cancellation. Another live membership subscription
+    # means this notice is only one of the member's plans.
+    def skip_membership_cancel?
+      record = stored_subscription
+      return false if record.nil?
+
+      !record.membership_subscription? || other_active_membership?(record)
+    end
+
+    def stored_subscription
+      id = subscription_id.to_s
+      return if id.blank?
+
+      RechargeSubscription.find_by(recharge_id: id)
+    end
+
+    def other_active_membership?(record)
+      @user.recharge_subscriptions.active.where.not(id: record.id).includes(recharge_product: :entitlements)
+           .any?(&:membership_subscription?)
     end
 
     # When the member cancelled, not when we got around to reading the notice. The payment

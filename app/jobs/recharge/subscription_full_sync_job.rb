@@ -12,8 +12,22 @@ module Recharge
       subscriptions.each do |sub|
         SubscriptionStore.upsert(sub, reconcile: false, touched_user_ids: touched_user_ids)
       end
+      mark_missing_deleted(subscriptions)
       touched_user_ids.compact.uniq.each { |user_id| AddOns::PaymentReconciler.call(User.find_by(id: user_id)) }
       Rails.logger.info("[Recharge::SubscriptionFullSyncJob] Stored #{subscriptions.size} subscriptions")
+    end
+
+    private
+
+    # A successful full read is the only time a missing row can be treated as gone.
+    # Membership standing is left alone; the audit reports the deleted row.
+    def mark_missing_deleted(subscriptions)
+      seen = subscriptions.to_set { |sub| sub[:recharge_subscription_id].to_s }
+      RechargeSubscription.where(status: %w[ACTIVE PAUSED]).find_each do |record|
+        next if seen.include?(record.recharge_id)
+
+        record.update!(status: 'DELETED', last_synced_at: Time.current)
+      end
     end
   end
 end

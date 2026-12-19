@@ -41,6 +41,16 @@ module Recharge
       assert_equal 1, @user.journals.where(action: 'recharge_charge_max_retries').count
     end
 
+    test 'charge/refunded stores a missed charge and records the refund without changing standing' do
+      recharge_id = "ref-missed-#{SecureRandom.hex(4)}"
+      handle('charge/refunded', charge_payload(recharge_id, 'REFUNDED'))
+
+      payment = RechargePayment.find_by!(recharge_id: recharge_id)
+      assert_equal 'REFUNDED', payment.status
+      assert_equal @user.id, payment.user_id
+      assert_equal 'inactive_member', @user.reload.membership_state
+    end
+
     test 'charge/refunded records the refund without changing standing' do
       recharge_id = "ref-#{SecureRandom.hex(4)}"
       RechargePayment.create!(recharge_id: recharge_id, status: 'SUCCESS', amount: 40, currency: 'USD',
