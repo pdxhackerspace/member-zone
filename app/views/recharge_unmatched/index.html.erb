@@ -1,0 +1,60 @@
+<%= render layout: 'shared/list_page_header',
+           locals: { title: 'Unmatched Recharge records',
+                     summary: "#{@subscription_count} subscriptions · #{@issue_count} charge issues" } do %>
+  <%= link_to 'Recharge payments', recharge_payments_path, class: 'btn btn-outline-secondary btn-sm' %>
+<% end %>
+
+<% if @subscriptions.any? || @issues.any? %>
+  <% if @subscriptions.any? %>
+    <div class="h-section-label mb-2">Subscriptions</div>
+    <%= render layout: 'shared/list_table',
+               locals: { body_id: 'unmatched_recharge_subscriptions',
+                         headers: ['Subscription', 'Status', 'Customer', ''] } do %>
+      <% @subscriptions.each do |subscription| %>
+        <tr class="row-attention">
+          <td class="fw-medium"><%= subscription.label %></td>
+          <td><%= list_status_cell(subscription.status, success: false) %></td>
+          <td class="text-secondary"><%= subscription.customer_id.presence || '—' %></td>
+          <td class="text-end">
+            <% if can?(:'payments.link') %>
+              <%= form_with url: link_recharge_unmatched_path, method: :post, class: 'd-flex gap-2 justify-content-end' do %>
+                <%= hidden_field_tag :subscription_id, subscription.id %>
+                <%= email_field_tag :email, nil, class: 'form-control form-control-sm', placeholder: 'Member email',
+                                    required: true %>
+                <%= submit_tag 'Link to member', class: 'btn btn-outline-secondary btn-sm' %>
+              <% end %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if @issues.any? %>
+    <div class="h-section-label mb-2 mt-3">Charge issues</div>
+    <%= render layout: 'shared/list_table',
+               locals: { body_id: 'unmatched_recharge_issues',
+                         headers: ['Charge', 'Status', 'Customer', ''] } do %>
+      <% @issues.each do |issue| %>
+        <tr class="row-attention">
+          <td class="fw-medium"><%= issue.recharge_id %></td>
+          <td><%= list_status_cell(issue.status, success: false) %></td>
+          <td class="text-secondary"><%= issue.customer_id.presence || '—' %></td>
+          <td class="text-end">
+            <% if can?(:'payments.link') %>
+              <%= form_with url: link_recharge_unmatched_path, method: :post, class: 'd-flex gap-2 justify-content-end' do %>
+                <%= hidden_field_tag :issue_id, issue.id %>
+                <%= email_field_tag :email, nil, class: 'form-control form-control-sm', placeholder: 'Member email',
+                                    required: true %>
+                <%= submit_tag 'Link to member', class: 'btn btn-outline-secondary btn-sm' %>
+              <% end %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    <% end %>
+  <% end %>
+<% else %>
+  <%= render 'shared/list_empty', icon: 'arrow-repeat',
+             message: 'Every Recharge subscription and charge issue is linked to a member.' %>
+<% end %>

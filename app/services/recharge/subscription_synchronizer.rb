@@ -49,8 +49,8 @@ module Recharge
       case sub[:status]&.upcase
       when 'ACTIVE'
         handle_active(sub)
-      when 'CANCELLED'
-        handle_cancelled(sub)
+      when 'CANCELLED', 'EXPIRED'
+        handle_cancelled(expired_as_cancelled(sub))
       when 'PAUSED'
         handle_paused(sub)
       else
@@ -128,6 +128,12 @@ module Recharge
     def subscription_event_at(user, id, event_type)
       user.payment_events.where(source: 'recharge', external_id: "recharge-sub-#{id}-#{event_type}")
           .maximum(:occurred_at)
+    end
+
+    def expired_as_cancelled(sub)
+      return sub unless sub[:status].to_s.upcase == 'EXPIRED'
+
+      sub.merge(cancelled_at: sub[:cancelled_at] || sub[:updated_at] || Time.current)
     end
 
     def handle_cancelled(sub)

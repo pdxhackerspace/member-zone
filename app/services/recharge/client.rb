@@ -6,13 +6,16 @@ module Recharge
   class Client
     CHARGES_ENDPOINT = '/charges'.freeze
     SUBSCRIPTIONS_ENDPOINT = '/subscriptions'.freeze
+    WEBHOOKS_ENDPOINT = '/webhooks'.freeze
     MAX_LIMIT = 250
     MAX_PAGES = 1000
 
     def initialize(api_key: RechargeConfig.settings.api_key,
-                   base_url: RechargeConfig.settings.api_base_url)
+                   base_url: RechargeConfig.settings.api_base_url,
+                   api_version: RechargeConfig.settings.api_version)
       @api_key = api_key
       @base_url = base_url&.delete_suffix('/')
+      @api_version = api_version
     end
 
     # Fetch subscriptions updated within the given time window.
@@ -57,6 +60,13 @@ module Recharge
         "#{params[:updated_at_min]} to #{params[:updated_at_max]}"
       )
       paginate(CHARGES_ENDPOINT, 'charges', params) { |charge| normalize_charge(charge) }
+    end
+
+    # Registered webhook topics and addresses. Used by the daily health check.
+    def webhooks
+      raise ArgumentError, 'Recharge API key missing' unless RechargeConfig.enabled?
+
+      paginate(WEBHOOKS_ENDPOINT, 'webhooks', { limit: MAX_LIMIT }) { |hook| hook }
     end
 
     private
@@ -107,45 +117,16 @@ module Recharge
         faraday.adapter Faraday.default_adapter
         faraday.headers['X-Recharge-Access-Token'] = @api_key
         faraday.headers['Accept'] = 'application/json'
+        faraday.headers['X-Recharge-Version'] = @api_version if @api_version.present?
       end
     end
 
     def normalize_charge(charge)
-      customer = charge['customer'] || {}
-      billing = charge['billing_address'] || {}
-      name = customer['first_name'].to_s.presence || billing['first_name']
-      last = customer['last_name'].to_s.presence || billing['last_name']
-      full_name = [name, last].compact_blank.join(' ')
-
-      # Redact billing_address and shipping_address in raw_attributes
-      redacted_charge = charge.deep_dup
-      redacted_charge['billing_address'] = 'REDACTED' if redacted_charge.key?('billing_address')
-      redacted_charge['shipping_address'] = 'REDACTED' if redacted_charge.key?('shipping_address')
-
-      {
-        recharge_id: charge['id'].to_s,
-        status: charge['status'],
-        amount: charge.dig('amount', 'amount') || charge['total_price'],
-        currency: charge.dig('amount', 'currency') || charge['currency'],
-        processed_at: parse_time(charge['processed_at']) || parse_time(charge['created_at']),
-        charge_type: charge['type'],
-        customer_id: (customer['id'] || charge['customer_id']).to_s,
-        customer_email: customer['email'] || charge['email'],
-        customer_name: full_name.presence || customer['billing_first_name'],
-        raw_attributes: redacted_charge
-      }
+      ChargeNormalizer.call(charge)
     end
 
     def normalize_subscription(sub)
       SubscriptionNormalizer.call(sub)
-    end
-
-    def parse_time(value)
-      return if value.blank?
-
-      Time.zone.parse(value)
-    rescue ArgumentError
-      nil
     end
   end
 end

@@ -48,6 +48,18 @@ module Recharge
       assert_equal 'cancelled_member', user.reload.membership_state
     end
 
+    test 'subscription/deleted is treated as a cancellation and marks the stored row deleted' do
+      user = User.create!(authentik_id: 'webhook-deleted', full_name: 'Deleted Sub',
+                          email: 'webhook-deleted@example.com', payment_type: 'recharge',
+                          membership_state: 'current_member', dues_due_at: 20.days.from_now)
+      RechargeSubscription.create!(recharge_id: '505', status: 'ACTIVE', user: user, customer_id: 'c-505')
+
+      handle('subscription/deleted', user, id: 505, updated_at: 1.hour.ago.iso8601)
+
+      assert_equal 'DELETED', RechargeSubscription.find_by!(recharge_id: '505').status
+      assert_equal 'cancelled_member', user.reload.membership_state
+    end
+
     private
 
     def cancelled_member(authentik_id, dues_due_at:)

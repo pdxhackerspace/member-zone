@@ -153,6 +153,42 @@
     </div>
   </div>
 
+  <% if @payment_processor.key == 'recharge' %>
+    <div class="col-12">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0">Recharge webhooks</h5>
+          <%= button_to 'Check now', check_webhooks_payment_processor_path(@payment_processor),
+                        method: :post, class: 'btn btn-outline-secondary btn-sm' %>
+        </div>
+        <div class="card-body">
+          <% health = @recharge_webhook_health %>
+          <% if health.blank? %>
+            <p class="text-13 text-secondary mb-0">No check has run yet. Use Check now to compare registered topics with the expected list.</p>
+          <% else %>
+            <% ok = health.respond_to?(:ok?) ? health.ok? : health[:ok] || health['ok'] %>
+            <% missing = health.respond_to?(:missing_topics) ? health.missing_topics : (health[:missing_topics] || health['missing_topics'] || []) %>
+            <% checked_at = health.respond_to?(:checked_at) ? health.checked_at : (health[:checked_at] || health['checked_at']) %>
+            <% error = health.respond_to?(:error) ? health.error : (health[:error] || health['error']) %>
+            <p class="text-13 mb-2">
+              <span class="status-dot <%= ok ? 'status-success' : 'status-warning' %> me-1"></span>
+              <%= ok ? 'Registered topics match the expected list' : 'Webhook registration needs attention' %>
+              <% if checked_at.present? %>
+                <span class="text-secondary">· checked <%= l(checked_at, format: :short) %></span>
+              <% end %>
+            </p>
+            <% if missing.present? %>
+              <p class="text-13 mb-1">Missing topics: <%= Array(missing).join(', ') %></p>
+            <% end %>
+            <% if error.present? %>
+              <p class="text-13 text-secondary mb-0"><%= error %></p>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
   <!-- Notes Card -->
   <% if @payment_processor.notes.present? %>
     <div class="col-12">

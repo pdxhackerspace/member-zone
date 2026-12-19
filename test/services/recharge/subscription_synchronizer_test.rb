@@ -28,6 +28,17 @@ module Recharge
       assert_equal reactivated_at.to_i, return_event(user, 'subscription_resumed').occurred_at.to_i
     end
 
+    test 'an EXPIRED subscription is treated as a cancellation' do
+      user = User.create!(authentik_id: 'sync-expired', full_name: 'Expired Sub',
+                          email: 'sync-expired@example.com', payment_type: 'recharge',
+                          membership_state: 'current_member', dues_due_at: 20.days.from_now,
+                          last_payment_date: 5.days.ago.to_date, recharge_customer_id: 'cust-sync-expired')
+
+      sync(subscription(user, created_at: 1.year.ago, updated_at: 1.hour.ago).merge(status: 'EXPIRED'))
+
+      assert_equal 'cancelled_member', user.reload.membership_state
+    end
+
     test 'an older active subscription that was never cancelled is not a return' do
       user = cancelled_member('sync-unrelated')
 

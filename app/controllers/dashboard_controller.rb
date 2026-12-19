@@ -121,6 +121,7 @@ class DashboardController < AuthenticatedController
 
     @emergency_active_override_count = User.non_service_accounts.where(emergency_active_override: true).count
     @add_on_payment_attention = AddOns::PaymentAttention.call
+    @recharge_attention = Recharge::DashboardAttention.call
 
     @dashboard_attention_items = build_dashboard_attention_items
   end
@@ -183,7 +184,17 @@ class DashboardController < AuthenticatedController
       { tier: :housekeeping, id: :legacy_active_slack, ok: @legacy_active_slack_count.zero? },
       { tier: :housekeeping, id: :slack_inactive, ok: @slack_inactive_count.zero? },
       { tier: :housekeeping, id: :no_email, ok: @no_email_count.zero? }
-    ].concat(add_on_payment_attention_items).freeze
+    ].concat(add_on_payment_attention_items).concat(recharge_attention_items).freeze
+  end
+
+  def recharge_attention_items
+    counts = @recharge_attention
+    items = []
+    items << attention_item(:urgent, :recharge_max_retries, :'payments.view') if counts.max_retries.positive?
+    items << attention_item(:urgent, :recharge_no_subscription, :'payments.view') if counts.no_subscription.positive?
+    items << attention_item(:important, :recharge_retrying, :'payments.view') if counts.retrying.positive?
+    items << attention_item(:important, :recharge_unmatched, :'payments.view') if counts.unmatched.positive?
+    items
   end
 
   def add_on_payment_attention_items

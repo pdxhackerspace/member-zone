@@ -36,6 +36,23 @@ module Recharge
       assert_equal 'current_member', @user.reload.membership_state
     end
 
+    test 'an ERROR charge creates an issue and no payment' do
+      recharge_id = "ch-err-#{SecureRandom.hex(4)}"
+      sync_charges([charge_attrs(recharge_id, Time.current).merge(status: 'ERROR', error_type: 'CARD_DECLINED')])
+
+      assert RechargeChargeIssue.exists?(recharge_id: recharge_id)
+      assert_not RechargePayment.exists?(recharge_id: recharge_id)
+    end
+
+    test 'a later SUCCESS for the same id creates the payment and resolves the issue' do
+      recharge_id = "ch-later-#{SecureRandom.hex(4)}"
+      sync_charges([charge_attrs(recharge_id, Time.current).merge(status: 'ERROR')])
+      sync_charges([charge_attrs(recharge_id, Time.current)])
+
+      assert RechargePayment.exists?(recharge_id: recharge_id)
+      assert RechargeChargeIssue.find_by!(recharge_id: recharge_id).resolved?
+    end
+
     private
 
     def sync_charges(charges)
