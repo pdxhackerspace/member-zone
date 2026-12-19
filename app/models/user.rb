@@ -929,6 +929,10 @@ class User < ApplicationRecord
     return if customer_id.blank?
 
     RechargePayment.where(customer_id: customer_id.to_s, user_id: id).find_each do |rp|
+      # A refunded charge is not a payment. Filing one would make returned_after?
+      # treat the link as the member coming back.
+      next if refunded_recharge_payment?(rp)
+
       pe = PaymentEvent.find_or_create_by!(
         source: 'recharge', external_id: rp.recharge_id, event_type: 'payment'
       ) do |event|

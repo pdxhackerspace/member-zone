@@ -270,8 +270,11 @@ module Recharge
         source: 'test'
       )
       assert_equal 'current_member', user.reload.membership_state
-      assert user.payment_events.exists?(event_type: 'subscription_cancelled',
-                                         external_id: 'recharge-sub-ending-sub-subscription_cancelled')
+      assert_not user.payment_events.exists?(event_type: 'subscription_cancelled')
+      assert_not_predicate user, :cancellation_on_file?
+
+      Membership::CancellationReconciler.call
+      assert_equal 'current_member', user.reload.membership_state
     end
   end
 end

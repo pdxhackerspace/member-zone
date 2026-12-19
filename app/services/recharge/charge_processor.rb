@@ -65,7 +65,6 @@ module Recharge
       record.update_columns(user_id: user.id) if user
       record.reload
       ChargeIssueStore.resolve(attrs[:recharge_id])
-      file_payment_event(record, attrs)
     end
 
     def assign_payment(record, attrs, now)

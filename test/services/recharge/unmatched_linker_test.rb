@@ -79,6 +79,24 @@ module Recharge
 
       assert_equal @user.id, payment.reload.user_id
       assert_equal 'inactive_member', @user.reload.membership_state
+      assert_not PaymentEvent.exists?(source: 'recharge', external_id: payment.recharge_id, event_type: 'payment')
+    end
+
+    test 'linking a refunded payment does not clear a cancellation' do
+      customer_id = "cust-#{SecureRandom.hex(4)}"
+      cancelled_at = 10.days.ago
+      @user.update_columns(membership_state: 'cancelled_member', membership_cancelled_at: cancelled_at,
+                           last_payment_date: 20.days.ago.to_date)
+      payment = RechargePayment.create!(recharge_id: "ref-#{SecureRandom.hex(4)}", status: 'REFUNDED',
+                                        amount: 40, currency: 'USD', processed_at: 1.day.ago,
+                                        raw_attributes: { 'customer_id' => customer_id })
+
+      UnmatchedLinker.call(user: @user, customer_id: customer_id)
+
+      assert_equal @user.id, payment.reload.user_id
+      assert_equal 'cancelled_member', @user.reload.membership_state
+      assert_predicate @user, :cancellation_on_file?
+      assert_not PaymentEvent.exists?(source: 'recharge', external_id: payment.recharge_id, event_type: 'payment')
     end
 
     test 'refuses a customer whose subscription already belongs to another member' do

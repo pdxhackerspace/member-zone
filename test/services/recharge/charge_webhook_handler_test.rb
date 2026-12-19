@@ -49,6 +49,7 @@ module Recharge
       assert_equal 'REFUNDED', payment.status
       assert_equal @user.id, payment.user_id
       assert_equal 'inactive_member', @user.reload.membership_state
+      assert_not PaymentEvent.exists?(source: 'recharge', external_id: recharge_id, event_type: 'payment')
     end
 
     test 'charge/refunded records the refund without changing standing' do

@@ -79,11 +79,11 @@ module Recharge
       !record.membership_subscription? || other_active_membership?(record)
     end
 
-    # Keep the subscription_cancelled event when another membership plan is still live,
-    # so a later reactivation of this same subscription can be recognized as a return.
-    # Add-on and ignored products do not file a dues cancellation.
+    # A membership-level subscription_cancelled event is what the reconciler and
+    # cancellation_on_file? read. Filing one while another membership plan is still
+    # live would treat the member as having left. Add-on endings stay off the ledger
+    # for the same reason.
     def skip_standing_change
-      create_payment_event if stored_subscription&.membership_subscription?
       :ignored
     end
 

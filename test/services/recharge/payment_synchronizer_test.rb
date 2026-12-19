@@ -98,6 +98,8 @@ module Recharge
       assert_equal 'REFUNDED', payment.status
       assert_equal @user.id, payment.user_id
       assert_equal 'inactive_member', @user.reload.membership_state
+      assert_not PaymentEvent.exists?(source: 'recharge', external_id: recharge_id, event_type: 'payment')
+      assert PaymentEvent.exists?(event_type: 'refund', external_id: "recharge-charge-#{recharge_id}-refund")
     end
 
     private
