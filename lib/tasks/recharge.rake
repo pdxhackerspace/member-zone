@@ -48,4 +48,24 @@ namespace :recharge do
     puts "  #{stats[:cancelled]} cancelled"
     puts "  #{stats[:skipped]} skipped"
   end
+
+  desc 'Read-only audit of members whose standing rests on Recharge. Does not move anyone.'
+  task audit: :environment do
+    findings = Recharge::StandingAudit.call
+    print_audit(findings)
+  end
+
+  desc 'Preview the Recharge standing audit. Same read-only findings as recharge:audit.'
+  task audit_preview: :environment do
+    findings = Recharge::StandingAudit.call
+    print_audit(findings)
+  end
+
+  def print_audit(findings)
+    puts "#{findings.size} finding(s)"
+    findings.each do |finding|
+      who = finding.user&.display_name || 'unmatched'
+      puts "  #{finding.kind}: #{who} #{finding.evidence.inspect}"
+    end
+  end
 end

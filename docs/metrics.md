@@ -131,6 +131,9 @@ Plus `memberzone_access_controller_{sync,backup}_status`, `memberzone_access_con
 `memberzone_payment_processor_payments{processor,match}`, `memberzone_payment_processor_amount_30d` and
 `memberzone_payment_processor_webhook_last_timestamp_seconds`.
 
+Recharge health, with no member or id labels: `memberzone_recharge_charge_issues` (unresolved failed or in-flight charges),
+`memberzone_recharge_unmatched_subscriptions`, and `memberzone_recharge_webhook_age_seconds` (absent until a webhook has been accepted).
+
 ### Sidekiq
 
 Read from Sidekiq at scrape time.

@@ -251,13 +251,15 @@ Rows that still need someone to do something — a payment nobody has linked to 
 
 ## Payment lists
 
-**Payments** in the navbar lists each source separately — PayPal, Recharge, Ko-fi and cash — and the four pages work the same way.
+**Payments** in the navbar lists each source separately — PayPal, Recharge, Ko-fi and cash — and the four pages work the same way. Settings → **Unmatched Recharge** lists subscriptions and failed charges that match no member; paste the member's email to link one. Linking stores the Recharge customer id and re-runs cancellation or payment handling for those records.
 
 The counts across the top are the filters: click **Unlinked** to see only the payments nobody has tied to a member yet, **All** to go back. An unlinked row is tinted and carries a **Link member…** button straight to the payment, so the page lists the work rather than just the history. PayPal adds a second row of filters for the plan-matching side of things: payments **matching a plan**, and the **unmatched subjects** that need a plan before they count as dues. Cash has no processor to reconcile against, so its filters are periods instead: **This month** and **This year**.
 
 The search box takes a transaction or charge ID, a payer or member name, a plan, a note, or a status, and narrows the list on the server as you type — so it searches every payment, not just the page in front of you. Email addresses are encrypted, so a search matches only a **whole** address, never part of one. The count line under the page title always describes what you are looking at: the number of payments shown and what they add up to.
 
 Payment lists never show a payer's email address. Open a payment to reveal the contact details behind it.
+
+When a Recharge charge is failing, the membership card says **Payment failing** and, if Recharge has scheduled one, the next retry date and attempt count. A refund is recorded on the payment and flagged in the journal; it does not change membership standing on its own. Settings → Payment processors → Recharge shows the last accepted webhook and a **Check now** button for the registered topics.
 
 ## Member notification preferences
 

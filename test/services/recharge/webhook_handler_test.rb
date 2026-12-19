@@ -1,7 +1,10 @@
 require 'test_helper'
+require_relative '../../support/add_on_payment_helper'
 
 module Recharge
   class WebhookHandlerTest < ActiveSupport::TestCase
+    include AddOnPaymentHelper
+
     test 'a new subscription brings back a cancelled member still covered' do
       user = cancelled_member('webhook-covered', dues_due_at: 20.days.from_now)
       started_at = 1.day.ago
@@ -46,6 +49,31 @@ module Recharge
       handle('subscription/activated', user, id: 504, updated_at: 1.year.ago.iso8601)
 
       assert_equal 'cancelled_member', user.reload.membership_state
+    end
+
+    test 'subscription/deleted is treated as a cancellation and marks the stored row deleted' do
+      user = User.create!(authentik_id: 'webhook-deleted', full_name: 'Deleted Sub',
+                          email: 'webhook-deleted@example.com', payment_type: 'recharge',
+                          membership_state: 'current_member', dues_due_at: 20.days.from_now)
+      RechargeSubscription.create!(recharge_id: '505', status: 'ACTIVE', user: user, customer_id: 'c-505')
+
+      handle('subscription/deleted', user, id: 505, updated_at: 1.hour.ago.iso8601)
+
+      assert_equal 'DELETED', RechargeSubscription.find_by!(recharge_id: '505').status
+      assert_equal 'cancelled_member', user.reload.membership_state
+    end
+
+    test 'deleting an add-on subscription does not cancel membership' do
+      user = User.create!(authentik_id: 'webhook-addon-deleted', full_name: 'Add-on Deleted',
+                          email: 'webhook-addon-deleted@example.com', payment_type: 'recharge',
+                          membership_state: 'current_member', dues_due_at: 20.days.from_now)
+      product = map_shelf
+      subscribe(user, product, recharge_id: '506', customer_id: 'c-506')
+
+      handle('subscription/deleted', user, id: 506, updated_at: 1.hour.ago.iso8601)
+
+      assert_equal 'DELETED', RechargeSubscription.find_by!(recharge_id: '506').status
+      assert_equal 'current_member', user.reload.membership_state
     end
 
     private
