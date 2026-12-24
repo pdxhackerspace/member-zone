@@ -31,7 +31,7 @@ gem 'cssbundling-rails'
 # Authentication & integrations
 gem 'faraday', '~> 2.16'
 gem 'google-apis-sheets_v4', '~> 0.51.0'
-gem 'googleauth', '~> 1.17'
+gem 'googleauth', '~> 1.18'
 gem 'multi_json'
 gem 'omniauth', '~> 2.4'
 gem 'omniauth_openid_connect', '~> 0.8.2'
