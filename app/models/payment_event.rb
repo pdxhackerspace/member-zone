@@ -1,5 +1,6 @@
 class PaymentEvent < ApplicationRecord
-  EVENT_TYPES = %w[payment subscription_started subscription_cancelled subscription_paused subscription_resumed].freeze
+  EVENT_TYPES = %w[payment refund subscription_started subscription_cancelled subscription_paused
+                   subscription_resumed].freeze
   SOURCES = %w[paypal recharge kofi cash manual].freeze
 
   belongs_to :user, optional: true

@@ -29,6 +29,7 @@ module Metrics
       end
       access_controllers
       payment_processors
+      recharge_health
     end
 
     private
@@ -96,6 +97,17 @@ module Metrics
         recent.set(processor.amount_last_30_days.to_f, labels)
         webhook.set(processor.webhook_last_received_at, labels)
       end
+    end
+
+    def recharge_health
+      gauge('memberzone_recharge_charge_issues', 'Unresolved Recharge charge issues.')
+        .set(RechargeChargeIssue.unresolved.count)
+      gauge('memberzone_recharge_unmatched_subscriptions', 'Recharge subscriptions not linked to a member.')
+        .set(RechargeSubscription.where(user_id: nil).count)
+      last = PaymentProcessor.find_by(key: 'recharge')&.webhook_last_received_at
+      seconds = last ? (Time.current - last).to_i : nil
+      gauge('memberzone_recharge_webhook_age_seconds',
+            'Seconds since the last accepted Recharge webhook.').set(seconds)
     end
   end
 end

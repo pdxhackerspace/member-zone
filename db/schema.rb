@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1082,6 +1082,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_130000) do
     t.boolean "webhook_configured", default: false
     t.datetime "webhook_last_received_at"
     t.string "webhook_url"
+    t.jsonb "webhook_health", default: {}, null: false
     t.index ["display_order"], name: "index_payment_processors_on_display_order"
     t.index ["enabled"], name: "index_payment_processors_on_enabled"
     t.index ["key"], name: "index_payment_processors_on_key", unique: true
@@ -1165,6 +1166,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_130000) do
     t.index ["recipient_id"], name: "index_queued_mails_on_recipient_id"
     t.index ["reviewed_by_id"], name: "index_queued_mails_on_reviewed_by_id"
     t.index ["status"], name: "index_queued_mails_on_status"
+  end
+
+  create_table "recharge_charge_issues", force: :cascade do |t|
+    t.integer "attempts", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.string "customer_id"
+    t.string "error_type"
+    t.text "error_message"
+    t.datetime "last_attempt_at"
+    t.datetime "last_synced_at"
+    t.datetime "next_retry_at"
+    t.jsonb "raw_attributes", default: {}, null: false
+    t.string "recharge_id", null: false
+    t.datetime "resolved_at"
+    t.datetime "scheduled_at"
+    t.string "status"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id"
+    t.index ["customer_id"], name: "index_recharge_charge_issues_on_customer_id"
+    t.index ["next_retry_at"], name: "index_recharge_charge_issues_on_next_retry_at"
+    t.index ["recharge_id"], name: "index_recharge_charge_issues_on_recharge_id", unique: true
+    t.index ["resolved_at"], name: "index_recharge_charge_issues_on_resolved_at"
+    t.index ["user_id"], name: "index_recharge_charge_issues_on_user_id"
   end
 
   create_table "recharge_payments", force: :cascade do |t|
@@ -1588,9 +1612,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_130000) do
     t.index ["add_on_unit_id"], name: "index_user_add_ons_on_unit_while_held", unique: true, where: "(((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('active'::character varying)::text])) AND (add_on_unit_id IS NOT NULL))"
     t.index ["approved_by_id"], name: "index_user_add_ons_on_approved_by_id"
     t.index ["membership_plan_id"], name: "index_user_add_ons_on_membership_plan_id"
-    t.index ["started_on"], name: "index_user_add_ons_on_started_on"
     t.index ["payment_status"], name: "index_user_add_ons_on_payment_status"
     t.index ["recharge_subscription_id"], name: "index_user_add_ons_on_recharge_subscription_id"
+    t.index ["started_on"], name: "index_user_add_ons_on_started_on"
     t.index ["status"], name: "index_user_add_ons_on_status"
     t.index ["user_id"], name: "index_user_add_ons_on_user_id"
   end
@@ -1813,6 +1837,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_130000) do
   add_foreign_key "queued_mails", "email_templates"
   add_foreign_key "queued_mails", "users", column: "recipient_id"
   add_foreign_key "queued_mails", "users", column: "reviewed_by_id"
+  add_foreign_key "recharge_charge_issues", "users"
   add_foreign_key "recharge_payments", "users"
   add_foreign_key "recharge_product_entitlements", "add_on_plans"
   add_foreign_key "recharge_product_entitlements", "recharge_products"

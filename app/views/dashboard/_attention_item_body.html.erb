@@ -473,6 +473,36 @@ when :unread_messages %>
       <%= 'member'.pluralize(@add_on_payment_attention.unclaimed_members) %> paying for an add-on they haven't claimed
     <% end %>
   </div>
+<% when :recharge_max_retries %>
+  <div>
+    <i class="bi bi-x-circle-fill text-danger me-1"></i>
+    <%= link_to recharge_unmatched_path(show: 'failures'), class: "text-decoration-none fw-semibold" do %>
+      <strong><%= @recharge_attention.max_retries %></strong>
+      Recharge <%= 'charge'.pluralize(@recharge_attention.max_retries) %> hit max retries
+    <% end %>
+  </div>
+<% when :recharge_no_subscription %>
+  <div>
+    <i class="bi bi-x-circle-fill text-danger me-1"></i>
+    <strong><%= @recharge_attention.no_subscription %></strong>
+    paying <%= 'member'.pluralize(@recharge_attention.no_subscription) %> with no active Recharge subscription
+  </div>
+<% when :recharge_retrying %>
+  <div>
+    <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+    <%= link_to recharge_unmatched_path(show: 'failures'), class: "text-decoration-none fw-semibold" do %>
+      <strong><%= @recharge_attention.retrying %></strong>
+      Recharge <%= 'charge'.pluralize(@recharge_attention.retrying) %> failing with a retry scheduled
+    <% end %>
+  </div>
+<% when :recharge_unmatched %>
+  <div>
+    <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+    <%= link_to recharge_unmatched_path, class: "text-decoration-none fw-semibold" do %>
+      <strong><%= @recharge_attention.unmatched %></strong>
+      unmatched Recharge <%= 'record'.pluralize(@recharge_attention.unmatched) %>
+    <% end %>
+  </div>
 <% when :add_on_unlinked %>
   <div>
     <%= link_to user_add_ons_path(anchor: 'unlinked-subscriptions'), class: 'text-decoration-none fw-semibold' do %>
