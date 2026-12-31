@@ -249,7 +249,8 @@ class WebhooksController < ApplicationController
     payload = JSON.parse(request.body.read)
     Rails.logger.info("[Recharge Webhook] Received #{topic} from #{client_ip}")
 
-    result = Recharge::WebhookHandler.new(topic: topic, payload: payload).call
+    result = recharge_handler(topic, payload).call
+    PaymentProcessor.for('recharge').record_webhook_received!
     render json: { status: 'ok' }.merge(result)
   rescue JSON::ParserError => e
     Rails.logger.error("[Recharge Webhook] JSON parse error: #{e.message}")
@@ -354,13 +355,15 @@ class WebhooksController < ApplicationController
     with_webhook_secret('RECHARGE_WEBHOOK_SECRET') do |secret|
       body = request.body.read
       request.body.rewind
-      provided_hmac = request.headers['X-Recharge-Hmac-Sha256']
-      next false if provided_hmac.blank?
+      Recharge::WebhookSignature.valid?(secret: secret, body: body, headers: request.headers)
+    end
+  end
 
-      computed_hmac = Base64.strict_encode64(
-        OpenSSL::HMAC.digest('sha256', secret, body)
-      )
-      ActiveSupport::SecurityUtils.secure_compare(computed_hmac, provided_hmac)
+  def recharge_handler(topic, payload)
+    if topic.to_s.start_with?('charge/')
+      Recharge::ChargeWebhookHandler.new(topic: topic, payload: payload)
+    else
+      Recharge::WebhookHandler.new(topic: topic, payload: payload)
     end
   end
 

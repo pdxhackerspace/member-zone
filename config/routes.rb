@@ -244,6 +244,9 @@ Rails.application.routes.draw do
     end
   end
 
+  get 'recharge_unmatched', to: 'recharge_unmatched#index', as: :recharge_unmatched
+  post 'recharge_unmatched/link', to: 'recharge_unmatched#link', as: :link_recharge_unmatched
+
   resources :recharge_payments, only: [:index, :show] do
     collection do
       post :sync
@@ -465,6 +468,7 @@ Rails.application.routes.draw do
     member do
       post :toggle
       post :refresh_stats
+      post :check_webhooks
     end
     collection do
       post :refresh_all

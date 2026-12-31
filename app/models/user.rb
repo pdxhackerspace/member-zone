@@ -21,6 +21,7 @@ class User < ApplicationRecord
   has_many :paypal_payments, dependent: :nullify
   has_many :recharge_payments, dependent: :nullify
   has_many :recharge_subscriptions, dependent: :nullify
+  has_many :recharge_charge_issues, dependent: :nullify
   has_many :cash_payments, dependent: :destroy
   has_many :payment_events, dependent: :destroy
   has_many :journals, dependent: :destroy
@@ -653,18 +654,7 @@ class User < ApplicationRecord
     # Set payment_type to 'recharge'
     updates[:payment_type] = 'recharge' if payment_type != 'recharge'
 
-    # Update recharge_most_recent_payment_date
-    if payment.processed_at.present?
-      payment_date = payment.processed_at.to_date
-      if recharge_most_recent_payment_date.nil? || payment_date > recharge_most_recent_payment_date.to_date
-        updates[:recharge_most_recent_payment_date] = payment.processed_at
-      end
-    end
-
-    note_cancellation_link_payment!(payment.processed_at, updates)
-
-    # Update payment dates, membership status, and try to match plan
-    apply_payment_updates({ time: payment.processed_at, amount: payment.amount }, updates, first_seen: true)
+    apply_linked_recharge_payment(payment, updates) unless refunded_recharge_payment?(payment)
 
     # Apply all updates at once
     update!(updates) if updates.any?
@@ -674,6 +664,23 @@ class User < ApplicationRecord
 
     # Create payment events for all linked Recharge payments
     ensure_recharge_payment_events(payment.customer_id)
+  end
+
+  def refunded_recharge_payment?(payment)
+    payment.status.to_s.upcase.in?(%w[REFUNDED PARTIALLY_REFUNDED])
+  end
+
+  # A refunded charge is history. Linking it must not count as dues.
+  def apply_linked_recharge_payment(payment, updates)
+    if payment.processed_at.present?
+      payment_date = payment.processed_at.to_date
+      if recharge_most_recent_payment_date.nil? || payment_date > recharge_most_recent_payment_date.to_date
+        updates[:recharge_most_recent_payment_date] = payment.processed_at
+      end
+    end
+
+    note_cancellation_link_payment!(payment.processed_at, updates)
+    apply_payment_updates({ time: payment.processed_at, amount: payment.amount }, updates, first_seen: true)
   end
 
   # Sponsored and guest dates are access ends, not bills, so a payment leaves them alone.
@@ -922,6 +929,10 @@ class User < ApplicationRecord
     return if customer_id.blank?
 
     RechargePayment.where(customer_id: customer_id.to_s, user_id: id).find_each do |rp|
+      # A refunded charge is not a payment. Filing one would make returned_after?
+      # treat the link as the member coming back.
+      next if refunded_recharge_payment?(rp)
+
       pe = PaymentEvent.find_or_create_by!(
         source: 'recharge', external_id: rp.recharge_id, event_type: 'payment'
       ) do |event|

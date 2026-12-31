@@ -1,12 +1,14 @@
 class PaymentProcessorsController < AuthenticatedController
   before_action -> { require_privilege!(:'payments.manage_processors') }
-  before_action :set_payment_processor, only: %i[show edit update toggle refresh_stats]
+  before_action :set_payment_processor, only: %i[show edit update toggle refresh_stats check_webhooks]
 
   def index
     @payment_processors = PaymentProcessor.ordered
   end
 
-  def show; end
+  def show
+    @recharge_webhook_health = stored_webhook_health if @payment_processor.key == 'recharge'
+  end
 
   def edit; end
 
@@ -23,6 +25,21 @@ class PaymentProcessorsController < AuthenticatedController
     @payment_processor.update!(sync_status: 'disabled') unless @payment_processor.enabled?
     status = @payment_processor.enabled? ? 'enabled' : 'disabled'
     redirect_to payment_processors_path, notice: "#{@payment_processor.name} has been #{status}."
+  end
+
+  def check_webhooks
+    unless @payment_processor.key == 'recharge'
+      redirect_to payment_processor_path(@payment_processor), alert: 'Webhook checks are only for Recharge.'
+      return
+    end
+
+    result = Recharge::WebhookRegistry.call
+    if result.ok?
+      redirect_to payment_processor_path(@payment_processor), notice: 'Recharge webhooks match the expected topics.'
+    else
+      redirect_to payment_processor_path(@payment_processor),
+                  alert: 'Recharge webhooks need attention. See the details on this page.'
+    end
   end
 
   def refresh_stats
@@ -48,6 +65,13 @@ class PaymentProcessorsController < AuthenticatedController
 
   def set_payment_processor
     @payment_processor = PaymentProcessor.find(params[:id])
+  end
+
+  def stored_webhook_health
+    health = @payment_processor.webhook_health
+    return if health.blank? || health['checked_at'].blank?
+
+    health.merge('checked_at' => Time.zone.parse(health['checked_at'].to_s))
   end
 
   def payment_processor_params

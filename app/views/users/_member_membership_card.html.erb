@@ -26,6 +26,17 @@
 
   <%# A cancelled membership has no next payment. Showing one — worse, showing it as
       overdue — asks them for money they already told us they were done paying. %>
+  <% failing_issue = if user.effective_membership_state.in?(MembershipState::PAYING_STATES)
+                       user.recharge_charge_issues.failing.order(updated_at: :desc).first
+                     end %>
+  <% if failing_issue %>
+    <div class="text-13 mb-3">
+      <span class="status-dot status-warning me-1" title="Payment failing"></span>
+      Payment failing<% if failing_issue.next_retry_at %>, next retry on <%= l(failing_issue.next_retry_at.to_date, format: :short) %><% end %>
+      <span class="text-secondary">· <%= failing_issue.attempts %> <%= 'attempt'.pluralize(failing_issue.attempts) %></span>
+    </div>
+  <% end %>
+
   <% if cancellation_phrase.present? %>
     <div class="text-12 text-secondary mb-1">Cancelled</div>
     <div class="text-13 mb-3">

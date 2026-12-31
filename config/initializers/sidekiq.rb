@@ -22,10 +22,11 @@ Sidekiq.configure_server do |config|
     active_job: true
   )
 
-  # Recharge Payment Sync - Daily at 6am
+  # Recharge Payment Sync - Every 6 hours (safety net for missed charge webhooks)
+  Sidekiq::Cron::Job.find('Recharge Payment Sync - Daily at 6am')&.destroy
   Sidekiq::Cron::Job.create(
-    name: 'Recharge Payment Sync - Daily at 6am',
-    cron: '0 6 * * *',
+    name: 'Recharge Payment Sync - Every 6 hours',
+    cron: '15 */6 * * *',
     class: 'Recharge::PaymentSyncJob',
     active_job: true
   )
@@ -35,6 +36,30 @@ Sidekiq.configure_server do |config|
     name: 'Recharge Subscription Sync - Every 6 hours',
     cron: '0 */6 * * *',
     class: 'Recharge::SubscriptionSyncJob',
+    active_job: true
+  )
+
+  # Recharge webhook registration check - Daily at 5:15am
+  Sidekiq::Cron::Job.create(
+    name: 'Recharge Webhook Health - Daily at 5:15am',
+    cron: '15 5 * * *',
+    class: 'Recharge::WebhookHealthJob',
+    active_job: true
+  )
+
+  # Full subscription read so last_synced_at is meaningful for every stored row
+  Sidekiq::Cron::Job.create(
+    name: 'Recharge Subscription Full Sync - Weekly Sunday 5am',
+    cron: '0 5 * * 0',
+    class: 'Recharge::SubscriptionFullSyncJob',
+    active_job: true
+  )
+
+  # Read-only standing audit after the morning syncs
+  Sidekiq::Cron::Job.create(
+    name: 'Recharge Standing Audit - Daily at 6:30am',
+    cron: '30 6 * * *',
+    class: 'Recharge::StandingAuditJob',
     active_job: true
   )
 

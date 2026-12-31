@@ -12,6 +12,7 @@ class SettingsController < AuthenticatedController
       interests: Interest.needs_review.count,
       payment_processors: PaymentProcessor.enabled.where(sync_status: %w[degraded failing]).count,
       recharge: RechargePayment.where(user_id: nil, dont_link: false).count,
+      recharge_unmatched: RechargeSubscription.where(user_id: nil).count + RechargeChargeIssue.unmatched.count,
       reminders_due: reminders_due_attention_count,
       add_ons: UserAddOn.pending.count,
       unmapped_shopify_products: RechargeProduct.unmapped.count

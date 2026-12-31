@@ -129,6 +129,24 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test 'a Recharge webhook with a valid timestamp signature is accepted' do
+    payload = { 'subscription' => { 'id' => 1 } }.to_json
+    timestamp = Time.now.to_i
+    signature = OpenSSL::HMAC.hexdigest('sha256', 'recharge-secret', "#{timestamp}.#{payload}")
+
+    with_env('RECHARGE_WEBHOOK_SECRET' => 'recharge-secret') do
+      post webhook_receive_path(slug: recharge_webhook.slug),
+           params: payload,
+           headers: {
+             'X-Recharge-Topic' => 'subscription/created',
+             'CONTENT_TYPE' => 'application/json',
+             'X-Recharge-Webhook-Signature' => "t=#{timestamp},v1=#{signature}"
+           }
+    end
+
+    assert_response :success
+  end
+
   test 'a Recharge webhook with a bad signature is refused' do
     payload = { 'subscription' => { 'id' => 1 } }.to_json
 
@@ -339,7 +357,7 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
   end
 
   def recharge_hmac(payload, secret)
-    Base64.strict_encode64(OpenSSL::HMAC.digest('sha256', secret, payload))
+    Digest::SHA256.hexdigest("#{secret}#{payload}")
   end
 
   def post_authentik(payload, secret:)

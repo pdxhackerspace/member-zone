@@ -104,6 +104,17 @@ module Metrics
       assert_equal 1.0, metric_value(collect(IntegrationsCollector), 'memberzone_integration_up', labels)
     end
 
+    test 'recharge health gauges have no member labels' do
+      RechargeChargeIssue.create!(recharge_id: 'metric-issue', status: 'ERROR', attempts: 1)
+      RechargeSubscription.create!(recharge_id: 'metric-sub', status: 'ACTIVE')
+
+      text = collect(IntegrationsCollector)
+
+      assert_equal RechargeChargeIssue.unresolved.count.to_f, metric_value(text, 'memberzone_recharge_charge_issues')
+      assert_equal RechargeSubscription.where(user_id: nil).count.to_f,
+                   metric_value(text, 'memberzone_recharge_unmatched_subscriptions')
+    end
+
     test 'sidekiq queues are reported with their jobs by class' do
       queue = "metrics-test-#{Process.pid}-#{SecureRandom.hex(4)}"
       ::Sidekiq::Client.push('class' => 'Metrics::CollectorsTest::NeverRun', 'queue' => queue, 'args' => [])

@@ -3,7 +3,10 @@ module Recharge
   # Processes subscription/created and subscription/cancelled topics,
   # updating user membership status and creating highlighted journal entries.
   class WebhookHandler
-    SUPPORTED_TOPICS = %w[subscription/created subscription/cancelled subscription/activated subscription/paused].freeze
+    SUPPORTED_TOPICS = %w[
+      subscription/created subscription/cancelled subscription/activated
+      subscription/paused subscription/deleted
+    ].freeze
 
     def initialize(topic:, payload:)
       @topic = topic
@@ -27,6 +30,8 @@ module Recharge
         handle_subscription_resumed
       when 'subscription/paused'
         handle_subscription_paused
+      when 'subscription/deleted'
+        handle_subscription_deleted
       end
     end
 
@@ -84,6 +89,35 @@ module Recharge
       create_journal_entry(user: user, action: 'subscription_paused', details: details)
       create_payment_event(user, 'subscription_paused', subscription_time('updated_at'))
       log_and_respond('subscription/paused', user, user.membership_state, user.membership_state)
+    end
+
+    # A deleted subscription is gone at Recharge. Treat it as a cancellation dated at
+    # the event, and mark the stored row so the audit can tell it from a live one.
+    def handle_subscription_deleted
+      mark_deleted
+      user = find_user
+      return user_not_found('subscription/deleted') unless user
+      return log_and_respond('subscription/deleted', user, 'cancelled_member', 'cancelled_member') if user.cancelled?
+
+      old_state = user.membership_state
+      SubscriptionCancellation.call(user: user, subscription: deletion_subscription, source: 'webhook')
+      log_and_respond('subscription/deleted', user, old_state, user.membership_state)
+    end
+
+    def mark_deleted
+      recharge_id = @subscription['id'].to_s
+      return if recharge_id.blank?
+
+      record = RechargeSubscription.find_by(recharge_id: recharge_id)
+      record&.update!(status: 'DELETED', last_synced_at: Time.current)
+    end
+
+    def deletion_subscription
+      @subscription.merge(
+        'cancelled_at' => @subscription['cancelled_at'].presence ||
+                          @subscription['updated_at'].presence ||
+                          Time.current.iso8601
+      )
     end
 
     def store_subscription

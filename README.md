@@ -61,7 +61,9 @@ Set these variables in your shell, `.env`, or Docker Compose environment:
 | `PAYPAL_TRANSACTIONS_LOOKBACK_DAYS` | Days of history to pull during sync (default 30) |
 | `RECHARGE_API_KEY` | Recharge API access token |
 | `RECHARGE_API_BASE_URL` | Optional override (defaults to `https://api.rechargeapps.com`) |
+| `RECHARGE_API_VERSION` | Recharge API version header (defaults to `2021-01`) |
 | `RECHARGE_TRANSACTIONS_LOOKBACK_DAYS` | Days of Recharge history to pull during sync (default 30) |
+| `RECHARGE_WEBHOOK_SECRET` | API Client Secret used to verify Recharge webhooks |
 | `ACCESS_SCRIPTS_DIR` | Root directory of operator-mounted programs; use subdirectories `access/`, `announcers/`, `audit/` and `credential/` — see [docs/credentials.md](docs/credentials.md) and [docs/audit-logs.md](docs/audit-logs.md) |
 | `CREDENTIAL_SCRIPTS_DIR` | Legacy optional credential program directory (prefer `ACCESS_SCRIPTS_DIR/credential/`) |
 | `DATABASE_FIELD_ENCRYPTION_KEY` | Key for encrypting personal data and credentials at rest — see [docs/encrypted-fields.md](docs/encrypted-fields.md) |
@@ -256,13 +258,13 @@ The sync job calls PayPal’s Transaction Reporting API for the configured lookb
 
 ## Recharge Payments
 
-Set `RECHARGE_API_KEY` (and optionally override the base URL/lookback days) to enable Recharge syncing, then run:
+Set `RECHARGE_API_KEY` (and optionally `RECHARGE_API_VERSION`, the base URL, and lookback days) to enable Recharge syncing. `RECHARGE_WEBHOOK_SECRET` is the API Client Secret, not the API token. Then run:
 
 ```bash
 rails recharge:sync_payments
 ```
 
-The sync job pulls recent charges from Recharge, records them in `recharge_payments`, and surfaces them inside the app under **Recharge Payments** plus in each Authentik/Sheet profile’s payment history (alongside PayPal results).
+The sync job pulls recent charges from Recharge, records successful ones in `recharge_payments`, and stores failed or in-flight charges as issues. Successful payments appear under **Recharge Payments** and in each member’s payment history. Settings → Payment processors → Recharge shows when a webhook was last accepted and whether the expected topics are registered.
 
 ## Audit Logs
 
