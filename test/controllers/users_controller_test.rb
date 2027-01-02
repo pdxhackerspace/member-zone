@@ -666,6 +666,28 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select 'a[href^=?]', print_notice_member_parking_permit_path(expired), count: 0
   end
 
+  test 'destroy deletes a member with a personal plan and cash payments' do
+    member = users(:cash_payer)
+
+    delete user_path(member)
+
+    assert_redirected_to users_path
+    assert_not User.exists?(member.id)
+  end
+
+  test 'destroy refuses a member whose personal plan holds another member\'s cash payment' do
+    member = users(:cash_payer)
+    plan = membership_plans(:personal_equipment_donation)
+    payment = CashPayment.create!(user: @user, membership_plan: plan, amount: 40, paid_on: Date.current)
+
+    delete user_path(member)
+
+    assert_redirected_to user_path(member)
+    assert_match(/Cannot delete .*cash payments/, flash[:alert])
+    assert User.exists?(member.id)
+    assert CashPayment.exists?(payment.id)
+  end
+
   private
 
   def sign_in_as_local_admin

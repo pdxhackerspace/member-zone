@@ -235,6 +235,9 @@
                             title="Cannot delete: <%= plan_users.count %> member<%= plan_users.count == 1 ? ' is' : 's are' %> using this plan">
                       Delete
                     </button>
+                  <% elsif plan.cash_payments.any? %>
+                    <button type="button" class="btn btn-outline-danger" disabled
+                            title="Cannot delete: has cash payments">Delete</button>
                   <% else %>
                     <%= button_to "Delete", membership_plan_path(plan), method: :delete, 
                         class: "btn btn-outline-danger",

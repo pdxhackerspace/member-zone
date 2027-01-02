@@ -530,6 +530,11 @@ class UsersController < AuthenticatedController
   def destroy
     @user.destroy!
     redirect_to users_path, notice: 'Member deleted successfully.'
+  rescue ActiveRecord::RecordNotDestroyed => e
+    # The refusal can come from a dependent record, such as a personal plan that another
+    # member's cash payment was recorded against.
+    redirect_to user_path(@user),
+                alert: "Cannot delete #{@user.display_name}: #{e.record.errors.full_messages.to_sentence}."
   end
 
   def sync_to_authentik

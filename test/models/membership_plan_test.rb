@@ -101,4 +101,67 @@ class MembershipPlanTest < ActiveSupport::TestCase
     assert_equal 30.days, plan.billing_cycle_duration
     assert_equal '30 days', plan.billing_label
   end
+
+  test 'shared plan with cash payments cannot be destroyed' do
+    plan = create_shared_manual_plan
+    payment = create_cash_payment(plan)
+    CashPayments::Recorder.sync_payment_event!(payment)
+
+    assert_not plan.destroy
+    assert plan.errors[:base].any?
+    assert MembershipPlan.exists?(plan.id)
+    assert CashPayment.exists?(payment.id)
+    assert payment.payment_events.exists?(event_type: 'payment')
+  end
+
+  test 'shared plan without cash payments can be destroyed' do
+    assert create_shared_manual_plan.destroy
+  end
+
+  test 'personal plan with cash payments cannot be destroyed' do
+    plan = membership_plans(:personal_equipment_donation)
+
+    assert_no_difference(['MembershipPlan.count', 'CashPayment.count']) { assert_not plan.destroy }
+  end
+
+  test 'personal plan without cash payments can be destroyed' do
+    plan = membership_plans(:personal_equipment_donation)
+    plan.cash_payments.destroy_all
+
+    assert plan.reload.destroy
+  end
+
+  test 'deleting a member removes their personal plan and their own cash payments' do
+    user = users(:cash_payer)
+    plan = membership_plans(:personal_equipment_donation)
+    payment = cash_payments(:sample_cash_payment)
+
+    user.destroy!
+
+    assert_not MembershipPlan.exists?(plan.id)
+    assert_not CashPayment.exists?(payment.id)
+  end
+
+  test 'deleting a member cannot erase another member\'s cash payment' do
+    user = users(:cash_payer)
+    plan = membership_plans(:personal_equipment_donation)
+    other_payment = create_cash_payment(plan, user: users(:one))
+
+    assert_raises(ActiveRecord::RecordNotDestroyed) { user.destroy! }
+
+    assert User.exists?(user.id)
+    assert CashPayment.exists?(other_payment.id)
+    assert CashPayment.exists?(cash_payments(:sample_cash_payment).id)
+  end
+
+  private
+
+  def create_shared_manual_plan
+    MembershipPlan.create!(name: 'Shared Manual', cost: 40, billing_frequency: 'monthly',
+                           plan_type: 'primary', manual: true, display_order: 1)
+  end
+
+  def create_cash_payment(plan, user: users(:cash_payer))
+    CashPayment.create!(user: user, membership_plan: plan, amount: 40, paid_on: Date.current)
+  end
 end

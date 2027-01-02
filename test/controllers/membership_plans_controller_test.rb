@@ -81,7 +81,84 @@ class MembershipPlansControllerTest < ActionDispatch::IntegrationTest
     assert_equal 45, plan.reload.billing_period_days
   end
 
+  test 'destroy refuses a shared plan with cash payments after its members moved off it' do
+    plan = create_shared_manual_plan
+    payment = CashPayment.create!(user: @user, membership_plan: plan, amount: 40, paid_on: Date.current)
+    CashPayments::Recorder.sync_payment_event!(payment)
+
+    assert_no_difference(['MembershipPlan.count', 'CashPayment.count', 'PaymentEvent.count']) do
+      delete membership_plan_path(plan)
+    end
+
+    assert_redirected_to membership_plans_path
+    assert_match(/cash payments/, flash[:alert])
+    assert_no_match(/deleted/, flash[:notice].to_s)
+  end
+
+  test 'destroy deletes a shared plan without cash payments' do
+    plan = create_shared_manual_plan
+
+    assert_difference('MembershipPlan.count', -1) { delete membership_plan_path(plan) }
+
+    assert_redirected_to membership_plans_path
+    assert_equal 'Membership plan deleted successfully.', flash[:notice]
+  end
+
+  test 'destroy still refuses a shared plan with members' do
+    plan = create_shared_manual_plan
+    @user.update!(membership_plan: plan)
+
+    assert_no_difference('MembershipPlan.count') { delete membership_plan_path(plan) }
+
+    assert_match(/members assigned/, flash[:alert])
+  end
+
+  test 'destroy reports a plan the model refuses to delete' do
+    plan = create_shared_manual_plan(plan_type: 'supplementary')
+    add_on = AddOn.create!(name: 'Plan delete add-on', category: 'Storage')
+    AddOnPlan.create!(add_on: add_on, membership_plan: plan)
+
+    assert_no_difference('MembershipPlan.count') { delete membership_plan_path(plan) }
+
+    assert_match(/Cannot delete/, flash[:alert])
+    assert_no_match(/deleted/, flash[:notice].to_s)
+  end
+
+  test 'destroy refuses a personal plan with cash payments' do
+    plan = membership_plans(:personal_equipment_donation)
+
+    assert_no_difference(['MembershipPlan.count', 'CashPayment.count']) { delete membership_plan_path(plan) }
+
+    assert_redirected_to membership_plans_path(anchor: 'personal-plans')
+    assert_match(/cash payments/, flash[:alert])
+  end
+
+  test 'destroy deletes a personal plan without cash payments' do
+    plan = membership_plans(:personal_equipment_donation)
+    plan.cash_payments.destroy_all
+
+    assert_difference('MembershipPlan.count', -1) { delete membership_plan_path(plan) }
+
+    assert_redirected_to membership_plans_path(anchor: 'personal-plans')
+    assert_equal 'Personal plan deleted.', flash[:notice]
+  end
+
+  test 'index disables delete for a shared plan with cash payments' do
+    plan = create_shared_manual_plan
+    CashPayment.create!(user: @user, membership_plan: plan, amount: 40, paid_on: Date.current)
+
+    get membership_plans_path
+
+    assert_response :success
+    assert_select "form[action='#{membership_plan_path(plan)}'] input[name=_method][value=delete]", count: 0
+  end
+
   private
+
+  def create_shared_manual_plan(plan_type: 'primary')
+    MembershipPlan.create!(name: 'Shared Manual', cost: 40, billing_frequency: 'monthly',
+                           plan_type: plan_type, manual: true, display_order: 1)
+  end
 
   def sign_in_as_local_admin
     account = local_accounts(:active_admin)
