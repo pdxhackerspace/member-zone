@@ -58,23 +58,17 @@ class MembershipPlansController < AuthenticatedController
   end
 
   def destroy
-    if @membership_plan.personal?
-      if @membership_plan.cash_payments.any?
-        redirect_to membership_plans_path(anchor: 'personal-plans'),
-                    alert: 'Cannot delete personal plan that has cash payments recorded against it.'
-      else
-        @membership_plan.destroy
-        redirect_to membership_plans_path(anchor: 'personal-plans'), notice: 'Personal plan deleted.'
-      end
+    personal = @membership_plan.personal?
+    list_path = membership_plans_path(anchor: personal ? 'personal-plans' : nil)
+    blocker = plan_deletion_blocker
+
+    if blocker
+      redirect_to list_path, alert: blocker
+    elsif @membership_plan.destroy
+      redirect_to list_path, notice: personal ? 'Personal plan deleted.' : 'Membership plan deleted successfully.'
     else
-      has_users = @membership_plan.primary? ? @membership_plan.users.any? : @membership_plan.supplementary_users.any?
-      if has_users
-        redirect_to membership_plans_path,
-                    alert: 'Cannot delete membership plan that has members assigned to it.'
-      else
-        @membership_plan.destroy
-        redirect_to membership_plans_path, notice: 'Membership plan deleted successfully.'
-      end
+      redirect_to list_path,
+                  alert: "Cannot delete this plan: #{@membership_plan.errors.full_messages.to_sentence}."
     end
   end
 
@@ -127,6 +121,19 @@ class MembershipPlansController < AuthenticatedController
   end
 
   private
+
+  # Why this plan cannot be deleted, or nil. The model refuses cash payments too; asking here
+  # first gives a clearer alert.
+  def plan_deletion_blocker
+    kind = @membership_plan.personal? ? 'personal' : 'membership'
+    if @membership_plan.cash_payments.exists?
+      return "Cannot delete #{kind} plan that has cash payments recorded against it."
+    end
+    return if @membership_plan.personal?
+
+    members = @membership_plan.primary? ? @membership_plan.users : @membership_plan.supplementary_users
+    'Cannot delete membership plan that has members assigned to it.' if members.exists?
+  end
 
   def manual_plan_for(user)
     return MembershipPlan.manual.find_by(id: params[:plan_id]) if params[:plan_id].present?

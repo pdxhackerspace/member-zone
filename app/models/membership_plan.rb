@@ -4,13 +4,15 @@ class MembershipPlan < ApplicationRecord
 
   belongs_to :user, optional: true
 
+  # Recorded cash outlives the plan it was paid against. Listed first so a refused delete stops
+  # before the other associations are touched.
+  has_many :cash_payments, dependent: :restrict_with_error
   has_many :users, dependent: :nullify # Users with this as their primary plan
   has_many :user_supplementary_plans, dependent: :destroy
   has_many :supplementary_users, through: :user_supplementary_plans, source: :user
   has_many :add_on_plans, dependent: :restrict_with_error
   has_many :add_ons, through: :add_on_plans
   has_many :user_add_ons, dependent: :restrict_with_error
-  has_many :cash_payments, dependent: :destroy
 
   validates :name, presence: true
   validates :name, uniqueness: true, if: -> { user_id.nil? }

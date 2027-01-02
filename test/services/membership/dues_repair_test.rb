@@ -2,6 +2,9 @@ require 'test_helper'
 
 module Membership
   class DuesRepairTest < ActiveSupport::TestCase
+    # The dates below are fixed, and whether they have passed decides each member's state.
+    setup { travel_to Time.zone.local(2026, 10, 15, 12) }
+
     test 'preview changes nothing' do
       user = lapsed_cash_member
 
